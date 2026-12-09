@@ -84,7 +84,6 @@ import net.minecraft.item.crafting.FurnaceRecipes;
 import net.minecraft.nbt.NBTTagCompound;
 import net.minecraft.tileentity.TileEntity;
 import net.minecraft.world.ChunkCoordIntPair;
-import net.minecraft.world.ChunkPosition;
 import net.minecraft.world.biome.BiomeGenBase;
 import net.minecraft.world.biome.WorldChunkManager;
 import net.minecraftforge.common.ForgeChunkManager;
@@ -1387,6 +1386,7 @@ public class Mekanism
 		FrequencyManager.reset();
 		TransporterManager.reset();
 		PathfinderCache.reset();
+		TransmitterNetworkRegistry.flushPendingSaves();
 		TransmitterNetworkRegistry.reset();
 	}
 
@@ -1654,9 +1654,9 @@ public class Mekanism
 	{
 		if(event.getChunk() != null && !event.world.isRemote)
 		{
-			Map<ChunkPosition, TileEntity> chunkData = new HashMap<ChunkPosition, TileEntity>(event.getChunk().chunkTileEntityMap);
+			List<TileEntity> chunkTiles = new ArrayList<TileEntity>(event.getChunk().chunkTileEntityMap.values());
 
-			for (TileEntity tileEntity : chunkData.values()) {
+			for (TileEntity tileEntity : chunkTiles) {
 				if (tileEntity instanceof IChunkLoadHandler) {
 					((IChunkLoadHandler) tileEntity).onChunkLoad();
 				}

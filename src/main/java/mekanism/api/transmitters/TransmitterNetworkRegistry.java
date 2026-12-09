@@ -47,6 +47,14 @@ public class TransmitterNetworkRegistry
 		getInstance().orphanTransmitters.clear();
 	}
 
+	public static void flushPendingSaves()
+	{
+		for(DynamicNetwork network : getInstance().networks)
+		{
+			network.flushPendingSaves();
+		}
+	}
+
 	public static void invalidateTransmitter(IGridTransmitter transmitter)
 	{
 		getInstance().invalidTransmitters.add(transmitter);

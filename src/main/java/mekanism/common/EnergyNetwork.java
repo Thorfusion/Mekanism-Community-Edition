@@ -45,6 +45,7 @@ public class EnergyNetwork extends DynamicNetwork<EnergyAcceptorWrapper, EnergyN
 	private double jouleBufferLastTick = 0;
 	private int visualUpdateDelay = 0;
 	private int shareSaveDelay = 0;
+	private int nextTargetOffset;
 
 	public double clientEnergyScale = 0;
 	public double currentPower = 0;
@@ -81,7 +82,7 @@ public class EnergyNetwork extends DynamicNetwork<EnergyAcceptorWrapper, EnergyN
 	
 	public static double round(double d)
 	{
-		return Math.round(d * 10000)/10000;
+		return Math.round(d * 10000) / 10000D;
 	}
 
 	@Override
@@ -179,7 +180,7 @@ public class EnergyNetwork extends DynamicNetwork<EnergyAcceptorWrapper, EnergyN
 	 */
 	public double doEmit(double energyToSend)
 	{
-		if(energyToSend <= 0)
+		if(energyToSend <= 0 || possibleAcceptors.isEmpty())
 		{
 			return 0;
 		}
@@ -213,7 +214,14 @@ public class EnergyNetwork extends DynamicNetwork<EnergyAcceptorWrapper, EnergyN
 			}
 		}
 
-		Collections.sort(targets, ACCEPTOR_DEMAND_COMPARATOR);
+		if(targets.size() > 1)
+		{
+			// Stable demand sorting preserves this rotation for equal-demand receivers.
+			// When the offer is one whole RF, the last of those receivers gets the remainder.
+			Collections.rotate(targets, nextTargetOffset);
+			nextTargetOffset = (nextTargetOffset + 1) % targets.size();
+			Collections.sort(targets, ACCEPTOR_DEMAND_COMPARATOR);
+		}
 
 		double remaining = energyToSend;
 
@@ -361,7 +369,7 @@ public class EnergyNetwork extends DynamicNetwork<EnergyAcceptorWrapper, EnergyN
 
 		if(shareSaveDelay >= SHARE_SAVE_INTERVAL_TICKS)
 		{
-			updateAndSaveShares();
+			flushPendingSaves();
 			shareSaveDelay = 0;
 		}
 	}
@@ -391,7 +399,8 @@ public class EnergyNetwork extends DynamicNetwork<EnergyAcceptorWrapper, EnergyN
 		updateClientPower();
 	}
 
-	private void updateAndSaveShares()
+	@Override
+	protected void flushPendingSaves()
 	{
 		for(IGridTransmitter<EnergyAcceptorWrapper, EnergyNetwork> transmitter : transmitters)
 		{

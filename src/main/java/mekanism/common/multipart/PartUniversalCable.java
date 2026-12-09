@@ -98,15 +98,15 @@ public class PartUniversalCable extends PartTransmitter<EnergyAcceptorWrapper, E
 						} 
 						else if(MekanismUtils.useRF() && outputter instanceof IEnergyProvider)
 						{
-							double received = ((IEnergyProvider)outputter).extractEnergy(side.getOpposite(), (int)(canDraw*general.TO_TE), true) * general.FROM_TE;
-							double toDraw = received;
-
-							if(received > 0)
+							int request = Math.min(getRFSpace(), (int)(canDraw / general.FROM_TE));
+							if(request > 0)
 							{
-								toDraw -= takeEnergy(received, true);
+								int drawn = ((IEnergyProvider)outputter).extractEnergy(side.getOpposite(), request, false);
+								if(drawn > 0)
+								{
+									takeEnergy(Math.min(drawn, request) * general.FROM_TE, true);
+								}
 							}
-
-							((IEnergyProvider)outputter).extractEnergy(side.getOpposite(), (int)(toDraw*general.TO_TE), false);
 						}
 						else if(MekanismUtils.useIC2() && CableUtils.getIC2Tile(outputter) instanceof IEnergySource)
 						{
@@ -131,7 +131,7 @@ public class PartUniversalCable extends PartTransmitter<EnergyAcceptorWrapper, E
     @Override
     public void updateShare()
     {
-		double last = getTransmitter().hasTransmitterNetwork() && getTransmitter().getTransmitterNetworkSize() > 0 ? getSaveShare() : buffer.amount;
+		double last = getSaveShare();
 
 		if(last != lastWrite)
 		{
@@ -153,9 +153,9 @@ public class PartUniversalCable extends PartTransmitter<EnergyAcceptorWrapper, E
 
 	private double getSaveShare()
 	{
-		if(getTransmitter().hasTransmitterNetwork())
+		if(!unloaded && getTransmitter().hasTransmitterNetwork() && getTransmitter().getTransmitterNetworkSize() > 0)
 		{
-			return EnergyNetwork.round(getTransmitter().getTransmitterNetwork().buffer.amount / getTransmitter().getTransmitterNetwork().transmitters.size());
+			return getTransmitter().getTransmitterNetwork().buffer.amount / getTransmitter().getTransmitterNetworkSize();
 		}
 		else {
 			return buffer.amount;
@@ -175,6 +175,7 @@ public class PartUniversalCable extends PartTransmitter<EnergyAcceptorWrapper, E
 
 		buffer.amount = nbtTags.getDouble("cacheEnergy");
 		if(buffer.amount < 0) buffer.amount = 0;
+		lastWrite = buffer.amount;
 		tier = Tier.CableTier.values()[nbtTags.getInteger("tier")];
 	}
 
@@ -183,6 +184,7 @@ public class PartUniversalCable extends PartTransmitter<EnergyAcceptorWrapper, E
 	{
 		super.save(nbtTags);
 		
+		lastWrite = getSaveShare();
 		nbtTags.setDouble("cacheEnergy", lastWrite);
 		nbtTags.setInteger("tier", tier.ordinal());
 	}
@@ -262,8 +264,10 @@ public class PartUniversalCable extends PartTransmitter<EnergyAcceptorWrapper, E
 	@Override
 	public void onChunkUnload()
 	{
+		EnergyNetwork network = null;
 		if(!world().isRemote)
 		{
+			network = getTransmitter().getTransmitterNetwork();
 			updateShare();
 
 			if(flushShareSave())
@@ -273,6 +277,11 @@ public class PartUniversalCable extends PartTransmitter<EnergyAcceptorWrapper, E
 		}
 
 		super.onChunkUnload();
+		if(network != null)
+		{
+			// Its energy now belongs to the detached cable. Subsequent unloads share the remainder.
+			network.transmitters.remove(getTransmitter());
+		}
 	}
 
 	@Override
@@ -284,22 +293,37 @@ public class PartUniversalCable extends PartTransmitter<EnergyAcceptorWrapper, E
 	@Override
 	public void takeShare()
 	{
-		if(getTransmitter().hasTransmitterNetwork())
+		if(getTransmitter().hasTransmitterNetwork() && getTransmitter().getTransmitterNetwork().transmitters.contains(getTransmitter()))
 		{
-			getTransmitter().getTransmitterNetwork().buffer.amount -= lastWrite;
-			buffer.amount = lastWrite;
+			EnergyStack networkBuffer = getTransmitter().getTransmitterNetwork().buffer;
+			buffer.amount = Math.min(lastWrite, networkBuffer.amount);
+			networkBuffer.amount -= buffer.amount;
 		}
 	}
 
 	@Override
 	public int receiveEnergy(ForgeDirection from, int maxReceive, boolean simulate)
 	{
-		if(canReceiveEnergy(from))
+		if(maxReceive <= 0 || !canReceiveEnergy(from))
 		{
-			return maxReceive - (int)Math.round(Math.min(Integer.MAX_VALUE, takeEnergy(maxReceive * general.FROM_TE, !simulate) * general.TO_TE));
+			return 0;
 		}
+		int accepted = Math.min(maxReceive, getRFSpace());
+		if(accepted > 0 && !simulate)
+		{
+			takeEnergy(accepted * general.FROM_TE, true);
+		}
+		return accepted;
+	}
 
-		return 0;
+	private int getRFSpace()
+	{
+		if(!(general.FROM_TE > 0))
+		{
+			return 0;
+		}
+		double space = getTransmitter().hasTransmitterNetwork() ? getTransmitter().getTransmitterNetwork().getEnergyNeeded() : getCapacity() - buffer.amount;
+		return (int)(Math.max(0, space) / general.FROM_TE);
 	}
 
 	@Override

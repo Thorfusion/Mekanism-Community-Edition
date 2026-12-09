@@ -241,6 +241,9 @@ public abstract class DynamicNetwork<A, N extends DynamicNetwork<A, N>> implemen
 	 * Called after all transmitter shares have been recalculated during a network rebuild.
 	 */
 	protected void onSharesUpdated() {}
+
+	/** Flushes deferred chunk dirty notifications before the world's final save. */
+	protected void flushPendingSaves() {}
 	
 	protected Range4D genPacketRange()
 	{
