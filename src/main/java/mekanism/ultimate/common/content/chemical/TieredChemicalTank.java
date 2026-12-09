@@ -14,7 +14,12 @@ public final class TieredChemicalTank extends LongChemicalTank
 
     public TieredChemicalTank(long capacity, boolean creative)
     {
-        super(capacity);
+        this(capacity, creative, () -> {});
+    }
+
+    public TieredChemicalTank(long capacity, boolean creative, Runnable contentsChanged)
+    {
+        super(capacity, contentsChanged);
         this.creative = creative;
     }
 

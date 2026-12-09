@@ -44,7 +44,7 @@ import static codechicken.lib.gui.GuiDraw.changeTexture;
 import static codechicken.lib.gui.GuiDraw.drawTexturedModalRect;
 
 /** NEI presentation and cross-recipe pigment lookup for all three machines. */
-public final class PigmentRecipeHandler extends BaseRecipeHandler
+public abstract class PigmentRecipeHandler extends BaseRecipeHandler
 {
     public static final int X_OFFSET = 3;
     public static final int Y_OFFSET = 4;
@@ -54,27 +54,45 @@ public final class PigmentRecipeHandler extends BaseRecipeHandler
     private static final ResourceLocation GUI_RESOURCE =
           MekanismUtils.getResource(ResourceType.GUI, "GuiBlank.png");
 
-    private final Mode mode;
     private GuiChemicalGauge firstGauge;
     private GuiChemicalGauge secondGauge;
     private GuiChemicalGauge outputGauge;
     private int ticksPassed;
 
-    public PigmentRecipeHandler(Mode mode)
+    // NEI queries the handler during superclass construction and instantiates its class for each lookup.
+    protected abstract Mode getMode();
+
+    public static final class Extracting extends PigmentRecipeHandler
     {
-        this.mode = mode;
-        createGuiElements();
+        @Override
+        protected Mode getMode()
+        {
+            return Mode.EXTRACTING;
+        }
+    }
+
+    public static final class Mixing extends PigmentRecipeHandler
+    {
+        @Override
+        protected Mode getMode()
+        {
+            return Mode.MIXING;
+        }
+    }
+
+    public static final class Painting extends PigmentRecipeHandler
+    {
+        @Override
+        protected Mode getMode()
+        {
+            return Mode.PAINTING;
+        }
     }
 
     @Override
     public void addGuiElements()
     {
-        // BaseRecipeHandler invokes this before this constructor assigns mode.
-    }
-
-    private void createGuiElements()
-    {
-        if (mode == Mode.EXTRACTING)
+        if (getMode() == Mode.EXTRACTING)
         {
             guiElements.add(new GuiSlot(SlotType.INPUT, this,
                   GUI_RESOURCE, 26, 35));
@@ -83,7 +101,7 @@ public final class PigmentRecipeHandler extends BaseRecipeHandler
             guiElements.add(outputGauge);
             guiElements.add(progress(ProgressBar.LARGE_RIGHT, 64, 40));
         }
-        else if (mode == Mode.MIXING)
+        else if (getMode() == Mode.MIXING)
         {
             firstGauge = GuiChemicalGauge.getDummy(
                   GuiGauge.Type.STANDARD, this, GUI_RESOURCE, 25, 13);
@@ -125,13 +143,13 @@ public final class PigmentRecipeHandler extends BaseRecipeHandler
     @Override
     public String getRecipeName()
     {
-        return LangUtils.localize(mode.translationKey);
+        return LangUtils.localize(getMode().translationKey);
     }
 
     @Override
     public String getOverlayIdentifier()
     {
-        return mode.overlay;
+        return getMode().overlay;
     }
 
     @Override
@@ -143,12 +161,12 @@ public final class PigmentRecipeHandler extends BaseRecipeHandler
     @Override
     public Class getGuiClass()
     {
-        return GuiPigmentMachine.class;
+        return getMode().guiClass;
     }
 
     public String getRecipeId()
     {
-        return mode.recipeId;
+        return getMode().recipeId;
     }
 
     @Override
@@ -166,11 +184,11 @@ public final class PigmentRecipeHandler extends BaseRecipeHandler
 
     private void configureGauges(CachedPigmentRecipe recipe)
     {
-        if (mode == Mode.EXTRACTING)
+        if (getMode() == Mode.EXTRACTING)
         {
             setGauge(outputGauge, recipe.outputChemicals[0]);
         }
-        else if (mode == Mode.MIXING)
+        else if (getMode() == Mode.MIXING)
         {
             setGauge(firstGauge, recipe.inputChemicals[0]);
             setGauge(secondGauge, recipe.inputChemicals[1]);
@@ -240,7 +258,7 @@ public final class PigmentRecipeHandler extends BaseRecipeHandler
     @Override
     public void loadCraftingRecipes(ItemStack result)
     {
-        if (mode == Mode.PAINTING)
+        if (getMode() == Mode.PAINTING)
         {
             for (ItemChemicalToItemRecipeCE recipe
                   : UltimatePigmentRecipes.PAINTING.getRecipes())
@@ -263,7 +281,7 @@ public final class PigmentRecipeHandler extends BaseRecipeHandler
             addAllRecipes();
             return;
         }
-        if (mode == Mode.EXTRACTING)
+        if (getMode() == Mode.EXTRACTING)
         {
             for (ItemToChemicalRecipeCE recipe
                   : UltimatePigmentRecipes.EXTRACTING.getRecipes())
@@ -274,7 +292,7 @@ public final class PigmentRecipeHandler extends BaseRecipeHandler
                 }
             }
         }
-        else if (mode == Mode.PAINTING)
+        else if (getMode() == Mode.PAINTING)
         {
             for (ItemChemicalToItemRecipeCE recipe
                   : UltimatePigmentRecipes.PAINTING.getRecipes())
@@ -291,14 +309,14 @@ public final class PigmentRecipeHandler extends BaseRecipeHandler
     private boolean isMachineBlock(ItemStack stack)
     {
         return stack != null && stack.getItem() == Item.getItemFromBlock(
-              mode == Mode.EXTRACTING ? UltimateBlocks.PigmentExtractor
-                    : mode == Mode.MIXING ? UltimateBlocks.PigmentMixer
+              getMode() == Mode.EXTRACTING ? UltimateBlocks.PigmentExtractor
+                    : getMode() == Mode.MIXING ? UltimateBlocks.PigmentMixer
                           : UltimateBlocks.PaintingMachine);
     }
 
     private void addAllRecipes()
     {
-        if (mode == Mode.EXTRACTING)
+        if (getMode() == Mode.EXTRACTING)
         {
             for (ItemToChemicalRecipeCE recipe
                   : UltimatePigmentRecipes.EXTRACTING.getRecipes())
@@ -306,7 +324,7 @@ public final class PigmentRecipeHandler extends BaseRecipeHandler
                 arecipes.add(new CachedPigmentRecipe(recipe));
             }
         }
-        else if (mode == Mode.MIXING)
+        else if (getMode() == Mode.MIXING)
         {
             for (ChemicalChemicalToChemicalRecipeCE recipe
                   : UltimatePigmentRecipes.MIXING.getRecipes())
@@ -327,7 +345,7 @@ public final class PigmentRecipeHandler extends BaseRecipeHandler
     private void addChemicalRecipes(IChemicalStackCE chemical,
           boolean usage)
     {
-        if (mode == Mode.EXTRACTING && !usage)
+        if (getMode() == Mode.EXTRACTING && !usage)
         {
             for (ItemToChemicalRecipeCE recipe
                   : UltimatePigmentRecipes.EXTRACTING.getRecipes())
@@ -338,7 +356,7 @@ public final class PigmentRecipeHandler extends BaseRecipeHandler
                 }
             }
         }
-        else if (mode == Mode.MIXING)
+        else if (getMode() == Mode.MIXING)
         {
             for (ChemicalChemicalToChemicalRecipeCE recipe
                   : UltimatePigmentRecipes.MIXING.getRecipes())
@@ -354,7 +372,7 @@ public final class PigmentRecipeHandler extends BaseRecipeHandler
                 }
             }
         }
-        else if (mode == Mode.PAINTING && usage)
+        else if (getMode() == Mode.PAINTING && usage)
         {
             for (ItemChemicalToItemRecipeCE recipe
                   : UltimatePigmentRecipes.PAINTING.getRecipes())
@@ -460,12 +478,12 @@ public final class PigmentRecipeHandler extends BaseRecipeHandler
               - offset.y;
         CachedPigmentRecipe cached =
               (CachedPigmentRecipe)arecipes.get(recipe);
-        if (mode == Mode.EXTRACTING
+        if (getMode() == Mode.EXTRACTING
               && inGauge(x, y, 131, 13))
         {
             return cached.outputChemicals[0];
         }
-        if (mode == Mode.MIXING)
+        if (getMode() == Mode.MIXING)
         {
             if (inGauge(x, y, 25, 13))
             {
@@ -480,7 +498,7 @@ public final class PigmentRecipeHandler extends BaseRecipeHandler
                 return cached.outputChemicals[0];
             }
         }
-        return mode == Mode.PAINTING && inGauge(x, y, 25, 13)
+        return getMode() == Mode.PAINTING && inGauge(x, y, 25, 13)
               ? cached.inputChemicals[0] : null;
     }
 
@@ -500,20 +518,22 @@ public final class PigmentRecipeHandler extends BaseRecipeHandler
 
     public enum Mode
     {
-        EXTRACTING("tile.PigmentExtractor.name",
+        EXTRACTING(GuiPigmentMachine.Extracting.class, "tile.PigmentExtractor.name",
               "pigmentextractor",
               "mekanismultimate.pigmentextracting"),
-        MIXING("tile.PigmentMixer.name", "pigmentmixer",
+        MIXING(GuiPigmentMachine.Mixing.class, "tile.PigmentMixer.name", "pigmentmixer",
               "mekanismultimate.pigmentmixing"),
-        PAINTING("tile.PaintingMachine.name", "paintingmachine",
+        PAINTING(GuiPigmentMachine.Painting.class, "tile.PaintingMachine.name", "paintingmachine",
               "mekanismultimate.painting");
 
+        private final Class<? extends GuiPigmentMachine> guiClass;
         private final String translationKey;
         private final String overlay;
         private final String recipeId;
 
-        Mode(String translationKey, String overlay, String recipeId)
+        Mode(Class<? extends GuiPigmentMachine> guiClass, String translationKey, String overlay, String recipeId)
         {
+            this.guiClass = guiClass;
             this.translationKey = translationKey;
             this.overlay = overlay;
             this.recipeId = recipeId;

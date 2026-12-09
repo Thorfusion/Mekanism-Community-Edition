@@ -82,8 +82,6 @@ public class TileEntityChemicalTank extends TileEntityContainerBlock
     public final TileComponentConfig configComponent;
     public final TileComponentSecurity securityComponent;
 
-    private long currentAmount = -1;
-    private String currentIdentity = "";
     private int currentRedstoneLevel;
 
     public TileEntityChemicalTank()
@@ -96,7 +94,7 @@ public class TileEntityChemicalTank extends TileEntityContainerBlock
         super("ChemicalTank");
         this.tier = tier == null ? ChemicalTankTier.BASIC : tier;
         chemicalTank = new TieredChemicalTank(this.tier.getStorage(),
-              this.tier.isCreative());
+              this.tier.isCreative(), this::onTankChanged);
         gasTank = new LongBackedMekGasTank(chemicalTank);
 
         configComponent = new TileComponentConfig(this,
@@ -142,17 +140,6 @@ public class TileEntityChemicalTank extends TileEntityContainerBlock
         autoEject();
         applyDumping();
 
-        IChemicalStackCE stored = chemicalTank.getStack();
-        long amount = chemicalTank.getStored();
-        String identity = stored == null ? ""
-              : stored.getType().getKind() + ":"
-                    + stored.getType().getRegistryName();
-        if (amount != currentAmount || !identity.equals(currentIdentity))
-        {
-            currentAmount = amount;
-            currentIdentity = identity;
-            MekanismUtils.saveChunk(this);
-        }
 
         int redstoneLevel = getRedstoneLevel();
         if (redstoneLevel != currentRedstoneLevel)
@@ -164,23 +151,35 @@ public class TileEntityChemicalTank extends TileEntityContainerBlock
         }
     }
 
-    private void handleItemIO()
+    private void onTankChanged()
     {
-        fillContainer(inventory[0]);
-        emptyContainer(inventory[1]);
+        if (worldObj != null && !worldObj.isRemote)
+        {
+            MekanismUtils.saveChunk(this);
+        }
     }
 
-    private void fillContainer(ItemStack stack)
+    private void handleItemIO()
+    {
+        boolean changed = fillContainer(inventory[0]);
+        changed |= emptyContainer(inventory[1]);
+        if (changed && tier.isCreative())
+        {
+            // The item can change while a creative tank's stored amount stays constant.
+            onTankChanged();
+        }
+    }
+
+    private boolean fillContainer(ItemStack stack)
     {
         if (stack == null || chemicalTank.getStack() == null)
         {
-            return;
+            return false;
         }
         if (stack.getItem() instanceof ItemBlockChemicalTank)
         {
-            ChemicalTransferUtilsCE.fillItem(stack, chemicalTank,
-                  tier.getOutput());
-            return;
+            return ChemicalTransferUtilsCE.fillItem(stack, chemicalTank,
+                  tier.getOutput()) > 0;
         }
         if (stack.getItem() instanceof IGasItem
               && chemicalTank.getStack().getType()
@@ -193,14 +192,16 @@ public class TileEntityChemicalTank extends TileEntityContainerBlock
             int accepted = GasTransmission.addGas(stack,
                   new GasStack(gas, offered));
             chemicalTank.extract(accepted, Action.EXECUTE);
+            return accepted > 0;
         }
+        return false;
     }
 
-    private void emptyContainer(ItemStack stack)
+    private boolean emptyContainer(ItemStack stack)
     {
         if (stack == null)
         {
-            return;
+            return false;
         }
         if (stack.getItem() instanceof ItemBlockChemicalTank)
         {
@@ -210,20 +211,20 @@ public class TileEntityChemicalTank extends TileEntityContainerBlock
                   : handler.getChemicalTank(0, null).getStack();
             if (stored != null)
             {
-                ChemicalTransferUtilsCE.drainItem(stack, chemicalTank,
-                      tier.getOutput(), stored.getType().getKind());
+                return ChemicalTransferUtilsCE.drainItem(stack, chemicalTank,
+                      tier.getOutput(), stored.getType().getKind()) > 0;
             }
-            return;
+            return false;
         }
         if (!(stack.getItem() instanceof IGasItem))
         {
-            return;
+            return false;
         }
         IGasItem gasItem = (IGasItem)stack.getItem();
         GasStack available = gasItem.getGas(stack);
-        if (available == null || available.getGas() == null)
+        if (available == null || available.getGas() == null || !gasItem.canProvideGas(stack, available.getGas()))
         {
-            return;
+            return false;
         }
         int offered = Math.min(available.amount,
               saturatingInt(tier.getOutput()));
@@ -234,9 +235,10 @@ public class TileEntityChemicalTank extends TileEntityContainerBlock
             GasStack removed = gasItem.removeGas(stack, accepted);
             if (removed != null)
             {
-                gasTank.receive(removed, true);
+                return gasTank.receive(removed, true) > 0;
             }
         }
+        return false;
     }
 
     private void autoEject()

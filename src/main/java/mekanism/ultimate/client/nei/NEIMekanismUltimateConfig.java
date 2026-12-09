@@ -3,8 +3,6 @@ package mekanism.ultimate.client.nei;
 import codechicken.nei.api.API;
 import codechicken.nei.api.IConfigureNEI;
 import mekanism.ultimate.client.gui.GuiNutritionalLiquifier;
-import mekanism.ultimate.client.gui.GuiPigmentMachine;
-import mekanism.ultimate.client.nei.PigmentRecipeHandler.Mode;
 import mekanism.ultimate.common.MekanismUltimate;
 
 /** NEI entry point for Ultimate-owned recipes. */
@@ -18,14 +16,16 @@ public final class NEIMekanismUltimateConfig implements IConfigureNEI
         API.setGuiOffset(GuiNutritionalLiquifier.class,
               NutritionalLiquifierRecipeHandler.X_OFFSET,
               NutritionalLiquifierRecipeHandler.Y_OFFSET);
-        for (Mode mode : Mode.values())
-        {
-            API.registerRecipeHandler(new PigmentRecipeHandler(mode));
-            API.registerUsageHandler(new PigmentRecipeHandler(mode));
-        }
-        API.setGuiOffset(GuiPigmentMachine.class,
-              PigmentRecipeHandler.X_OFFSET,
-              PigmentRecipeHandler.Y_OFFSET);
+        register(new PigmentRecipeHandler.Extracting());
+        register(new PigmentRecipeHandler.Mixing());
+        register(new PigmentRecipeHandler.Painting());
+    }
+
+    private static void register(PigmentRecipeHandler handler)
+    {
+        API.registerRecipeHandler(handler);
+        API.registerUsageHandler(handler);
+        API.setGuiOffset(handler.getGuiClass(), PigmentRecipeHandler.X_OFFSET, PigmentRecipeHandler.Y_OFFSET);
     }
 
     @Override

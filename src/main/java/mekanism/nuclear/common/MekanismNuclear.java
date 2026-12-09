@@ -73,6 +73,7 @@ public final class MekanismNuclear implements IModule
         configuration = new Configuration(new File(
               event.getModConfigurationDirectory(),
               "mekanism/MekanismNuclear.cfg"));
+        configuration.load();
         loadConfiguration();
     }
 
@@ -119,6 +120,13 @@ public final class MekanismNuclear implements IModule
         CraftingManager.getInstance().getRecipeList().add(new ShapelessMekanismRecipe(
               new ItemStack(NuclearItems.FluoriteGem, 9),
               NuclearOreDictionary.BLOCK_FLUORITE));
+        CraftingManager.getInstance().getRecipeList().add(new ShapedMekanismRecipe(
+              new ItemStack(NuclearItems.LeadIngot), new Object[] {
+                  "NNN", "NNN", "NNN",
+                  Character.valueOf('N'), NuclearOreDictionary.NUGGET_LEAD
+              }));
+        CraftingManager.getInstance().getRecipeList().add(new ShapelessMekanismRecipe(
+              new ItemStack(NuclearItems.LeadNugget, 9), new ItemStack(NuclearItems.LeadIngot)));
         CraftingManager.getInstance().getRecipeList().add(new ShapedMekanismRecipe(
               new ItemStack(NuclearBlocks.LeadBlock), new Object[] {
                   "LLL", "LLL", "LLL",
@@ -263,13 +271,13 @@ public final class MekanismNuclear implements IModule
     @Override
     public void resetClient()
     {
+        configuration.load();
         loadConfiguration();
         proxy.resetRadiationData();
     }
 
     private static void loadConfiguration()
     {
-        configuration.load();
         NuclearFissionConfig.load(configuration);
         NuclearRadiationConfig.load(configuration);
         NuclearSPSConfig.load(configuration);
@@ -285,7 +293,14 @@ public final class MekanismNuclear implements IModule
     {
         if (MODID.equals(event.modID))
         {
-            loadConfiguration();
+            if (event.isWorldRunning && FMLCommonHandler.instance().getMinecraftServerInstance() == null)
+            {
+                configuration.save();
+            }
+            else
+            {
+                loadConfiguration();
+            }
         }
     }
 }

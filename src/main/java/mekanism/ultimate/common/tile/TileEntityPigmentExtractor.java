@@ -33,7 +33,7 @@ public final class TileEntityPigmentExtractor
     };
 
     public final LongChemicalTank outputTank =
-          new LongChemicalTank(TANK_CAPACITY);
+          new LongChemicalTank(TANK_CAPACITY, this::onTankChanged);
 
     public TileEntityPigmentExtractor()
     {

@@ -16,6 +16,7 @@ import java.util.HashMap;
 import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
 import net.minecraft.client.Minecraft;
@@ -235,13 +236,35 @@ final class LegacyJsonModel
               "faces").entrySet())
         {
             JsonObject face = entry.getValue().getAsJsonObject();
-            faces.put(Direction.valueOf(entry.getKey().toUpperCase()),
-                  new Face(vector4(face.getAsJsonArray("uv")),
+            Direction direction = Direction.valueOf(entry.getKey().toUpperCase(Locale.ROOT));
+            double[] uv = face.has("uv") ? vector4(face.getAsJsonArray("uv"))
+                  : defaultFaceUV(direction, from, to);
+            faces.put(direction, new Face(uv,
                         face.get("texture").getAsString(),
                         face.has("rotation")
                               ? face.get("rotation").getAsInt() : 0));
         }
         return new Element(from, to, rotation, shade, faces);
+    }
+
+    /** Vanilla projects omitted UVs from the element bounds onto the face. */
+    private static double[] defaultFaceUV(Direction direction, double[] from, double[] to)
+    {
+        switch (direction)
+        {
+            case DOWN:  return textureRect(from[0], 1 - to[2], to[0], 1 - from[2]);
+            case UP:    return textureRect(from[0], from[2], to[0], to[2]);
+            case NORTH: return textureRect(1 - to[0], 1 - to[1], 1 - from[0], 1 - from[1]);
+            case SOUTH: return textureRect(from[0], 1 - to[1], to[0], 1 - from[1]);
+            case WEST:  return textureRect(from[2], 1 - to[1], to[2], 1 - from[1]);
+            case EAST:  return textureRect(1 - to[2], 1 - to[1], 1 - from[2], 1 - from[1]);
+            default: throw new AssertionError(direction);
+        }
+    }
+
+    private static double[] textureRect(double u0, double v0, double u1, double v1)
+    {
+        return new double[] {16 * u0, 16 * v0, 16 * u1, 16 * v1};
     }
 
     private static double[] vector(JsonArray values)

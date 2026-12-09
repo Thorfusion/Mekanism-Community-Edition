@@ -57,7 +57,7 @@ import cpw.mods.fml.common.registry.GameRegistry;
 import cpw.mods.fml.client.event.ConfigChangedEvent.OnConfigChangedEvent;
 import cpw.mods.fml.common.eventhandler.SubscribeEvent;
 
-@Mod(modid = MekanismUltimate.MODID, name = "Mekanism Community Edition: Ultimate (Beta)", version = "GRADLE_MODVERSION", dependencies = "required-after:Mekanism;after:etfuturum", guiFactory = "mekanism.ultimate.client.gui.UltimateGuiFactory")
+@Mod(modid = MekanismUltimate.MODID, name = "Mekanism Community Edition: Ultimate", version = "GRADLE_MODVERSION", dependencies = "required-after:Mekanism;after:etfuturum", guiFactory = "mekanism.ultimate.client.gui.UltimateGuiFactory")
 public class MekanismUltimate implements IModule
 {
     public static final String MODID = "MekanismUltimate";
@@ -499,7 +499,14 @@ public class MekanismUltimate implements IModule
     {
         if (MODID.equals(event.modID))
         {
-            proxy.loadConfiguration();
+            if (event.isWorldRunning && FMLCommonHandler.instance().getMinecraftServerInstance() == null)
+            {
+                configuration.save();
+            }
+            else
+            {
+                proxy.loadConfiguration();
+            }
         }
     }
 }

@@ -35,7 +35,7 @@ public final class TileEntityPaintingMachine extends TileEntityPigmentMachine
     };
 
     public final LongChemicalTank pigmentTank =
-          new LongChemicalTank(15_000L);
+          new LongChemicalTank(15_000L, this::onTankChanged);
 
     public TileEntityPaintingMachine()
     {

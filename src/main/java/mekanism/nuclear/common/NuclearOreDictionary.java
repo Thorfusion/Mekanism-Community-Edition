@@ -8,6 +8,7 @@ import net.minecraftforge.oredict.OreDictionary;
 public final class NuclearOreDictionary
 {
     public static final String ORE_LEAD = "oreLead";
+    public static final String NUGGET_LEAD = "nuggetLead";
     public static final String INGOT_LEAD = "ingotLead";
     public static final String BLOCK_LEAD = "blockLead";
     public static final String INGOT_URANIUM = "ingotUranium";
@@ -29,6 +30,7 @@ public final class NuclearOreDictionary
 
     public static synchronized void register()
     {
+        registerIfAbsent(NUGGET_LEAD, new ItemStack(NuclearItems.LeadNugget));
         registerIfAbsent(INGOT_LEAD, new ItemStack(NuclearItems.LeadIngot));
         registerIfAbsent(INGOT_URANIUM, new ItemStack(NuclearItems.UraniumIngot));
         registerIfAbsent(DUST_URANIUM, new ItemStack(NuclearItems.UraniumDust));

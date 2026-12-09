@@ -1,10 +1,9 @@
 package mekanism.ultimate.common.config;
 
 import io.netty.buffer.ByteBuf;
-import java.math.BigDecimal;
+import static mekanism.common.util.LongConfigValue.getLong;
 import mekanism.ultimate.common.tier.ChemicalTankTier;
 import net.minecraftforge.common.config.Configuration;
-import net.minecraftforge.common.config.Property;
 
 /** Stable tier balance and dumping behavior for Ultimate-owned Chemical Tanks. */
 public final class UltimateChemicalTankConfig
@@ -91,34 +90,6 @@ public final class UltimateChemicalTankConfig
             OUTPUT[tier.ordinal()] = tier.getBaseOutput();
         }
         dumpExcessKeepRatio = 0.85D;
-    }
-
-    private static long getLong(Configuration config, String category,
-          String key, long fallback, long minimum, String comment)
-    {
-        Property property = config.get(category, key, Long.toString(fallback),
-              comment, Property.Type.INTEGER);
-        long value;
-        try
-        {
-            value = new BigDecimal(property.getString().trim())
-                  .longValueExact();
-        }
-        catch (ArithmeticException ignored)
-        {
-            value = fallback;
-        }
-        catch (NumberFormatException ignored)
-        {
-            value = fallback;
-        }
-        value = Math.max(minimum, value);
-        String normalized = Long.toString(value);
-        if (!normalized.equals(property.getString()))
-        {
-            property.setValue(normalized);
-        }
-        return value;
     }
 
     private static long sanitize(long value, long fallback)

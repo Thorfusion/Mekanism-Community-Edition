@@ -1,9 +1,8 @@
 package mekanism.mekasuit.common.config;
 
 import io.netty.buffer.ByteBuf;
-import java.math.BigDecimal;
+import static mekanism.common.util.LongConfigValue.getLong;
 import net.minecraftforge.common.config.Configuration;
-import net.minecraftforge.common.config.Property;
 
 /** Module-local values copied from the pinned stable gear defaults. */
 public final class MekaSuitConfig
@@ -325,33 +324,6 @@ public final class MekaSuitConfig
         solarRechargingRate = Math.max(0D, data.readDouble());
         geothermalChargingRate = Math.max(0D, data.readDouble());
         heatDamageReductionRatio = clamp(data.readDouble(), 0D, 1D);
-    }
-
-    private static long getLong(Configuration config, String category,
-          String key, long fallback, long minimum, String comment)
-    {
-        Property property = config.get(category, key, Long.toString(fallback),
-              comment, Property.Type.INTEGER);
-        long value;
-        try
-        {
-            value = new BigDecimal(property.getString().trim()).longValueExact();
-        }
-        catch (ArithmeticException ex)
-        {
-            value = fallback;
-        }
-        catch (NumberFormatException ex)
-        {
-            value = fallback;
-        }
-        value = Math.max(minimum, value);
-        String normalized = Long.toString(value);
-        if (!normalized.equals(property.getString()))
-        {
-            property.setValue(normalized);
-        }
-        return value;
     }
 
     private static long atLeast(long value, long minimum)

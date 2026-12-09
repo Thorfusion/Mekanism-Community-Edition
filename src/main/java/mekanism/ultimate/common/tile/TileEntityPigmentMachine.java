@@ -91,6 +91,14 @@ public abstract class TileEntityPigmentMachine
         }
     }
 
+    protected final void onTankChanged()
+    {
+        if (worldObj != null && !worldObj.isRemote)
+        {
+            MekanismUtils.saveChunk(this);
+        }
+    }
+
     protected int ticksRequired(int baseTicks)
     {
         return Math.max(1, baseTicks >> upgradeComponent.getUpgrades(

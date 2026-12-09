@@ -144,7 +144,7 @@ public class UltimateClientProxy extends UltimateCommonProxy
                                                   tile)
                           : id >= 4 && id <= 6
                                 && tile instanceof TileEntityPigmentMachine
-                                      ? new GuiPigmentMachine(
+                                      ? GuiPigmentMachine.create(
                                             player.inventory,
                                             (TileEntityPigmentMachine)tile)
                                       : null;

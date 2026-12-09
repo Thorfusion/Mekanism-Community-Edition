@@ -18,7 +18,7 @@ public class GuiUltimateConfig extends GuiConfig
     public GuiUltimateConfig(GuiScreen parent)
     {
         super(parent, getConfigElements(), MekanismUltimate.MODID, false,
-              false, "Mekanism Community Edition: Ultimate (Beta)");
+              false, "Mekanism Community Edition: Ultimate");
     }
 
     private static List<IConfigElement> getConfigElements()

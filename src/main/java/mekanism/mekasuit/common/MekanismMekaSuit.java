@@ -75,6 +75,7 @@ public final class MekanismMekaSuit implements IModule
         configuration = new Configuration(new File(
               event.getModConfigurationDirectory(),
               "mekanism/MekanismMekaSuit.cfg"));
+        configuration.load();
         loadConfiguration();
         MekaSuitItems.register();
         MekaSuitGeneratorsIntegration.registerItems();
@@ -383,12 +384,12 @@ public final class MekanismMekaSuit implements IModule
     @Override
     public void resetClient()
     {
+        configuration.load();
         loadConfiguration();
     }
 
     private static void loadConfiguration()
     {
-        configuration.load();
         MekaSuitConfig.load(configuration);
         if (configuration.hasChanged())
         {
@@ -401,7 +402,14 @@ public final class MekanismMekaSuit implements IModule
     {
         if (MODID.equals(event.modID))
         {
-            loadConfiguration();
+            if (event.isWorldRunning && FMLCommonHandler.instance().getMinecraftServerInstance() == null)
+            {
+                configuration.save();
+            }
+            else
+            {
+                loadConfiguration();
+            }
         }
     }
 }
