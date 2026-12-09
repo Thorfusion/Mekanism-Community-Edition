@@ -1,8 +1,8 @@
 [
   {
     "modid": "mekanismnuclear",
-    "name": "Mekanism Community Edition: Nuclear (Beta)",
-    "description": "Beta nuclear progression expansion for Mekanism Community Edition. Features are under active development.",
+    "name": "Mekanism Community Edition: Nuclear",
+    "description": "Nuclear progression expansion for Mekanism Community Edition. Features are under active development.",
     "version": "${version}",
     "mcversion": "${mc_version}",
     "authorList": [

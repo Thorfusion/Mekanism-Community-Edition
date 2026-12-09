@@ -1,0 +1,8 @@
+{
+  "type": "mekanism:ore_shaped",
+  "pattern": ["LLL", "LLL", "LLL"],
+  "key": {
+    "L": { "type": "forge:ore_dict", "ore": "ingotLead" }
+  },
+  "result": { "item": "mekanismnuclear:block_lead" }
+}

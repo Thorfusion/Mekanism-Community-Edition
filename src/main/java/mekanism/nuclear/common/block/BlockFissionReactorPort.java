@@ -146,6 +146,15 @@ public class BlockFissionReactorPort extends BlockMekanismContainer {
         return new TileEntityFissionReactorPort();
     }
 
+    @Override
+    public void breakBlock(World world, @Nonnull BlockPos pos, @Nonnull IBlockState state) {
+        TileEntity tile = world.getTileEntity(pos);
+        if (!world.isRemote && tile instanceof TileEntityFissionReactorPort) {
+            ((TileEntityFissionReactorPort) tile).prepareForRemoval();
+        }
+        super.breakBlock(world, pos, state);
+    }
+
     @Nonnull
     @Override
     protected ItemStack getDropItem(@Nonnull IBlockState state, @Nonnull IBlockAccess world, @Nonnull BlockPos pos) {

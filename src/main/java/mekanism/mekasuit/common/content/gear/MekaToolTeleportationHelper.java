@@ -12,6 +12,7 @@ import net.minecraft.init.SoundEvents;
 import net.minecraft.item.ItemStack;
 import net.minecraft.util.EnumActionResult;
 import net.minecraft.util.SoundCategory;
+import net.minecraft.util.math.AxisAlignedBB;
 import net.minecraft.util.math.BlockPos;
 import net.minecraft.util.math.RayTraceResult;
 import net.minecraft.util.math.Vec3d;
@@ -39,7 +40,8 @@ public final class MekaToolTeleportationHelper {
             return EnumActionResult.PASS;
         }
         BlockPos target = missed ? new BlockPos(end) : hit.getBlockPos();
-        if (!isSafeTarget(world, target)) {
+        BlockPos feet = target.up();
+        if (!isSafeTarget(world, player, feet)) {
             return EnumActionResult.PASS;
         }
         double distanceSquared = player.getDistanceSq(target.getX(), target.getY(), target.getZ());
@@ -55,7 +57,7 @@ public final class MekaToolTeleportationHelper {
         }
 
         double targetX = target.getX() + 0.5D;
-        double targetY = target.getY() + 1.5D;
+        double targetY = feet.getY();
         double targetZ = target.getZ() + 0.5D;
         EnderTeleportEvent event = new EnderTeleportEvent(player, targetX, targetY, targetZ, 0);
         if (MinecraftForge.EVENT_BUS.post(event)) {
@@ -72,18 +74,22 @@ public final class MekaToolTeleportationHelper {
         if (player instanceof EntityPlayerMP) {
             ((EntityPlayerMP) player).connection.floatingTickCount = 0;
         }
-        Coord4D effectPos = new Coord4D(target.up(), world);
+        Coord4D effectPos = new Coord4D(feet, world);
         Mekanism.packetHandler.sendToAllTracking(new PortalFXMessage(effectPos), effectPos);
         world.playSound(null, targetX, targetY, targetZ, SoundEvents.ENTITY_ENDERMEN_TELEPORT,
               SoundCategory.PLAYERS, 1F, 1F);
         return EnumActionResult.SUCCESS;
     }
 
-    static boolean isSafeTarget(World world, BlockPos target) {
-        BlockPos feet = target.up();
-        BlockPos head = target.up(2);
-        return head.getY() < world.getHeight() && world.isBlockLoaded(feet) && world.isBlockLoaded(head)
-              && isAirOrLiquid(world, feet) && isAirOrLiquid(world, head);
+    static boolean isSafeTarget(World world, EntityPlayer player, BlockPos feet) {
+        BlockPos head = feet.up();
+        AxisAlignedBB bounds = player.getEntityBoundingBox();
+        AxisAlignedBB landing = bounds.offset(feet.getX() + 0.5D - player.posX,
+              feet.getY() - bounds.minY, feet.getZ() + 0.5D - player.posZ);
+        return feet.getY() >= 0 && head.getY() < world.getHeight() && landing.maxY <= world.getHeight()
+              && world.isBlockLoaded(feet) && world.isBlockLoaded(head)
+              && isAirOrLiquid(world, feet) && isAirOrLiquid(world, head)
+              && world.getCollisionBoxes(player, landing).isEmpty();
     }
 
     private static boolean isAirOrLiquid(World world, BlockPos pos) {

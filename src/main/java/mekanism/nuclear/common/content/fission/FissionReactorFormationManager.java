@@ -9,6 +9,7 @@ import net.minecraft.util.math.BlockPos;
 import net.minecraft.world.World;
 import net.minecraftforge.event.world.BlockEvent;
 import net.minecraftforge.event.world.ChunkEvent;
+import net.minecraftforge.event.world.ExplosionEvent;
 import net.minecraftforge.fml.common.eventhandler.SubscribeEvent;
 
 /** Defers structural revalidation until a relevant block actually changes. */
@@ -37,6 +38,25 @@ public final class FissionReactorFormationManager {
     @SubscribeEvent
     public void onBlockBroken(BlockEvent.BreakEvent event) {
         structureChanged(event.getWorld(), event.getPos());
+    }
+
+    @SubscribeEvent
+    public void onExplosion(ExplosionEvent.Detonate event) {
+        World world = event.getWorld();
+        if (world.isRemote || event.getAffectedBlocks().isEmpty()) {
+            return;
+        }
+        for (TileEntityFissionReactorPort port : loadedPorts) {
+            if (port.isInvalid() || port.getWorld() != world) {
+                continue;
+            }
+            for (BlockPos block : event.getAffectedBlocks()) {
+                if (port.watches(block)) {
+                    port.queueValidation();
+                    break;
+                }
+            }
+        }
     }
 
     @SubscribeEvent

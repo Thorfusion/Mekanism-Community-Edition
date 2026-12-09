@@ -28,6 +28,8 @@ public final class NuclearBlocks {
     public static final BlockNuclearOre UraniumOre = new BlockNuclearOre(NuclearOreType.URANIUM);
     public static final BlockNuclearOre FluoriteOre = new BlockNuclearOre(NuclearOreType.FLUORITE);
     public static final Block FluoriteBlock = new BlockNuclearStorage();
+    public static final BlockNuclearOre LeadOre = new BlockNuclearOre(NuclearOreType.LEAD);
+    public static final Block LeadBlock = new BlockNuclearStorage();
     public static final Block FissionReactorCasing = new BlockFissionReactorComponent(FissionReactorComponent.CASING);
     public static final Block FissionReactorPort = new BlockFissionReactorPort();
     public static final Block FissionReactorLogicAdapter = new BlockFissionReactorLogicAdapter();
@@ -53,6 +55,10 @@ public final class NuclearBlocks {
               .setRegistryName(new ResourceLocation(MekanismNuclear.MODID, "fluorite_ore")));
         registry.register(FluoriteBlock.setTranslationKey("FluoriteBlock")
               .setRegistryName(new ResourceLocation(MekanismNuclear.MODID, "block_fluorite")));
+        registry.register(LeadOre.setTranslationKey("LeadOre")
+              .setRegistryName(new ResourceLocation(MekanismNuclear.MODID, "lead_ore")));
+        registry.register(LeadBlock.setTranslationKey("LeadBlock")
+              .setRegistryName(new ResourceLocation(MekanismNuclear.MODID, "block_lead")));
         registry.register(FissionReactorCasing.setTranslationKey("FissionReactorCasing")
               .setRegistryName(new ResourceLocation(MekanismNuclear.MODID, "fission_reactor_casing")));
         registry.register(FissionReactorPort.setTranslationKey("FissionReactorPort")
@@ -93,10 +99,15 @@ public final class NuclearBlocks {
         registerItemBlock(registry, SPSCasing);
         registerItemBlock(registry, SPSPort);
         registerItemBlock(registry, SuperchargedCoil);
+        Item leadOre = registerItemBlock(registry, LeadOre);
+        Item leadBlock = registerItemBlock(registry, LeadBlock);
+        NuclearOreDictionary.registerLeadBlocks(leadOre, leadBlock);
         NuclearOreDictionary.registerOreBlocks(uraniumOre, fluoriteOre, fluoriteBlock);
     }
 
-    private static void registerItemBlock(IForgeRegistry<Item> registry, Block block) {
-        registry.register(new ItemBlock(block).setRegistryName(block.getRegistryName()));
+    private static Item registerItemBlock(IForgeRegistry<Item> registry, Block block) {
+        Item item = new ItemBlock(block).setRegistryName(block.getRegistryName());
+        registry.register(item);
+        return item;
     }
 }

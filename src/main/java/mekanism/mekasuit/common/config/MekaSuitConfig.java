@@ -1,7 +1,9 @@
 package mekanism.mekasuit.common.config;
 
+import io.netty.buffer.ByteBuf;
 import java.io.File;
 import java.math.BigDecimal;
+import net.minecraft.util.math.MathHelper;
 import net.minecraftforge.common.config.Configuration;
 import net.minecraftforge.common.config.Property;
 
@@ -191,6 +193,92 @@ public final class MekaSuitConfig {
         modificationStationUsage = getLong(config, "modification_station", "energyPerTick",
               DEFAULT_MODIFICATION_STATION_USAGE, 1,
               "Modification Station energy usage while installing modules.");
+    }
+
+    public static void write(ByteBuf data) {
+        data.writeLong(toolCapacity);
+        data.writeLong(toolChargeRate);
+        data.writeLong(toolMiningUsage);
+        data.writeLong(toolSilkMiningUsage);
+        data.writeLong(toolWeaponUsage);
+        data.writeLong(toolHoeUsage);
+        data.writeLong(toolShovelUsage);
+        data.writeLong(toolShearEntityUsage);
+        data.writeLong(toolTeleportUsage);
+        data.writeInt(toolMaxTeleportReach);
+        data.writeFloat(toolEfficiency);
+        data.writeInt(toolBaseDamage);
+        data.writeDouble(toolAttackSpeed);
+        data.writeInt(toolVeinMiningMaxBlocks);
+        data.writeBoolean(toolExtendedMining);
+
+        data.writeLong(suitCapacity);
+        data.writeLong(suitChargeRate);
+        data.writeLong(suitPotionTickUsage);
+        data.writeLong(suitMagicReduceUsage);
+        data.writeLong(suitDamageUsage);
+        data.writeFloat(suitMagicDamageReductionRatio);
+        data.writeLong(suitVisionEnhancementUsage);
+        data.writeLong(suitNutritionalInjectionUsage);
+        data.writeInt(suitNutritionalStorage);
+        data.writeInt(suitNutritionalTransferRate);
+        data.writeInt(suitJetpackStorage);
+        data.writeInt(suitJetpackTransferRate);
+        data.writeLong(suitInventoryChargeRate);
+        data.writeLong(suitGravitationalModulationUsage);
+        data.writeLong(suitElytraEnergyUsage);
+        data.writeLong(suitSprintBoostUsage);
+        data.writeLong(suitBaseJumpUsage);
+        data.writeLong(suitHydrostaticRepulsionUsage);
+        data.writeLong(suitItemAttractionUsage);
+
+        data.writeLong(modificationStationCapacity);
+        data.writeLong(modificationStationUsage);
+    }
+
+    public static void read(ByteBuf data) {
+        toolCapacity = Math.max(data.readLong(), 1L);
+        toolChargeRate = Math.max(data.readLong(), 1L);
+        toolMiningUsage = Math.max(data.readLong(), 1L);
+        toolSilkMiningUsage = Math.max(data.readLong(), 1L);
+        toolWeaponUsage = Math.max(data.readLong(), 1L);
+        toolHoeUsage = Math.max(data.readLong(), 1L);
+        toolShovelUsage = Math.max(data.readLong(), 1L);
+        toolShearEntityUsage = Math.max(data.readLong(), 1L);
+        toolTeleportUsage = Math.max(data.readLong(), 1L);
+        toolMaxTeleportReach = MathHelper.clamp(data.readInt(), 3, 1_024);
+        toolEfficiency = (float) clamp(data.readFloat(), 0.1D, 100D);
+        toolBaseDamage = MathHelper.clamp(data.readInt(), 0, 100_000);
+        toolAttackSpeed = clamp(data.readDouble(), -4D, 100D);
+        toolVeinMiningMaxBlocks = MathHelper.clamp(data.readInt(), 2, 1_000_000);
+        toolExtendedMining = data.readBoolean();
+
+        suitCapacity = Math.max(data.readLong(), 1L);
+        suitChargeRate = Math.max(data.readLong(), 1L);
+        suitPotionTickUsage = Math.max(data.readLong(), 0L);
+        suitMagicReduceUsage = Math.max(data.readLong(), 0L);
+        suitDamageUsage = Math.max(data.readLong(), 0L);
+        suitMagicDamageReductionRatio = (float) clamp(data.readFloat(), 0D, 1D);
+        suitVisionEnhancementUsage = Math.max(data.readLong(), 0L);
+        suitNutritionalInjectionUsage = Math.max(data.readLong(), 0L);
+        suitNutritionalStorage = Math.max(data.readInt(), 1);
+        suitNutritionalTransferRate = Math.max(data.readInt(), 1);
+        suitJetpackStorage = Math.max(data.readInt(), 1);
+        suitJetpackTransferRate = Math.max(data.readInt(), 1);
+        suitInventoryChargeRate = Math.max(data.readLong(), 1L);
+        suitGravitationalModulationUsage = Math.max(data.readLong(), 0L);
+        suitElytraEnergyUsage = Math.max(data.readLong(), 0L);
+        suitSprintBoostUsage = Math.max(data.readLong(), 0L);
+        suitBaseJumpUsage = Math.max(data.readLong(), 0L);
+        suitHydrostaticRepulsionUsage = Math.max(data.readLong(), 0L);
+        suitItemAttractionUsage = Math.max(data.readLong(), 0L);
+
+        modificationStationCapacity = Math.max(data.readLong(), 1L);
+        modificationStationUsage = Math.max(data.readLong(), 1L);
+    }
+
+    private static double clamp(double value, double minimum, double maximum) {
+        return Double.isNaN(value) ? minimum : MathHelper.clamp(value, minimum, maximum);
     }
 
     private static long getLong(Configuration config, String category, String key, long fallback,

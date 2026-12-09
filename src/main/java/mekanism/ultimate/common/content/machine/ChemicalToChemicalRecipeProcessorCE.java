@@ -29,9 +29,14 @@ public final class ChemicalToChemicalRecipeProcessorCE {
 
     public ChemicalToChemicalRecipeProcessorCE(IRecipeManagerCE<IChemicalStackCE, ChemicalToChemicalRecipeCE> recipes,
           long inputCapacity, long outputCapacity) {
+        this(recipes, new LongChemicalTank(inputCapacity), new LongChemicalTank(outputCapacity));
+    }
+
+    public ChemicalToChemicalRecipeProcessorCE(IRecipeManagerCE<IChemicalStackCE, ChemicalToChemicalRecipeCE> recipes,
+          LongChemicalTank inputTank, LongChemicalTank outputTank) {
         this.recipes = Objects.requireNonNull(recipes, "recipes");
-        this.inputTank = new LongChemicalTank(inputCapacity);
-        this.outputTank = new LongChemicalTank(outputCapacity);
+        this.inputTank = Objects.requireNonNull(inputTank, "inputTank");
+        this.outputTank = Objects.requireNonNull(outputTank, "outputTank");
     }
 
     public synchronized long insertInput(IChemicalStackCE stack, Action action) {

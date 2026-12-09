@@ -199,6 +199,9 @@ public class TileEntitySPSPort extends TileEntityBasicBlock implements IGasHandl
             return;
         }
         for (BlockPos portPos : spsState.getPorts()) {
+            if (!world.isBlockLoaded(portPos)) {
+                continue;
+            }
             TileEntity tile = world.getTileEntity(portPos);
             if (tile instanceof TileEntitySPSPort) {
                 TileEntitySPSPort port = (TileEntitySPSPort) tile;
@@ -218,16 +221,9 @@ public class TileEntitySPSPort extends TileEntityBasicBlock implements IGasHandl
         if (world == null || world.isRemote || !isController() || !spsState.hasBounds()) {
             return;
         }
-        TileEntitySPSPort successor = null;
-        for (BlockPos portPos : spsState.getPorts()) {
-            if (portPos.equals(pos) || !world.isBlockLoaded(portPos)) {
-                continue;
-            }
-            TileEntity tile = world.getTileEntity(portPos);
-            if (tile instanceof TileEntitySPSPort) {
-                successor = (TileEntitySPSPort) tile;
-                break;
-            }
+        TileEntitySPSPort successor = findSuccessor(true);
+        if (successor == null) {
+            successor = findSuccessor(false);
         }
         if (successor == null) {
             long released = spsState.extractPolonium(Long.MAX_VALUE, true);
@@ -237,20 +233,17 @@ public class TileEntitySPSPort extends TileEntityBasicBlock implements IGasHandl
             return;
         }
 
-        SPSState snapshot = new SPSState();
-        snapshot.readFromNBT(spsState.writeToNBT(new NBTTagCompound()));
         BlockPos successorPos = successor.getPos();
         for (BlockPos portPos : spsState.getPorts()) {
-            if (portPos.equals(pos) || !world.isBlockLoaded(portPos)) {
+            if (portPos.equals(pos) || (!portPos.equals(successorPos) && !world.isBlockLoaded(portPos))) {
                 continue;
             }
-            TileEntity tile = world.getTileEntity(portPos);
-            if (tile instanceof TileEntitySPSPort) {
-                TileEntitySPSPort port = (TileEntitySPSPort) tile;
+            TileEntitySPSPort port = portPos.equals(successorPos) ? successor : getOtherMember(portPos);
+            if (port != null) {
                 port.controllerPos = successorPos;
                 port.spsState.setUnformed();
                 if (port == successor) {
-                    port.spsState.copyOperationalFrom(snapshot);
+                    port.spsState.copyOperationalFrom(spsState);
                     port.validationQueued = true;
                 } else {
                     port.spsState.clearOperationalState();
@@ -259,7 +252,36 @@ public class TileEntitySPSPort extends TileEntityBasicBlock implements IGasHandl
                 port.stateChanged();
             }
         }
+        controllerPos = successorPos;
+        spsState.setUnformed();
         spsState.clearOperationalState();
+    }
+
+    @Nullable
+    private TileEntitySPSPort findSuccessor(boolean loadedOnly) {
+        for (BlockPos portPos : spsState.getPorts()) {
+            if (portPos.equals(pos) || !spsState.watches(portPos) || (loadedOnly && !world.isBlockLoaded(portPos))) {
+                continue;
+            }
+            TileEntitySPSPort port = getOtherMember(portPos);
+            if (port != null) {
+                return port;
+            }
+        }
+        return null;
+    }
+
+    @Nullable
+    private TileEntitySPSPort getOtherMember(BlockPos portPos) {
+        TileEntity tile = world.getTileEntity(portPos);
+        if (tile instanceof TileEntitySPSPort && !tile.isInvalid()) {
+            TileEntitySPSPort port = (TileEntitySPSPort) tile;
+            if (!port.isController() && spsState.getMin().equals(port.spsState.getMin())
+                  && spsState.getMax().equals(port.spsState.getMax())) {
+                return port;
+            }
+        }
+        return null;
     }
 
     public void queueValidation() {

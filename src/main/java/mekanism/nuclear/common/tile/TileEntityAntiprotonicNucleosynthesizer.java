@@ -67,7 +67,7 @@ public class TileEntityAntiprotonicNucleosynthesizer extends TileEntityMachine i
     private static final int ENERGY_SLOT = 3;
     private static final int UPGRADE_SLOT = 4;
 
-    private final LongChemicalTank chemicalTank = new LongChemicalTank(MAX_GAS);
+    private final LongChemicalTank chemicalTank = new LongChemicalTank(MAX_GAS, this::onTankChanged);
     public final LongBackedMekGasTank inputTank = new LongBackedMekGasTank(chemicalTank,
           TileEntityAntiprotonicNucleosynthesizer::type);
 
@@ -80,6 +80,12 @@ public class TileEntityAntiprotonicNucleosynthesizer extends TileEntityMachine i
     @Nullable
     private ResourceLocation activeRecipe;
     private int currentRedstoneLevel;
+
+    private void onTankChanged() {
+        if (world != null && !world.isRemote) {
+            MekanismUtils.saveChunk(this);
+        }
+    }
 
     public TileEntityAntiprotonicNucleosynthesizer() {
         super("machine.nucleosynthesizer", "AntiprotonicNucleosynthesizer",

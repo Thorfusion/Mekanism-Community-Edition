@@ -41,6 +41,8 @@ public class NuclearClientProxy extends NuclearCommonProxy {
         registerBlockItem(NuclearBlocks.UraniumOre);
         registerBlockItem(NuclearBlocks.FluoriteOre);
         registerBlockItem(NuclearBlocks.FluoriteBlock);
+        registerBlockItem(NuclearBlocks.LeadOre);
+        registerBlockItem(NuclearBlocks.LeadBlock);
         registerBlockItem(NuclearBlocks.FissionReactorCasing);
         registerBlockItem(NuclearBlocks.FissionReactorPort);
         registerBlockItem(NuclearBlocks.FissionReactorLogicAdapter);

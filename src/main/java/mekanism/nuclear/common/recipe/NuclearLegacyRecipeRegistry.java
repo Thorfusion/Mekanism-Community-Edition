@@ -51,6 +51,9 @@ public final class NuclearLegacyRecipeRegistry {
     }
 
     private static void registerMaterialRecipes() {
+        for (ItemStack ore : OreDictionary.getOres(NuclearOreDictionary.ORE_LEAD, false)) {
+            addSmeltingIfAbsent(sized(ore, 1), new ItemStack(NuclearItems.LeadIngot), 0.3F);
+        }
         for (ItemStack ore : OreDictionary.getOres(NuclearOreDictionary.ORE_URANIUM, false)) {
             ItemStack input = sized(ore, 1);
             addEnrichmentIfAbsent(input, new ItemStack(NuclearItems.UraniumDust, 2));

@@ -32,7 +32,7 @@ import net.minecraftforge.fml.common.eventhandler.SubscribeEvent;
 import net.minecraftforge.fml.common.network.NetworkRegistry;
 import net.minecraftforge.fml.common.network.simpleimpl.SimpleNetworkWrapper;
 
-/** Entry point for the separately packaged beta MekaSuit module. */
+/** Entry point for the separately packaged MekaSuit module. */
 @Mod(modid = MekanismMekaSuit.MODID, useMetadata = true,
       dependencies = "required-after:mekanism;required-after:mekanismultimate",
       guiFactory = "mekanism.mekasuit.client.gui.MekaSuitGuiFactory")
@@ -94,7 +94,7 @@ public final class MekanismMekaSuit implements IModule {
         NetworkRegistry.INSTANCE.registerGuiHandler(this, new MekaSuitGuiHandler());
         proxy.registerTileEntities();
         proxy.registerItemColors();
-        Mekanism.logger.info("Loaded Mekanism MekaSuit beta module.");
+        Mekanism.logger.info("Loaded Mekanism MekaSuit module.");
     }
 
     @Override
@@ -109,14 +109,17 @@ public final class MekanismMekaSuit implements IModule {
 
     @Override
     public void writeConfig(ByteBuf dataStream, MekanismConfig config) {
+        MekaSuitConfig.write(dataStream);
     }
 
     @Override
     public void readConfig(ByteBuf dataStream, MekanismConfig destConfig) {
+        MekaSuitConfig.read(dataStream);
     }
 
     @Override
     public void resetClient() {
+        loadConfiguration();
     }
 
     private static void loadConfiguration() {
@@ -129,7 +132,12 @@ public final class MekanismMekaSuit implements IModule {
     @SubscribeEvent
     public void onConfigChanged(OnConfigChangedEvent event) {
         if (event.getModID().equals(MODID)) {
-            loadConfiguration();
+            if (MekanismConfig.current() == MekanismConfig.local()) {
+                loadConfiguration();
+            } else if (configuration.hasChanged()) {
+                // Keep local edits for the next session without overriding the connected server.
+                configuration.save();
+            }
         }
     }
 }

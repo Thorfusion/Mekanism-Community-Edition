@@ -1,0 +1,6 @@
+{
+  "variants": {
+    "normal": { "model": "mekanismnuclear:lead_ore" },
+    "inventory": { "model": "mekanismnuclear:lead_ore" }
+  }
+}

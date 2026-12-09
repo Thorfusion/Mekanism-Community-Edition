@@ -1092,6 +1092,7 @@ public class TileEntityDigitalMiner extends TileEntityElectricBlock implements I
     @Override
     public void writeSustainedData(ItemStack itemStack) {
         ItemDataUtils.setBoolean(itemStack, "hasMinerConfig", true);
+        ItemDataUtils.setBoolean(itemStack, "stoneGeneratorUpgrade", stoneGeneratorUpgrade);
 
         ItemDataUtils.setInt(itemStack, "radius", radius);
         ItemDataUtils.setInt(itemStack, "minY", minY);
@@ -1115,6 +1116,7 @@ public class TileEntityDigitalMiner extends TileEntityElectricBlock implements I
     @Override
     public void readSustainedData(ItemStack itemStack) {
         if (ItemDataUtils.hasData(itemStack, "hasMinerConfig")) {
+            stoneGeneratorUpgrade = ItemDataUtils.getBoolean(itemStack, "stoneGeneratorUpgrade");
             setRadius(Math.min(ItemDataUtils.getInt(itemStack, "radius"), MekanismConfig.current().general.digitalMinerMaxRadius.val()));
             minY = ItemDataUtils.getInt(itemStack, "minY");
             maxY = ItemDataUtils.getInt(itemStack, "maxY");

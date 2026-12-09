@@ -22,12 +22,18 @@ public class LongChemicalTank implements IChemicalTankCE {
     private static final String NBT_NAME = "ChemicalName";
     private static final String NBT_AMOUNT = "Amount";
 
+    private final Runnable contentsChanged;
     private long capacity;
 
     @Nullable
     private ChemicalStackCE stored;
 
     public LongChemicalTank(long capacity) {
+        this(capacity, () -> {});
+    }
+
+    public LongChemicalTank(long capacity, Runnable contentsChanged) {
+        this.contentsChanged = Objects.requireNonNull(contentsChanged, "contentsChanged");
         if (capacity <= 0) {
             throw new IllegalArgumentException("Chemical capacity must be positive: " + capacity);
         }
@@ -62,6 +68,7 @@ public class LongChemicalTank implements IChemicalTankCE {
         this.capacity = capacity;
         if (stored != null && stored.getAmount() > capacity) {
             stored = stored.copyWithAmount(capacity);
+            contentsChanged.run();
         }
     }
 
@@ -77,6 +84,7 @@ public class LongChemicalTank implements IChemicalTankCE {
         long accepted = Math.min(capacity - getStored(), stack.getAmount());
         if (accepted > 0 && action.execute()) {
             stored = new ChemicalStackCE(stack.getType(), getStored() + accepted);
+            contentsChanged.run();
         }
         return accepted;
     }
@@ -95,12 +103,16 @@ public class LongChemicalTank implements IChemicalTankCE {
         if (action.execute()) {
             long remaining = stored.getAmount() - extracted;
             stored = remaining == 0 ? null : stored.copyWithAmount(remaining);
+            contentsChanged.run();
         }
         return result;
     }
 
     public void clear() {
-        stored = null;
+        if (stored != null) {
+            stored = null;
+            contentsChanged.run();
+        }
     }
 
     public void writeToNBT(NBTTagCompound data) {

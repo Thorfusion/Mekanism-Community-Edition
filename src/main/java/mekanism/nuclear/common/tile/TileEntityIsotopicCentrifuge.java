@@ -38,6 +38,7 @@ import mekanism.ultimate.api.chemical.IChemicalStackCE;
 import mekanism.ultimate.api.chemical.IChemicalTankCE;
 import mekanism.ultimate.api.chemical.IChemicalTypeCE;
 import mekanism.ultimate.common.content.chemical.ChemicalStackCE;
+import mekanism.ultimate.common.content.chemical.LongChemicalTank;
 import mekanism.ultimate.common.content.machine.ChemicalToChemicalRecipeProcessorCE;
 import mekanism.ultimate.common.content.machine.RecipeProcessResultCE;
 import mekanism.ultimate.common.integration.mekanism.LongBackedMekGasTank;
@@ -63,7 +64,8 @@ public class TileEntityIsotopicCentrifuge extends TileEntityMachine implements I
     private static final int OUTPUT_TANK = 1;
 
     private final ChemicalToChemicalRecipeProcessorCE processor = new ChemicalToChemicalRecipeProcessorCE(
-          NuclearRecipeRegistry.CENTRIFUGING, MAX_GAS, MAX_GAS);
+          NuclearRecipeRegistry.CENTRIFUGING, new LongChemicalTank(MAX_GAS, this::onTankChanged),
+                new LongChemicalTank(MAX_GAS, this::onTankChanged));
 
     /** Bounded legacy views; the processor's long tanks remain authoritative. */
     public final LongBackedMekGasTank inputTank = new LongBackedMekGasTank(processor.getInputTank(), TileEntityIsotopicCentrifuge::type);
@@ -73,6 +75,12 @@ public class TileEntityIsotopicCentrifuge extends TileEntityMachine implements I
     public final TileComponentEjector ejectorComponent;
     public double clientEnergyUsed;
     private int currentRedstoneLevel;
+
+    private void onTankChanged() {
+        if (world != null && !world.isRemote) {
+            MekanismUtils.saveChunk(this);
+        }
+    }
 
     public TileEntityIsotopicCentrifuge() {
         super("machine.isotopiccentrifuge", "IsotopicCentrifuge", 80_000, 200, 3);

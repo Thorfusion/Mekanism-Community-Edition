@@ -201,7 +201,7 @@ public final class ModuleContainer {
             if (hasConflict(type)) {
                 continue;
             }
-            boolean enabled = !entry.hasKey(NBT_ENABLED) || entry.getBoolean(NBT_ENABLED);
+            boolean enabled = entry.hasKey(NBT_ENABLED) ? entry.getBoolean(NBT_ENABLED) : type.isEnabledByDefault();
             String mode = entry.getString(NBT_MODE);
             NBTTagCompound config = entry.hasKey(NBT_CONFIG, NBT.TAG_COMPOUND)
                   ? entry.getCompoundTag(NBT_CONFIG) : new NBTTagCompound();

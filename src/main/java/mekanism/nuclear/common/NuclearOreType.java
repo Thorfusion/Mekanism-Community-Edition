@@ -6,7 +6,8 @@ package mekanism.nuclear.common;
  */
 public enum NuclearOreType {
     URANIUM("uranium", 8, 8, 60, 0, 0),
-    FLUORITE("fluorite", 6, 12, 32, 1, 4);
+    FLUORITE("fluorite", 6, 12, 32, 1, 4),
+    LEAD("lead", 8, 8, 48, 0, 0);
 
     private final String name;
     private final int veinsPerChunk;

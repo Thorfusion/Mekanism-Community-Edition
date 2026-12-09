@@ -1,0 +1,7 @@
+{
+  "type": "forge:ore_shapeless",
+  "ingredients": [
+    { "item": "mekanismnuclear:block_lead" }
+  ],
+  "result": { "item": "mekanismnuclear:ingot_lead", "count": 9 }
+}

@@ -18,7 +18,7 @@ public final class GuiNuclearConfig extends GuiConfig {
 
     public GuiNuclearConfig(GuiScreen parent) {
         super(parent, categories(), MekanismNuclear.MODID, false, false,
-              "Mekanism Nuclear (Beta)");
+              "Mekanism Nuclear");
     }
 
     private static List<IConfigElement> categories() {

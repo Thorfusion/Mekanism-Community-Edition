@@ -18,7 +18,7 @@ public final class GuiMekaSuitConfig extends GuiConfig {
 
     public GuiMekaSuitConfig(GuiScreen parent) {
         super(parent, categories(), MekanismMekaSuit.MODID, false, false,
-              "Mekanism MekaSuit (Beta)");
+              "Mekanism MekaSuit");
     }
 
     private static List<IConfigElement> categories() {

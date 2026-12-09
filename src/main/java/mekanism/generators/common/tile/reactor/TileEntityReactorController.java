@@ -178,6 +178,13 @@ public class TileEntityReactorController extends TileEntityReactorBlock implemen
     @Override
     public void readFromNBT(NBTTagCompound tag) {
         super.readFromNBT(tag);
+        fuelTank.read(tag.getCompoundTag("fuelTank"));
+        deuteriumTank.read(tag.getCompoundTag("deuteriumTank"));
+        tritiumTank.read(tag.getCompoundTag("tritiumTank"));
+        // Applying the saved injection rate clamps these amounts to the reactor's capacity.
+        waterTank.readFromNBT(tag.getCompoundTag("waterTank"));
+        steamTank.readFromNBT(tag.getCompoundTag("steamTank"));
+
         boolean formed = tag.getBoolean("formed");
         if (formed) {
             setReactor(new FusionReactor(this));
@@ -187,11 +194,6 @@ public class TileEntityReactorController extends TileEntityReactorBlock implemen
             getReactor().setBurning(tag.getBoolean("burning"));
             getReactor().updateTemperatures();
         }
-        fuelTank.read(tag.getCompoundTag("fuelTank"));
-        deuteriumTank.read(tag.getCompoundTag("deuteriumTank"));
-        tritiumTank.read(tag.getCompoundTag("tritiumTank"));
-        waterTank.readFromNBT(tag.getCompoundTag("waterTank"));
-        steamTank.readFromNBT(tag.getCompoundTag("steamTank"));
     }
 
     @Override

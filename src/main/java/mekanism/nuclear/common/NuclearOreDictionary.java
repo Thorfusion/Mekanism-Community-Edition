@@ -7,6 +7,9 @@ import net.minecraftforge.oredict.OreDictionary;
 /** Stable 1.12 interoperability names for Nuclear-owned materials. */
 public final class NuclearOreDictionary {
 
+    public static final String ORE_LEAD = "oreLead";
+    public static final String INGOT_LEAD = "ingotLead";
+    public static final String BLOCK_LEAD = "blockLead";
     public static final String INGOT_URANIUM = "ingotUranium";
     public static final String DUST_URANIUM = "dustUranium";
     public static final String ORE_URANIUM = "oreUranium";
@@ -22,6 +25,7 @@ public final class NuclearOreDictionary {
     }
 
     public static synchronized void register() {
+        registerIfAbsent(INGOT_LEAD, new ItemStack(NuclearItems.LeadIngot));
         registerIfAbsent(INGOT_URANIUM, new ItemStack(NuclearItems.UraniumIngot));
         registerIfAbsent(DUST_URANIUM, new ItemStack(NuclearItems.UraniumDust));
         registerIfAbsent(GEM_FLUORITE, new ItemStack(NuclearItems.FluoriteGem));
@@ -36,6 +40,11 @@ public final class NuclearOreDictionary {
         registerIfAbsent(ORE_URANIUM, new ItemStack(uraniumOre));
         registerIfAbsent(ORE_FLUORITE, new ItemStack(fluoriteOre));
         registerIfAbsent(BLOCK_FLUORITE, new ItemStack(fluoriteBlock));
+    }
+
+    public static synchronized void registerLeadBlocks(Item leadOre, Item leadBlock) {
+        registerIfAbsent(ORE_LEAD, new ItemStack(leadOre));
+        registerIfAbsent(BLOCK_LEAD, new ItemStack(leadBlock));
     }
 
     private static void registerIfAbsent(String name, ItemStack stack) {

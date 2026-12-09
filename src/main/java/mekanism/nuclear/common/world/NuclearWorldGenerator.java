@@ -17,7 +17,7 @@ import net.minecraft.world.gen.IChunkGenerator;
 import net.minecraft.world.gen.feature.WorldGenMinable;
 import net.minecraftforge.fml.common.IWorldGenerator;
 
-/** Native 1.12 Uranium and Fluorite generation owned entirely by Nuclear. */
+/** Native 1.12 ore generation owned entirely by Nuclear. */
 public final class NuclearWorldGenerator implements IWorldGenerator {
 
     public static final NuclearWorldGenerator INSTANCE = new NuclearWorldGenerator();
@@ -31,16 +31,20 @@ public final class NuclearWorldGenerator implements IWorldGenerator {
         if (chunkGenerator instanceof ChunkGeneratorHell || chunkGenerator instanceof ChunkGeneratorEnd) {
             return;
         }
-        generateOre(random, chunkX, chunkZ, world, NuclearOreType.URANIUM, NuclearBlocks.UraniumOre);
-        generateOre(random, chunkX, chunkZ, world, NuclearOreType.FLUORITE, NuclearBlocks.FluoriteOre);
+        // Forge supplies the same chunk seed to every generator, including Core's osmium.
+        long chunkSeed = random.nextLong();
+        generateOre(chunkSeed, chunkX, chunkZ, world, NuclearOreType.URANIUM, NuclearBlocks.UraniumOre);
+        generateOre(chunkSeed, chunkX, chunkZ, world, NuclearOreType.FLUORITE, NuclearBlocks.FluoriteOre);
+        generateOre(chunkSeed, chunkX, chunkZ, world, NuclearOreType.LEAD, NuclearBlocks.LeadOre);
     }
 
-    private static void generateOre(Random random, int chunkX, int chunkZ, World world,
+    private static void generateOre(long chunkSeed, int chunkX, int chunkZ, World world,
           NuclearOreType type, Block block) {
         OreSettings settings = NuclearWorldGenConfig.get(type);
         if (!settings.isEnabled() || settings.getVeinsPerChunk() == 0) {
             return;
         }
+        Random random = new Random(chunkSeed ^ type.getName().hashCode());
         WorldGenMinable generator = new WorldGenMinable(block.getDefaultState(), settings.getMaxVeinSize(),
               BlockMatcher.forBlock(Blocks.STONE));
         for (int attempt = 0; attempt < settings.getVeinsPerChunk(); attempt++) {

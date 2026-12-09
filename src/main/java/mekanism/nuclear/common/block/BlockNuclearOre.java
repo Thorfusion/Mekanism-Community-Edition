@@ -15,7 +15,7 @@ import net.minecraft.util.math.MathHelper;
 import net.minecraft.world.IBlockAccess;
 import net.minecraft.world.World;
 
-/** Native Uranium or Fluorite ore adapted to the 1.12 mining model. */
+/** Native Nuclear ore adapted to the 1.12 mining model. */
 public class BlockNuclearOre extends Block {
 
     private final NuclearOreType type;

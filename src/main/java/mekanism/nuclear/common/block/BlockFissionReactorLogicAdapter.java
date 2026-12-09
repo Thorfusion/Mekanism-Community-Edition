@@ -73,8 +73,8 @@ public class BlockFissionReactorLogicAdapter extends BlockMekanismContainer {
     @Override
     public int getWeakPower(IBlockState state, IBlockAccess world, BlockPos pos, EnumFacing side) {
         TileEntity tile = world.getTileEntity(pos);
-        return tile instanceof TileEntityFissionReactorLogicAdapter
-              ? ((TileEntityFissionReactorLogicAdapter) tile).getRedstoneLevel(side) : 0;
+        return side != null && tile instanceof TileEntityFissionReactorLogicAdapter
+              ? ((TileEntityFissionReactorLogicAdapter) tile).getRedstoneLevel(side.getOpposite()) : 0;
     }
 
     @Override
