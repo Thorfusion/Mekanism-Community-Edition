@@ -25,7 +25,13 @@ jobs:
       minecraft_version: ${{ steps.artifacts.outputs.minecraft_version }}
       release_files: ${{ steps.artifacts.outputs.release_files }}
       main_files: ${{ steps.artifacts.outputs.main_files }}
-      release_type: ${{ steps.release_type.outputs.value }}
+      release_type_Core: ${{ steps.artifacts.outputs.release_type_Core }}
+      release_type_DefenseTech: ${{ steps.artifacts.outputs.release_type_DefenseTech }}
+      release_type_Generators: ${{ steps.artifacts.outputs.release_type_Generators }}
+      release_type_Tools: ${{ steps.artifacts.outputs.release_type_Tools }}
+      release_type_Ultimate: ${{ steps.artifacts.outputs.release_type_Ultimate }}
+      release_type_Nuclear: ${{ steps.artifacts.outputs.release_type_Nuclear }}
+      release_type_MekaSuit: ${{ steps.artifacts.outputs.release_type_MekaSuit }}
       has_nuclear: ${{ steps.artifacts.outputs.has_nuclear }}
       has_mekasuit: ${{ steps.artifacts.outputs.has_mekasuit }}
 
@@ -66,18 +72,6 @@ jobs:
       - name: Grant execute permission for Gradle
         run: chmod +x gradlew
 
-      - name: Determine publishing release type
-        id: release_type
-        shell: bash
-        env:
-          IS_PRERELEASE: ${{ github.event.release.prerelease }}
-        run: |
-          if [[ "$IS_PRERELEASE" == 'true' ]]; then
-            echo 'value=beta' >> "$GITHUB_OUTPUT"
-          else
-            echo 'value=release' >> "$GITHUB_OUTPUT"
-          fi
-
       - name: Verify GTNH CodeChicken compatibility
         shell: bash
         run: |
@@ -88,7 +82,7 @@ jobs:
             echo "GTNH CodeChicken compatibility profile is only applicable to Minecraft 1.7.10."
           fi
 
-      - name: Determine exact artifact names
+      - name: Determine release artifacts and channels
         id: artifacts
         shell: bash
         run: |
@@ -118,15 +112,30 @@ jobs:
           esac
 
           has_nuclear=false
-          if grep -Fq "tasks.register('nuclearJar'" build.gradle; then
+          if [[ -f src/main/java/mekanism/nuclear/common/MekanismNuclear.java ]]; then
             release_specs+=(Nuclear.jar)
             has_nuclear=true
           fi
           has_mekasuit=false
-          if grep -Fq "tasks.register('mekasuitJar'" build.gradle; then
+          if [[ -f src/main/java/mekanism/mekasuit/common/MekanismMekaSuit.java ]]; then
             release_specs+=(MekaSuit.jar)
             has_mekasuit=true
           fi
+
+          for spec in "${release_specs[@]}"; do
+            case "$spec" in
+              ALL.jar|API.jar|DEV.jar|MDK.zip) continue ;;
+            esac
+            module="${spec%.jar}"
+            key="${module,,}_release_type"
+            channel="$(sed -n "s/^${key}=//p" gradle.properties | tr -d '\r' | tail -n 1)"
+            case "$channel" in
+              stable) channel=release ;;
+              beta|alpha) ;;
+              *) echo "Set $key to stable, beta, or alpha in gradle.properties (found '$channel')." >&2; exit 1 ;;
+            esac
+            echo "release_type_${module}=$channel" >> "$GITHUB_OUTPUT"
+          done
 
           echo "prefix=$artifact_prefix" >> "$GITHUB_OUTPUT"
           echo "minecraft_version=$minecraft_version" >> "$GITHUB_OUTPUT"
@@ -171,9 +180,10 @@ jobs:
           bash .github/scripts/validate-release-artifacts.sh
           output '${{ steps.artifacts.outputs.prefix }}'
 
-      - name: Publish release to Maven
-        run: ./gradlew --no-daemon --stacktrace artifactoryPublish
+      - name: Publish release to Reposilite
+        run: ./gradlew --no-daemon --no-configuration-cache --stacktrace publish
         env:
+          MAVEN_PUBLISH: 'true'
           MAVEN_URL: ${{ secrets.MAVEN_URL }}
           MAVEN_USERNAME: ${{ secrets.MAVEN_USERNAME }}
           MAVEN_PASSWORD: ${{ secrets.MAVEN_TOKEN }}
@@ -223,7 +233,7 @@ jobs:
           files: ${{ needs.build.outputs.main_files }}
           name: Mekanism CE - CORE ${{ github.event.release.tag_name }}
           version: ${{ github.event.release.tag_name }}
-          version-type: ${{ needs.build.outputs.release_type }}
+          version-type: ${{ needs.build.outputs.release_type_Core }}
           changelog: ${{ github.event.release.body }}
           loaders: forge
           game-versions: ${{ needs.build.outputs.minecraft_version }}
@@ -245,25 +255,21 @@ jobs:
           - name: DefenseTech
             project-id: qBExn86I
             classifier: DefenseTech
-            release_policy: follow_release
             dependencies: toGHjw6t(required)
             only_version: '1.7.10'
           - name: Generators
             project-id: ksSEAhTL
             classifier: Generators
-            release_policy: follow_release
             dependencies: toGHjw6t(required)
             only_version: ''
           - name: Tools
             project-id: CD05L8Jr
             classifier: Tools
-            release_policy: follow_release
             dependencies: toGHjw6t(required)
             only_version: ''
           - name: Ultimate
             project-id: Q6fY4JVC
             classifier: Ultimate
-            release_policy: beta_only
             dependencies: toGHjw6t(required)
             only_version: ''
           - name: Nuclear
@@ -273,7 +279,6 @@ jobs:
               toGHjw6t(required)
               Q6fY4JVC(required)
               ksSEAhTL(required)
-            release_policy: beta_only
             only_version: ''
           - name: MekaSuit
             project-id: cR1xSvIr
@@ -281,7 +286,6 @@ jobs:
             dependencies: |
               toGHjw6t(required)
               Q6fY4JVC(required)
-            release_policy: beta_only
             only_version: ''
 
     steps:
@@ -307,7 +311,7 @@ jobs:
           files: output/${{ needs.build.outputs.artifact_prefix }}-${{ matrix.classifier }}.jar
           name: Mekanism CE - ${{ matrix.name }} ${{ github.event.release.tag_name }}
           version: ${{ github.event.release.tag_name }}
-          version-type: ${{ matrix.release_policy == 'beta_only' && 'beta' || needs.build.outputs.release_type }}
+          version-type: ${{ needs.build.outputs[format('release_type_{0}', matrix.classifier)] }}
           changelog: ${{ github.event.release.body }}
           loaders: forge
           game-versions: ${{ needs.build.outputs.minecraft_version }}
@@ -331,31 +335,26 @@ jobs:
             project-id: '399904'
             classifier: Core
             dependencies: ''
-            release_policy: follow_release
             only_version: ''
           - name: DefenseTech
             project-id: '1488821'
             classifier: DefenseTech
             dependencies: mekanism-ce(required)
-            release_policy: follow_release
             only_version: '1.7.10'
           - name: Generators
             project-id: '813408'
             classifier: Generators
             dependencies: mekanism-ce(required)
-            release_policy: follow_release
             only_version: ''
           - name: Tools
             project-id: '813407'
             classifier: Tools
             dependencies: mekanism-ce(required)
-            release_policy: follow_release
             only_version: ''
           - name: Ultimate
             project-id: '872280'
             classifier: Ultimate
             dependencies: mekanism-ce(required)
-            release_policy: beta_only
             only_version: ''
           - name: Nuclear
             project-id: '1709256'
@@ -364,7 +363,6 @@ jobs:
               399904(required)
               872280(required)
               813408(required)
-            release_policy: beta_only
             only_version: ''
           - name: MekaSuit
             project-id: '1709257'
@@ -372,7 +370,6 @@ jobs:
             dependencies: |
               399904(required)
               872280(required)
-            release_policy: beta_only
             only_version: ''
 
     steps:
@@ -398,7 +395,7 @@ jobs:
           files: output/${{ needs.build.outputs.artifact_prefix }}-${{ matrix.classifier }}.jar
           name: Mekanism CE - ${{ matrix.name }} ${{ github.event.release.tag_name }}
           version: ${{ github.event.release.tag_name }}
-          version-type: ${{ matrix.release_policy == 'beta_only' && 'beta' || needs.build.outputs.release_type }}
+          version-type: ${{ needs.build.outputs[format('release_type_{0}', matrix.classifier)] }}
           changelog: ${{ github.event.release.body }}
           loaders: forge
           game-versions: ${{ needs.build.outputs.minecraft_version }}

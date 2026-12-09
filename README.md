@@ -9,7 +9,9 @@ Originally made for Terralization Modpack with fixes from several different fork
 + [MEK:CE TOOLS at curseforge](https://www.curseforge.com/minecraft/mc-mods/mekanism-ce-tools)
 + [MEK:CE GENERATORS at curseforge](https://www.curseforge.com/minecraft/mc-mods/mekanism-ce-generators)
 
-#### Builds at our [maven](https://maven.thorfusion.com/ui/repos/tree/General/thorfusion/mekanism/Mekanism-Community-Edition)
+#### Maven downloads
+
+Use `https://mavenfiles.thorfusion.com/thorfusion/` for releases and `https://mavenfiles.thorfusion.com/dev/` for development builds. Select the Minecraft and mod version together and specify the module as the classifier, for example `mekanism:Mekanism-Community-Edition:1.7.10-9.10.51:Core`. [Release versions](https://mavenfiles.thorfusion.com/thorfusion/mekanism/Mekanism-Community-Edition/maven-metadata.xml) · [Download the example Core JAR](https://mavenfiles.thorfusion.com/thorfusion/mekanism/Mekanism-Community-Edition/1.7.10-9.10.51/Mekanism-Community-Edition-1.7.10-9.10.51-Core.jar)
 
 #### Contact Thorfusion team on our [discord](https://discord.gg/ykaB7EnYQj) server
 
@@ -21,6 +23,10 @@ Use JDK 25 to run Gradle. RetroFuturaGradle automatically provisions a Java 8 to
 ./gradlew fullBuild
 ```
 You will find the files inside ./output/
+
+### Release channels
+
+Before tagging a release, set each project's `*_release_type` in `gradle.properties` to `stable`, `beta`, or `alpha`. For example, `core_release_type=stable` and `nuclear_release_type=alpha` publish Core as stable and Nuclear as alpha on both Modrinth and CurseForge. These settings apply to GitHub releases and prereleases alike.
 
 ## Mod examples on how to use the new api for MEK:CE
 + [Thorfusion/TerralizationCompat](https://github.com/Thorfusion/TerralizationCompat)
