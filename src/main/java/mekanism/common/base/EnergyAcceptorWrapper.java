@@ -117,9 +117,7 @@ public abstract class EnergyAcceptorWrapper implements IStrictEnergyAcceptor
 		@Override
 		public double transferEnergyToAcceptor(ForgeDirection side, double amount)
 		{
-			int transferred = acceptor.receiveEnergy(side, Math.min(Integer.MAX_VALUE, toRF(amount)), false);
-			
-			return fromRF(transferred);
+			return CableUtils.emitRF(acceptor, side, amount, false);
 		}
 
 		@Override
@@ -139,7 +137,10 @@ public abstract class EnergyAcceptorWrapper implements IStrictEnergyAcceptor
 		{
 			int rfToSet = toRF(energy);
 			int amountToReceive = rfToSet - acceptor.getEnergyStored(ForgeDirection.UNKNOWN);
-			acceptor.receiveEnergy(ForgeDirection.UNKNOWN, amountToReceive, false);
+			if(amountToReceive > 0)
+			{
+				acceptor.receiveEnergy(ForgeDirection.UNKNOWN, amountToReceive, false);
+			}
 		}
 
 		@Override
@@ -157,18 +158,12 @@ public abstract class EnergyAcceptorWrapper implements IStrictEnergyAcceptor
 		@Override
 		public double simulateEnergyToAcceptor(ForgeDirection side, double amount)
 		{
-			if(!canReceiveEnergy(side) || amount <= 0)
-			{
-				return 0;
-			}
-
-			int transferred = acceptor.receiveEnergy(side, Math.min(Integer.MAX_VALUE, toRF(amount)), true);
-			return Math.min(amount, fromRF(transferred));
+			return CableUtils.emitRF(acceptor, side, amount, true);
 		}
 
 		public int toRF(double joules)
 		{
-			return (int)Math.round(joules * general.TO_TE);
+			return (int)Math.max(0, joules * general.TO_TE);
 		}
 
 		public double fromRF(int rf)

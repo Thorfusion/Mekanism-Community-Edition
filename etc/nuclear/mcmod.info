@@ -1,7 +1,7 @@
 [
   {
     "modid": "mekanismnuclear",
-    "name": "Mekanism Community Edition: Nuclear (Beta)",
+    "name": "Mekanism Community Edition: Nuclear",
     "description": "Modern Nuclear systems backported for Mekanism Community Edition.",
     "version": "${version}",
     "mcversion": "${mc_version}",

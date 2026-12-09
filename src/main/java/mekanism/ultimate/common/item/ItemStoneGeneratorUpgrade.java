@@ -32,7 +32,7 @@ public final class ItemStoneGeneratorUpgrade extends ItemMekanism
           World world, int x, int y, int z, int side, float hitX, float hitY,
           float hitZ)
     {
-        if (!player.isSneaking())
+        if (world.isRemote || !player.isSneaking())
         {
             return false;
         }
@@ -43,15 +43,10 @@ public final class ItemStoneGeneratorUpgrade extends ItemMekanism
         }
         if (!SecurityUtils.canAccess(player, tile))
         {
-            if (!world.isRemote)
-            {
-                SecurityUtils.displayNoAccess(player);
-            }
+            SecurityUtils.displayNoAccess(player);
             return true;
         }
-        if (!world.isRemote
-              && ((IStoneGeneratorUpgradeTile)tile)
-                    .installStoneGeneratorUpgrade())
+        if (((IStoneGeneratorUpgradeTile)tile).installStoneGeneratorUpgrade())
         {
             stack.stackSize--;
         }

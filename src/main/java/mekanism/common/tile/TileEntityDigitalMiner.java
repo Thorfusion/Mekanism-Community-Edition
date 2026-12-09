@@ -1484,6 +1484,7 @@ public class TileEntityDigitalMiner extends TileEntityElectricBlock implements I
 	public void writeSustainedData(ItemStack itemStack) 
 	{
 		itemStack.stackTagCompound.setBoolean("hasMinerConfig", true);
+		itemStack.stackTagCompound.setBoolean("stoneGeneratorUpgrade", stoneGeneratorUpgrade);
 
 		itemStack.stackTagCompound.setInteger("radius", radius);
 		itemStack.stackTagCompound.setInteger("minY", minY);
@@ -1511,6 +1512,7 @@ public class TileEntityDigitalMiner extends TileEntityElectricBlock implements I
 	{
 		if(itemStack.stackTagCompound.hasKey("hasMinerConfig"))
 		{
+			stoneGeneratorUpgrade = itemStack.stackTagCompound.getBoolean("stoneGeneratorUpgrade");
 			radius = itemStack.stackTagCompound.getInteger("radius");
 			minY = itemStack.stackTagCompound.getInteger("minY");
 			maxY = itemStack.stackTagCompound.getInteger("maxY");

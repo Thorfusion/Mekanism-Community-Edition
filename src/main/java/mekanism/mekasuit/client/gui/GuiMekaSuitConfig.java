@@ -20,7 +20,7 @@ public final class GuiMekaSuitConfig extends GuiConfig
     public GuiMekaSuitConfig(GuiScreen parent)
     {
         super(parent, getConfigElements(), MekanismMekaSuit.MODID, false,
-              false, "Mekanism Community Edition: MekaSuit (Beta)");
+              false, "Mekanism Community Edition: MekaSuit");
     }
 
     private static List<IConfigElement> getConfigElements()

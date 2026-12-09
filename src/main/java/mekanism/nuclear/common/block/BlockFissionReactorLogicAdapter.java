@@ -105,7 +105,7 @@ public class BlockFissionReactorLogicAdapter extends BlockContainer
         TileEntity tile = world.getTileEntity(x, y, z);
         return tile instanceof TileEntityFissionReactorLogicAdapter
               ? ((TileEntityFissionReactorLogicAdapter)tile).getRedstoneLevel(
-                    ForgeDirection.getOrientation(side)) : 0;
+                    ForgeDirection.getOrientation(side).getOpposite()) : 0;
     }
 
     @Override

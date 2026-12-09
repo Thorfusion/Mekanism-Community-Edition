@@ -14,7 +14,7 @@ import net.minecraft.world.gen.ChunkProviderEnd;
 import net.minecraft.world.gen.ChunkProviderHell;
 import net.minecraft.world.gen.feature.WorldGenMinable;
 
-/** Native Uranium and Fluorite generation owned entirely by Nuclear. */
+/** Native ore generation owned entirely by Nuclear. */
 public final class NuclearWorldGenerator implements IWorldGenerator
 {
     public static final NuclearWorldGenerator INSTANCE = new NuclearWorldGenerator();
@@ -32,13 +32,17 @@ public final class NuclearWorldGenerator implements IWorldGenerator
         {
             return;
         }
-        generateOre(random, chunkX, chunkZ, world,
+        // Forge supplies the same chunk seed to every generator, including Core's osmium.
+        long chunkSeed = random.nextLong();
+        generateOre(chunkSeed, chunkX, chunkZ, world,
               NuclearOreType.URANIUM, NuclearBlocks.UraniumOre);
-        generateOre(random, chunkX, chunkZ, world,
+        generateOre(chunkSeed, chunkX, chunkZ, world,
               NuclearOreType.FLUORITE, NuclearBlocks.FluoriteOre);
+        generateOre(chunkSeed, chunkX, chunkZ, world,
+              NuclearOreType.LEAD, NuclearBlocks.LeadOre);
     }
 
-    private static void generateOre(Random random, int chunkX, int chunkZ,
+    private static void generateOre(long chunkSeed, int chunkX, int chunkZ,
           World world, NuclearOreType type, Block block)
     {
         OreSettings settings = NuclearWorldGenConfig.get(type);
@@ -46,6 +50,7 @@ public final class NuclearWorldGenerator implements IWorldGenerator
         {
             return;
         }
+        Random random = new Random(chunkSeed ^ type.getName().hashCode());
         WorldGenMinable generator = new WorldGenMinable(block, 0,
               settings.getMaxVeinSize(), Blocks.stone);
         for (int attempt = 0; attempt < settings.getVeinsPerChunk(); attempt++)

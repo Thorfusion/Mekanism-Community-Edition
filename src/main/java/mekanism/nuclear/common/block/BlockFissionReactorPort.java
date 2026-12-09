@@ -185,6 +185,17 @@ public class BlockFissionReactorPort extends BlockContainer
     }
 
     @Override
+    public void breakBlock(World world, int x, int y, int z, Block block, int metadata)
+    {
+        TileEntity tile = world.getTileEntity(x, y, z);
+        if (!world.isRemote && tile instanceof TileEntityFissionReactorPort)
+        {
+            ((TileEntityFissionReactorPort)tile).prepareForRemoval();
+        }
+        super.breakBlock(world, x, y, z, block, metadata);
+    }
+
+    @Override
     public int getRenderType()
     {
         return Mekanism.proxy.CTM_RENDER_ID;

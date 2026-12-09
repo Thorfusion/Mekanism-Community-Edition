@@ -29,7 +29,11 @@ public final class NuclearBlocks
     public static final BlockNuclearOre FluoriteOre = (BlockNuclearOre)new BlockNuclearOre(
           NuclearOreType.FLUORITE).setBlockName("FluoriteOre");
     public static final Block FluoriteBlock = new BlockNuclearStorage()
-          .setBlockName("FluoriteBlock");
+          .setBlockName("FluoriteBlock").setBlockTextureName(MekanismNuclear.MODID + ":block_fluorite");
+    public static final BlockNuclearOre LeadOre = (BlockNuclearOre)new BlockNuclearOre(
+          NuclearOreType.LEAD).setBlockName("LeadOre");
+    public static final Block LeadBlock = new BlockNuclearStorage()
+          .setBlockName("LeadBlock").setBlockTextureName(MekanismNuclear.MODID + ":block_lead");
     public static final Block RadioactiveWasteBarrel =
           new BlockRadioactiveWasteBarrel().setBlockName("RadioactiveWasteBarrel");
     public static final Block FissionReactorCasing =
@@ -59,6 +63,8 @@ public final class NuclearBlocks
 
     public static void register()
     {
+        LeadOre.setCreativeTab(Mekanism.tabMekanism);
+        LeadBlock.setCreativeTab(Mekanism.tabMekanism);
         UraniumOre.setCreativeTab(Mekanism.tabMekanism);
         FluoriteOre.setCreativeTab(Mekanism.tabMekanism);
         FluoriteBlock.setCreativeTab(Mekanism.tabMekanism);
@@ -93,6 +99,9 @@ public final class NuclearBlocks
         GameRegistry.registerBlock(SPSCasing, "sps_casing");
         GameRegistry.registerBlock(SPSPort, "sps_port");
         GameRegistry.registerBlock(SuperchargedCoil, "supercharged_coil");
+        GameRegistry.registerBlock(LeadOre, "lead_ore");
+        GameRegistry.registerBlock(LeadBlock, "block_lead");
+        NuclearOreDictionary.registerLeadBlocks(LeadOre, LeadBlock);
         NuclearOreDictionary.registerOreBlocks(UraniumOre, FluoriteOre, FluoriteBlock);
     }
 }

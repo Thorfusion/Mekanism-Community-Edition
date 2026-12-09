@@ -150,14 +150,6 @@ tasks.named('processResources') {
     exclude '**/*.blend*'
 }
 
-tasks.named('jar') {
-    manifest {
-        attributes(
-                'FMLCorePlugin': 'mekanism.common.asm.LoadingHook',
-                'FMLCorePluginContainsFMLMod': 'true')
-    }
-}
-
 def artifactOutputDir = layout.projectDirectory.dir('output')
 def reobfuscatedJar = tasks.named('reobfJar', ReobfuscatedJar)
 def reobfuscatedContents = {
@@ -168,11 +160,6 @@ tasks.register('coreJar', Jar) {
     dependsOn reobfuscatedJar
     archiveClassifier.set('Core')
     destinationDirectory.set(artifactOutputDir)
-    manifest {
-        attributes(
-                'FMLCorePlugin': 'mekanism.common.asm.LoadingHook',
-                'FMLCorePluginContainsFMLMod': 'true')
-    }
     from('etc/core') {
         include '*.info'
         expand 'version': mod_version, 'mc_version': minecraft_version, 'fmp_version': FMP_version
@@ -191,11 +178,6 @@ tasks.register('alltJar', Jar) {
     dependsOn reobfuscatedJar
     archiveClassifier.set('ALL')
     destinationDirectory.set(artifactOutputDir)
-    manifest {
-        attributes(
-                'FMLCorePlugin': 'mekanism.common.asm.LoadingHook',
-                'FMLCorePluginContainsFMLMod': 'true')
-    }
     from('etc/all') {
         include '*.info'
         expand 'version': mod_version, 'mc_version': minecraft_version, 'fmp_version': FMP_version
@@ -304,11 +286,6 @@ tasks.register('devJar', Jar) {
     archiveClassifier.set('DEV')
     destinationDirectory.set(artifactOutputDir)
     from sourceSets.main.java.srcDirs
-    manifest {
-        attributes(
-                'FMLCorePlugin': 'mekanism.common.asm.LoadingHook',
-                'FMLCorePluginContainsFMLMod': 'true')
-    }
     from('etc/all') {
         include '*.info'
         expand 'version': mod_version, 'mc_version': minecraft_version, 'fmp_version': FMP_version

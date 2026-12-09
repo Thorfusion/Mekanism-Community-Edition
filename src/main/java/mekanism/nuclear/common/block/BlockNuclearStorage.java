@@ -1,13 +1,9 @@
 package mekanism.nuclear.common.block;
 
-import cpw.mods.fml.relauncher.Side;
-import cpw.mods.fml.relauncher.SideOnly;
-import mekanism.nuclear.common.MekanismNuclear;
 import net.minecraft.block.Block;
 import net.minecraft.block.material.Material;
-import net.minecraft.client.renderer.texture.IIconRegister;
 
-/** Dense Fluorite storage block with the stable material properties. */
+/** Storage block for Nuclear materials. */
 public class BlockNuclearStorage extends Block
 {
     public BlockNuclearStorage()
@@ -19,10 +15,4 @@ public class BlockNuclearStorage extends Block
         setHarvestLevel("pickaxe", 2);
     }
 
-    @Override
-    @SideOnly(Side.CLIENT)
-    public void registerBlockIcons(IIconRegister register)
-    {
-        blockIcon = register.registerIcon(MekanismNuclear.MODID + ":block_fluorite");
-    }
 }

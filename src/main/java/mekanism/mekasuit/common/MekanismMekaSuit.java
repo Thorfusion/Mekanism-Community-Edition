@@ -46,9 +46,9 @@ import net.minecraftforge.common.config.Configuration;
 import net.minecraftforge.common.MinecraftForge;
 import net.minecraftforge.oredict.OreDictionary;
 
-/** Entry point for the separately packaged beta MekaSuit module. */
+/** Entry point for the separately packaged MekaSuit module. */
 @Mod(modid = MekanismMekaSuit.MODID,
-      name = "Mekanism Community Edition: MekaSuit (Beta)",
+      name = "Mekanism Community Edition: MekaSuit",
       version = "GRADLE_MODVERSION",
       dependencies = "required-after:Mekanism@[GRADLE_MODVERSION];required-after:MekanismUltimate@[GRADLE_MODVERSION];required-after:MekanismGenerators@[GRADLE_MODVERSION];required-after:MekanismTools@[GRADLE_MODVERSION];after:etfuturum",
       guiFactory = "mekanism.mekasuit.client.gui.MekaSuitGuiFactory")
@@ -102,12 +102,13 @@ public final class MekanismMekaSuit implements IModule
               MekaSuitElytraTickHandler.INSTANCE);
         MinecraftForge.EVENT_BUS.register(MekaSuitMobilityHandler.INSTANCE);
         MinecraftForge.EVENT_BUS.register(MekaSuitModuleDropHandler.INSTANCE);
+        FMLCommonHandler.instance().bus().register(MekaSuitModuleDropHandler.INSTANCE);
         MekaSuitGeneratorsIntegration.registerHandlers();
         NetworkRegistry.INSTANCE.registerGuiHandler(this, proxy);
         Mekanism.modulesLoaded.add(this);
         addRecipes();
         MekaSuitGeneratorsIntegration.addRecipes();
-        Mekanism.logger.info("Loaded Mekanism MekaSuit beta module.");
+        Mekanism.logger.info("Loaded Mekanism MekaSuit module.");
     }
 
     @SuppressWarnings("unchecked")

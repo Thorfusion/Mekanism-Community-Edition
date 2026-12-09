@@ -6,9 +6,11 @@ import java.util.Collections;
 import java.util.IdentityHashMap;
 import java.util.Set;
 import mekanism.nuclear.common.tile.TileEntityFissionReactorPort;
+import net.minecraft.world.ChunkPosition;
 import net.minecraft.world.World;
 import net.minecraftforge.event.world.BlockEvent;
 import net.minecraftforge.event.world.ChunkEvent;
+import net.minecraftforge.event.world.ExplosionEvent;
 
 /** Defers structural revalidation until a relevant block actually changes. */
 public final class FissionReactorFormationManager
@@ -46,6 +48,31 @@ public final class FissionReactorFormationManager
     {
         structureChanged(event.world,
               new FissionReactorPosition(event.x, event.y, event.z));
+    }
+
+    @SubscribeEvent
+    public void onExplosion(ExplosionEvent.Detonate event)
+    {
+        World world = event.world;
+        if (world.isRemote || event.getAffectedBlocks().isEmpty())
+        {
+            return;
+        }
+        for (TileEntityFissionReactorPort port : loadedPorts)
+        {
+            if (port.isInvalid() || port.getWorldObj() != world)
+            {
+                continue;
+            }
+            for (ChunkPosition block : event.getAffectedBlocks())
+            {
+                if (port.watches(new FissionReactorPosition(block.chunkPosX, block.chunkPosY, block.chunkPosZ)))
+                {
+                    port.queueValidation();
+                    break;
+                }
+            }
+        }
     }
 
     @SubscribeEvent

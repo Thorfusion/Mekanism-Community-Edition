@@ -275,6 +275,10 @@ public class TileEntityFissionReactorPort extends TileEntityBasicBlock
         }
         for (FissionReactorPosition portPos : reactorState.getPorts())
         {
+            if (!worldObj.blockExists(portPos.getX(), portPos.getY(), portPos.getZ()))
+            {
+                continue;
+            }
             TileEntity tile = tileAt(portPos);
             if (tile instanceof TileEntityFissionReactorPort)
             {
@@ -294,6 +298,56 @@ public class TileEntityFissionReactorPort extends TileEntityBasicBlock
         reactorState.applyStructure(result);
         controllerPos = controller;
         validationQueued = false;
+    }
+
+    /** Pass the operating state to a surviving member before the controller tile is removed. */
+    public void prepareForRemoval()
+    {
+        if (!isController() || !reactorState.hasBounds())
+        {
+            return;
+        }
+        TileEntityFissionReactorPort successor = findSuccessor(true);
+        if (successor == null)
+        {
+            // Only consult saved port chunks if there was no loaded member to take ownership.
+            successor = findSuccessor(false);
+        }
+        if (successor != null)
+        {
+            successor.controllerPos = successor.position();
+            successor.reactorState.copyOperationalFrom(reactorState);
+            successor.reactorState.setUnformed();
+            successor.queueValidation();
+            controllerPos = successor.controllerPos;
+            reactorState.setUnformed();
+            reactorState.clearOperationalState();
+            successor.stateChanged();
+        }
+    }
+
+    @Nullable
+    private TileEntityFissionReactorPort findSuccessor(boolean loadedOnly)
+    {
+        for (FissionReactorPosition member : reactorState.getPorts())
+        {
+            if (member.equals(position()) || reactorState.isPositionOutsideBounds(member)
+                  || (loadedOnly && !worldObj.blockExists(member.getX(), member.getY(), member.getZ())))
+            {
+                continue;
+            }
+            TileEntity tile = tileAt(member);
+            if (tile instanceof TileEntityFissionReactorPort && !tile.isInvalid())
+            {
+                TileEntityFissionReactorPort port = (TileEntityFissionReactorPort)tile;
+                if (!port.isController() && reactorState.getMin().equals(port.reactorState.getMin())
+                      && reactorState.getMax().equals(port.reactorState.getMax()))
+                {
+                    return port;
+                }
+            }
+        }
+        return null;
     }
 
     public void queueValidation()

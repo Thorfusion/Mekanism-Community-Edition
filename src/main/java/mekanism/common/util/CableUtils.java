@@ -237,14 +237,7 @@ public final class CableUtils
 		}
 		else if(MekanismUtils.useRF() && tileEntity instanceof IEnergyReceiver)
 		{
-			IEnergyReceiver handler = (IEnergyReceiver)tileEntity;
-
-			if(handler.canConnectEnergy(side.getOpposite()))
-			{
-				int toSend = Math.min((int)Math.round(currentSending*general.TO_TE), Integer.MAX_VALUE);
-				int used = handler.receiveEnergy(side.getOpposite(), toSend, false);
-				sent += used*general.FROM_TE;
-			}
+			sent += emitRF((IEnergyReceiver)tileEntity, side.getOpposite(), currentSending, false);
 		}
 		else if(MekanismUtils.useIC2() && getIC2Tile(tileEntity) instanceof IEnergySink)
 		{
@@ -258,6 +251,25 @@ public final class CableUtils
 		}
 
 		return sent;
+	}
+
+	/** Returns the joules used by the whole RF the receiver accepted. */
+	public static double emitRF(IEnergyReceiver receiver, ForgeDirection side, double joules, boolean simulate)
+	{
+		if(!(general.FROM_TE > 0) || !receiver.canConnectEnergy(side))
+		{
+			return 0;
+		}
+
+		// The two conversion rates are configurable independently. Bound the offer by its cost in joules as well.
+		int offer = (int)Math.min(joules * general.TO_TE, joules / general.FROM_TE);
+		if(offer <= 0)
+		{
+			return 0;
+		}
+
+		int accepted = receiver.receiveEnergy(side, offer, simulate);
+		return Math.max(0, Math.min(offer, accepted)) * general.FROM_TE;
 	}
 
 	public static TileEntity getIC2Tile(TileEntity tileEntity) {

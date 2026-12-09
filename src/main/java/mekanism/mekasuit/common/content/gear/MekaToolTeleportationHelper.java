@@ -9,6 +9,7 @@ import net.minecraft.block.Block;
 import net.minecraft.entity.player.EntityPlayer;
 import net.minecraft.entity.player.EntityPlayerMP;
 import net.minecraft.item.ItemStack;
+import net.minecraft.util.AxisAlignedBB;
 import net.minecraft.util.MathHelper;
 import net.minecraft.util.MovingObjectPosition;
 import net.minecraft.util.Vec3;
@@ -47,7 +48,8 @@ public final class MekaToolTeleportationHelper
         int x = missed ? MathHelper.floor_double(end.xCoord) : hit.blockX;
         int y = missed ? MathHelper.floor_double(end.yCoord) : hit.blockY;
         int z = missed ? MathHelper.floor_double(end.zCoord) : hit.blockZ;
-        if (!isSafeTarget(world, x, y, z))
+        int feetY = y + 1;
+        if (!isSafeTarget(world, player, x, feetY, z))
         {
             return false;
         }
@@ -68,7 +70,7 @@ public final class MekaToolTeleportationHelper
         }
 
         double targetX = x + 0.5D;
-        double targetY = y + 1.5D;
+        double targetY = feetY;
         double targetZ = z + 0.5D;
         EnderTeleportEvent event = new EnderTeleportEvent(player, targetX,
               targetY, targetZ, 0);
@@ -100,15 +102,17 @@ public final class MekaToolTeleportationHelper
         return true;
     }
 
-    static boolean isSafeTarget(World world, int x, int y, int z)
+    static boolean isSafeTarget(World world, EntityPlayer player, int x, int feetY, int z)
     {
-        int feetY = y + 1;
-        int headY = y + 2;
-        return headY < world.getHeight()
+        int headY = feetY + 1;
+        AxisAlignedBB bounds = player.boundingBox.getOffsetBoundingBox(
+              x + 0.5D - player.posX, feetY - player.boundingBox.minY, z + 0.5D - player.posZ);
+        return feetY >= 0 && headY < world.getHeight() && bounds.maxY <= world.getHeight()
               && world.blockExists(x, feetY, z)
               && world.blockExists(x, headY, z)
               && isAirOrLiquid(world, x, feetY, z)
-              && isAirOrLiquid(world, x, headY, z);
+              && isAirOrLiquid(world, x, headY, z)
+              && world.getCollidingBoundingBoxes(player, bounds).isEmpty();
     }
 
     private static boolean isAirOrLiquid(World world, int x, int y, int z)

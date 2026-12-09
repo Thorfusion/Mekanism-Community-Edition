@@ -20,7 +20,7 @@ public final class GuiNuclearConfig extends GuiConfig
     public GuiNuclearConfig(GuiScreen parent)
     {
         super(parent, getConfigElements(), MekanismNuclear.MODID, false,
-              false, "Mekanism Community Edition: Nuclear (Beta)");
+              false, "Mekanism Community Edition: Nuclear");
     }
 
     private static List<IConfigElement> getConfigElements()

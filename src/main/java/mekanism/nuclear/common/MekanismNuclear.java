@@ -40,7 +40,7 @@ import net.minecraft.item.crafting.CraftingManager;
 import net.minecraftforge.common.MinecraftForge;
 import net.minecraftforge.common.config.Configuration;
 
-@Mod(modid = MekanismNuclear.MODID, name = "Mekanism Community Edition: Nuclear (Beta)",
+@Mod(modid = MekanismNuclear.MODID, name = "Mekanism Community Edition: Nuclear",
       version = "GRADLE_MODVERSION",
       dependencies = "required-after:Mekanism@[GRADLE_MODVERSION];required-after:MekanismUltimate@[GRADLE_MODVERSION];required-after:MekanismGenerators@[GRADLE_MODVERSION]",
       guiFactory = "mekanism.nuclear.client.gui.NuclearGuiFactory")
@@ -119,6 +119,13 @@ public final class MekanismNuclear implements IModule
         CraftingManager.getInstance().getRecipeList().add(new ShapelessMekanismRecipe(
               new ItemStack(NuclearItems.FluoriteGem, 9),
               NuclearOreDictionary.BLOCK_FLUORITE));
+        CraftingManager.getInstance().getRecipeList().add(new ShapedMekanismRecipe(
+              new ItemStack(NuclearBlocks.LeadBlock), new Object[] {
+                  "LLL", "LLL", "LLL",
+                  Character.valueOf('L'), NuclearOreDictionary.INGOT_LEAD
+              }));
+        CraftingManager.getInstance().getRecipeList().add(new ShapelessMekanismRecipe(
+              new ItemStack(NuclearItems.LeadIngot, 9), new ItemStack(NuclearBlocks.LeadBlock)));
         CraftingManager.getInstance().getRecipeList().add(new ShapedMekanismRecipe(
               new ItemStack(NuclearBlocks.RadioactiveWasteBarrel), new Object[] {
                   "SIS", "I I", "SIS",

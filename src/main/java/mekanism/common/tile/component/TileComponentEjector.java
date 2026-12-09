@@ -3,6 +3,7 @@ package mekanism.common.tile.component;
 import io.netty.buffer.ByteBuf;
 
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -61,7 +62,8 @@ public class TileComponentEjector implements ITileComponent
 	public TileComponentEjector setOutputData(TransmissionType type, SideData data)
 	{
 		sideData.put(type, data);
-		trackers.put(type, new int[data.availableSlots.length]);
+		int[] previous = trackers.get(type);
+		trackers.put(type, previous == null ? new int[data.availableSlots.length] : Arrays.copyOf(previous, data.availableSlots.length));
 		
 		return this;
 	}
@@ -70,9 +72,8 @@ public class TileComponentEjector implements ITileComponent
 	{
 		strictInput = ejector.strictInput;
 		outputColor = ejector.outputColor;
-		inputColors = ejector.inputColors;
+		inputColors = ejector.inputColors.clone();
 		tickDelay = ejector.tickDelay;
-		sideData = ejector.sideData;
 	}
 
 	private List<ForgeDirection> getTrackedOutputs(TransmissionType type, int index, List<ForgeDirection> dirs)
