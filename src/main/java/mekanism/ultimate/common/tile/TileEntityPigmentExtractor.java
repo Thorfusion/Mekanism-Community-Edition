@@ -31,7 +31,7 @@ public final class TileEntityPigmentExtractor extends TileEntityPigmentMachine {
     public static final int BASE_TICKS = 100;
     private static final int[] SLOTS = {INPUT_SLOT, OUTPUT_CONTAINER_SLOT, ENERGY_SLOT};
 
-    public final LongChemicalTank outputTank = new LongChemicalTank(TANK_CAPACITY);
+    public final LongChemicalTank outputTank = new LongChemicalTank(TANK_CAPACITY, this::onTankChanged);
 
     public TileEntityPigmentExtractor() {
         super("PigmentExtractor", "tile.PigmentExtractor.name", 40_000, 200, 3);

@@ -9,6 +9,7 @@ import mekanism.common.Upgrade;
 import mekanism.common.Mekanism;
 import mekanism.common.chunkloading.IChunkLoader;
 import mekanism.common.config.MekanismConfig;
+import mekanism.common.config.UltimateConfig;
 import mekanism.common.tile.component.TileComponentChunkLoader;
 import mekanism.common.tile.prefab.TileEntityMachine;
 import mekanism.common.util.ChargeUtils;
@@ -37,7 +38,8 @@ public final class TileEntityDimensionalStabilizer extends TileEntityMachine imp
     public double clientEnergyUsed;
 
     public TileEntityDimensionalStabilizer() {
-        super("null", "DimensionalStabilizer", 40_000D, BASE_USAGE_PER_CHUNK, UPGRADE_SLOT);
+        super("null", "DimensionalStabilizer", MekanismConfig.current().ultimate.getDimensionalStabilizerMaxEnergy(),
+              MekanismConfig.current().ultimate.dimensionalStabilizerEnergyPerChunk.val(), UPGRADE_SLOT);
         inventory = NonNullList.withSize(2, ItemStack.EMPTY);
         loadingChunks[MAX_LOAD_RADIUS][MAX_LOAD_RADIUS] = true;
         upgradeComponent.setSupported(Upgrade.SPEED, false);
@@ -45,21 +47,28 @@ public final class TileEntityDimensionalStabilizer extends TileEntityMachine imp
         chunkLoader = new TileComponentChunkLoader(this) {
             @Override
             public boolean canOperate() {
-                return MekanismConfig.current().general.allowChunkloading.val()
-                      && TileEntityDimensionalStabilizer.this.getActive();
+                return allowsChunkLoading() && TileEntityDimensionalStabilizer.this.getActive();
             }
         };
     }
 
     @Override
     public void onUpdate() {
+        UltimateConfig settings = MekanismConfig.current().ultimate;
+        double baseUsage = settings.dimensionalStabilizerEnergyPerChunk.val();
+        double baseStorage = settings.getDimensionalStabilizerMaxEnergy();
+        if (BASE_ENERGY_PER_TICK != baseUsage || BASE_MAX_ENERGY != baseStorage) {
+            BASE_ENERGY_PER_TICK = baseUsage;
+            BASE_MAX_ENERGY = baseStorage;
+            recalculateUpgradables(Upgrade.ENERGY);
+        }
         super.onUpdate();
         if (world.isRemote) {
             return;
         }
         ChargeUtils.discharge(ENERGY_SLOT, this);
         double required = getEnergyUsage();
-        boolean active = MekanismConfig.current().general.allowChunkloading.val()
+        boolean active = allowsChunkLoading()
               && MekanismUtils.canFunction(this) && getEnergy() >= required;
         setActive(active);
         if (active) {
@@ -123,12 +132,9 @@ public final class TileEntityDimensionalStabilizer extends TileEntityMachine imp
         return chunks;
     }
 
-    @Override
-    public void recalculateUpgradables(Upgrade upgrade) {
-        super.recalculateUpgradables(upgrade);
-        if (upgrade == Upgrade.ENERGY) {
-            energyPerTick = MekanismUtils.getEnergyPerTick(this, BASE_USAGE_PER_CHUNK);
-        }
+    private static boolean allowsChunkLoading() {
+        return MekanismConfig.current().general.allowChunkloading.val()
+              && MekanismConfig.current().ultimate.allowDimensionalStabilizerChunkloading.val();
     }
 
     @Override

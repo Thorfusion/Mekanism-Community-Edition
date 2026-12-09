@@ -1,9 +1,9 @@
 package mekanism.ultimate.common.config;
 
-import java.math.BigDecimal;
+import io.netty.buffer.ByteBuf;
+import static mekanism.common.util.LongConfigValue.getLong;
 import mekanism.ultimate.common.tier.ChemicalTankTier;
 import net.minecraftforge.common.config.Configuration;
-import net.minecraftforge.common.config.Property;
 
 /** Stable tier balance and dumping behavior for Ultimate-owned Chemical Tanks. */
 public final class UltimateChemicalTankConfig {
@@ -52,20 +52,28 @@ public final class UltimateChemicalTankConfig {
         }
     }
 
-    private static long getLong(Configuration config, String category, String key, long fallback,
-          long minimum, String comment) {
-        Property property = config.get(category, key, Long.toString(fallback), comment, Property.Type.INTEGER);
-        long value;
-        try {
-            value = new BigDecimal(property.getString().trim()).longValueExact();
-        } catch (ArithmeticException | NumberFormatException ignored) {
-            value = fallback;
+    public static void write(ByteBuf data) {
+        for (ChemicalTankTier tier : ChemicalTankTier.values()) {
+            data.writeLong(getStorage(tier));
+            data.writeLong(getOutput(tier));
         }
-        value = Math.max(minimum, value);
-        String normalized = Long.toString(value);
-        if (!normalized.equals(property.getString())) {
-            property.setValue(normalized);
+        data.writeDouble(dumpExcessKeepRatio);
+    }
+
+    public static void read(ByteBuf data) {
+        for (ChemicalTankTier tier : ChemicalTankTier.values()) {
+            STORAGE[tier.ordinal()] = sanitize(data.readLong(),
+                  tier.getBaseStorage());
+            OUTPUT[tier.ordinal()] = sanitize(data.readLong(),
+                  tier.getBaseOutput());
         }
-        return value;
+        STORAGE[ChemicalTankTier.CREATIVE.ordinal()] = Long.MAX_VALUE;
+        OUTPUT[ChemicalTankTier.CREATIVE.ordinal()] = Long.MAX_VALUE / 2L;
+        dumpExcessKeepRatio = Math.max(0.001D,
+              Math.min(1D, data.readDouble()));
+    }
+
+    private static long sanitize(long value, long fallback) {
+        return value > 0 ? value : fallback;
     }
 }

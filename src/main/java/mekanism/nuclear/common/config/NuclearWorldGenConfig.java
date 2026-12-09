@@ -1,5 +1,6 @@
 package mekanism.nuclear.common.config;
 
+import io.netty.buffer.ByteBuf;
 import java.io.File;
 import java.util.EnumMap;
 import java.util.Map;
@@ -86,5 +87,28 @@ public final class NuclearWorldGenConfig {
         public int getMaxHeight() {
             return maxHeight;
         }
+    }
+
+    public static void write(ByteBuf data) {
+        for (NuclearOreType type : NuclearOreType.values()) {
+            OreSettings settings = get(type);
+            data.writeBoolean(settings.isEnabled());
+            data.writeInt(settings.getVeinsPerChunk());
+            data.writeInt(settings.getMaxVeinSize());
+            data.writeInt(settings.getMaxHeight());
+        }
+    }
+
+    public static void read(ByteBuf data) {
+        for (NuclearOreType type : NuclearOreType.values()) {
+            SETTINGS.put(type, new OreSettings(data.readBoolean(),
+                  clamp(data.readInt(), 0, 128),
+                  clamp(data.readInt(), 1, 512),
+                  clamp(data.readInt(), 1, 256)));
+        }
+    }
+
+    private static int clamp(int value, int minimum, int maximum) {
+        return Math.max(minimum, Math.min(maximum, value));
     }
 }

@@ -1044,6 +1044,8 @@ gui.passiveGeneration=Passive Generation
 gui.steamProduction=Steam Production
 
 # Config Gui
+mekanism.configgui.ctgy.generators.mekasuit=MekaSuit Modules
+mekanism.configgui.ctgy.generators.mekasuit.tooltip=Solar and geothermal MekaSuit module settings
 mekanism.configgui.ctgy.generators.general=General Settings
 mekanism.configgui.ctgy.generators.generators=Generator Settings
 mekanism.configgui.ctgy.generators.generation=Generation Settings

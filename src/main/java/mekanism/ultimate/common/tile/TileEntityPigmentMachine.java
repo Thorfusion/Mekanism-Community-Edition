@@ -38,6 +38,12 @@ public abstract class TileEntityPigmentMachine extends TileEntityMachine
         upgradeComponent.setSupported(Upgrade.MUFFLING);
     }
 
+    protected final void onTankChanged() {
+        if (world != null && !world.isRemote) {
+            MekanismUtils.saveChunk(this);
+        }
+    }
+
     protected int ticksRequired(int baseTicks) {
         return Math.max(1, baseTicks >> upgradeComponent.getUpgrades(Upgrade.SPEED));
     }

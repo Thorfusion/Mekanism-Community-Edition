@@ -1,6 +1,8 @@
 package mekanism.generators.common.integration;
 
+import io.netty.buffer.ByteBuf;
 import net.minecraftforge.common.config.Configuration;
+import net.minecraft.util.math.MathHelper;
 
 /** Server-authoritative balance values for Generators' optional MekaSuit units. */
 public final class GeneratorsMekaSuitConfig {
@@ -14,6 +16,18 @@ public final class GeneratorsMekaSuitConfig {
     public static double heatDamageReductionRatio = DEFAULT_HEAT_DAMAGE_REDUCTION_RATIO;
 
     private GeneratorsMekaSuitConfig() {
+    }
+
+    public static void write(ByteBuf data) {
+        data.writeDouble(solarRechargingRate);
+        data.writeDouble(geothermalChargingRate);
+        data.writeDouble(heatDamageReductionRatio);
+    }
+
+    public static void read(ByteBuf data) {
+        solarRechargingRate = Math.max(0D, data.readDouble());
+        geothermalChargingRate = Math.max(0D, data.readDouble());
+        heatDamageReductionRatio = MathHelper.clamp(data.readDouble(), 0D, 1D);
     }
 
     public static void load(Configuration config) {

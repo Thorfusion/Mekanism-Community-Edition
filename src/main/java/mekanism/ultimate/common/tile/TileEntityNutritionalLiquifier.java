@@ -58,7 +58,19 @@ public final class TileEntityNutritionalLiquifier extends TileEntityMachine impl
     public static final int ENERGY_SLOT = 4;
     public static final int UPGRADE_SLOT = 5;
 
-    public final FluidTank fluidTank = new FluidTank(MAX_FLUID);
+    public final FluidTank fluidTank = new FluidTank(MAX_FLUID) {
+        @Override
+        public FluidStack drainInternal(int maxDrain, boolean doDrain) {
+            if (maxDrain <= 0) {
+                return null;
+            }
+            FluidStack removed = super.drainInternal(maxDrain, doDrain);
+            if (doDrain && removed != null && removed.amount > 0 && world != null && !world.isRemote) {
+                MekanismUtils.saveChunk(TileEntityNutritionalLiquifier.this);
+            }
+            return removed;
+        }
+    };
     public final TileComponentConfig configComponent;
     public final TileComponentEjector ejectorComponent;
 

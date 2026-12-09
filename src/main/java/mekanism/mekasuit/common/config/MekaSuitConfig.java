@@ -2,10 +2,9 @@ package mekanism.mekasuit.common.config;
 
 import io.netty.buffer.ByteBuf;
 import java.io.File;
-import java.math.BigDecimal;
+import static mekanism.common.util.LongConfigValue.getLong;
 import net.minecraft.util.math.MathHelper;
 import net.minecraftforge.common.config.Configuration;
-import net.minecraftforge.common.config.Property;
 
 /** Module-local balance values copied from the pinned stable gear defaults. */
 public final class MekaSuitConfig {
@@ -281,23 +280,5 @@ public final class MekaSuitConfig {
         return Double.isNaN(value) ? minimum : MathHelper.clamp(value, minimum, maximum);
     }
 
-    private static long getLong(Configuration config, String category, String key, long fallback,
-          long minimum, String comment) {
-        Property property = config.get(category, key, Long.toString(fallback), comment, Property.Type.INTEGER);
-        long value;
-        try {
-            value = new BigDecimal(property.getString().trim()).longValueExact();
-        } catch (ArithmeticException | NumberFormatException ignored) {
-            value = fallback;
-        }
-        value = Math.max(minimum, value);
-        String normalized = Long.toString(value);
-        if (!normalized.equals(property.getString())) {
-            property.setValue(normalized);
-        }
-        if (minimum >= Integer.MIN_VALUE && minimum <= Integer.MAX_VALUE) {
-            property.setMinValue((int) minimum);
-        }
-        return value;
-    }
+
 }

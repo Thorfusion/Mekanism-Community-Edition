@@ -32,9 +32,9 @@ public final class TileEntityPigmentMixer extends TileEntityPigmentMachine {
     private static final int[] SLOTS = {LEFT_CONTAINER_SLOT, RIGHT_CONTAINER_SLOT,
           OUTPUT_CONTAINER_SLOT, ENERGY_SLOT};
 
-    public final LongChemicalTank leftTank = new LongChemicalTank(TANK_CAPACITY);
-    public final LongChemicalTank rightTank = new LongChemicalTank(TANK_CAPACITY);
-    public final LongChemicalTank outputTank = new LongChemicalTank(2 * TANK_CAPACITY);
+    public final LongChemicalTank leftTank = new LongChemicalTank(TANK_CAPACITY, this::onTankChanged);
+    public final LongChemicalTank rightTank = new LongChemicalTank(TANK_CAPACITY, this::onTankChanged);
+    public final LongChemicalTank outputTank = new LongChemicalTank(2 * TANK_CAPACITY, this::onTankChanged);
 
     public TileEntityPigmentMixer() {
         super("PigmentMixer", "tile.PigmentMixer.name", 80_000, 200, 4);

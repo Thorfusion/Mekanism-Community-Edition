@@ -1,5 +1,6 @@
 package mekanism.ultimate.common.config;
 
+import io.netty.buffer.ByteBuf;
 import net.minecraftforge.common.config.Configuration;
 
 /** Ultimate-owned stable defaults for the nutrition vertical slice. */
@@ -45,5 +46,27 @@ public final class UltimateNutritionConfig {
         canteenTransferRate = config.getInt("CanteenTransferRate", category,
               DEFAULT_CANTEEN_TRANSFER_RATE, 1, Integer.MAX_VALUE,
               "Maximum Nutritional Paste transferred to or from a Canteen per operation.");
+    }
+
+    public static void write(ByteBuf data) {
+        data.writeBoolean(nutritionalLiquifierEnabled);
+        data.writeInt(nutritionalLiquifierEnergyStorage);
+        data.writeInt(nutritionalLiquifierEnergyUsage);
+        data.writeInt(nutritionalPasteMBPerFood);
+        data.writeFloat(nutritionalPasteSaturation);
+        data.writeInt(canteenMaxStorage);
+        data.writeInt(canteenTransferRate);
+    }
+
+    public static void read(ByteBuf data) {
+        nutritionalLiquifierEnabled = data.readBoolean();
+        nutritionalLiquifierEnergyStorage = Math.max(1, data.readInt());
+        nutritionalLiquifierEnergyUsage = Math.max(0, data.readInt());
+        nutritionalPasteMBPerFood = Math.max(1, data.readInt());
+        float saturation = data.readFloat();
+        nutritionalPasteSaturation = Float.isNaN(saturation) ? 0F
+              : Math.max(0F, Math.min(100F, saturation));
+        canteenMaxStorage = Math.max(1, data.readInt());
+        canteenTransferRate = Math.max(1, data.readInt());
     }
 }

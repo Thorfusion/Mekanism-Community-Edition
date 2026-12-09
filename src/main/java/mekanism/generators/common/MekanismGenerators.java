@@ -14,6 +14,7 @@ import mekanism.common.MekanismFluids;
 import mekanism.common.Version;
 import mekanism.common.base.IModule;
 import mekanism.common.config.MekanismConfig;
+import mekanism.generators.common.integration.GeneratorsMekaSuitConfig;
 import mekanism.common.fixers.MekanismDataFixers.MekFixers;
 import mekanism.common.integration.redstoneflux.RFIntegration;
 import mekanism.common.multiblock.MultiblockManager;
@@ -162,16 +163,25 @@ public class MekanismGenerators implements IModule {
     @Override
     public void writeConfig(ByteBuf dataStream, MekanismConfig config) {
         config.generators.write(dataStream);
+        if (Loader.isModLoaded("mekanismmekasuit")) {
+            GeneratorsMekaSuitConfig.write(dataStream);
+        }
     }
 
     @Override
     public void readConfig(ByteBuf dataStream, MekanismConfig destConfig) {
         destConfig.generators.read(dataStream);
+        if (Loader.isModLoaded("mekanismmekasuit")) {
+            GeneratorsMekaSuitConfig.read(dataStream);
+        }
     }
 
     @Override
     public void resetClient() {
         SynchronizedTurbineData.clientRotationMap.clear();
+        if (Loader.isModLoaded("mekanismmekasuit")) {
+            GeneratorsMekaSuitConfig.load(Mekanism.configurationgenerators);
+        }
         proxy.setGasGeneratorMaxEnergy();
     }
 

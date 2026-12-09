@@ -45,3 +45,11 @@ upgrade.stone_generator=Stone Generator
 upgrade.stone_generator.desc=Supplies Stone and Cobblestone replacement blocks to an installed Digital Miner without consuming stored blocks.
 item.ChemicalUpgrade.name=Chemical Upgrade
 tile.BioFuelBlock.name=Block of Bio Fuel
+
+mekanism.configgui.ctgy.ultimate.ultimate=Ultimate Factories
+mekanism.configgui.ctgy.ultimate.machines=Machines
+mekanism.configgui.ctgy.ultimate.usage=Energy Usage
+mekanism.configgui.ctgy.ultimate.recipes=Recipes
+mekanism.configgui.ctgy.ultimate.nutrition=Nutrition
+mekanism.configgui.ctgy.ultimate.chemical_tanks=Chemical Tanks
+mekanism.configgui.ctgy.ultimate.armored_free_runners=Armored Free Runners

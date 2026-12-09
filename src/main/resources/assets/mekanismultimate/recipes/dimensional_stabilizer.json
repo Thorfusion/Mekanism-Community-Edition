@@ -1,4 +1,5 @@
 {
+  "conditions": [{"type": "mekanismultimate:stabilizer_enabled"}],
   "type": "mekanism:ore_shaped",
   "pattern": ["ICI", "ADA", "ICI"],
   "key": {

@@ -1,0 +1,8 @@
+{
+  "type": "mekanism:ore_shaped",
+  "pattern": ["NNN", "NNN", "NNN"],
+  "key": {
+    "N": { "type": "forge:ore_dict", "ore": "nuggetLead" }
+  },
+  "result": { "item": "mekanismnuclear:ingot_lead" }
+}

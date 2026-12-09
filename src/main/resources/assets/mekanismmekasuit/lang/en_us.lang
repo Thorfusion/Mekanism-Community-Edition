@@ -224,3 +224,10 @@ module.config.value.short.brown=Br
 module.config.value.short.green=Gr
 module.config.value.short.red=R
 module.config.value.short.black=K
+
+mekanismmekasuit.configgui.ctgy.meka_tool=Meka-Tool
+mekanismmekasuit.configgui.ctgy.mekasuit=MekaSuit
+mekanismmekasuit.configgui.ctgy.modification_station=Modification Station
+mekanismmekasuit.configgui.ctgy.meka_tool.tooltip=Meka-Tool energy, attack, and mining settings
+mekanismmekasuit.configgui.ctgy.mekasuit.tooltip=MekaSuit energy, armor, and module settings
+mekanismmekasuit.configgui.ctgy.modification_station.tooltip=Modification Station energy and operation settings

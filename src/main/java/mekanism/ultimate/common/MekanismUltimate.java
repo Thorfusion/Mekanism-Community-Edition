@@ -5,6 +5,9 @@ import mekanism.common.Mekanism;
 import mekanism.common.Version;
 import mekanism.common.base.IModule;
 import mekanism.common.config.MekanismConfig;
+import mekanism.ultimate.common.config.UltimateGearConfig;
+import mekanism.ultimate.common.config.UltimateNutritionConfig;
+import mekanism.ultimate.common.config.UltimateChemicalTankConfig;
 import mekanism.ultimate.common.capability.UltimateChemicalCapabilities;
 import mekanism.ultimate.common.recipe.UltimatePigmentRecipes;
 import mekanism.common.content.tank.DynamicTankChemicalHooks;
@@ -99,21 +102,32 @@ public class MekanismUltimate implements IModule {
     @Override
     public void writeConfig(ByteBuf dataStream, MekanismConfig config) {
         config.ultimate.write(dataStream);
+        UltimateChemicalTankConfig.write(dataStream);
+        UltimateNutritionConfig.write(dataStream);
+        UltimateGearConfig.write(dataStream);
     }
 
     @Override
     public void readConfig(ByteBuf dataStream, MekanismConfig destConfig) {
         destConfig.ultimate.read(dataStream);
+        UltimateChemicalTankConfig.read(dataStream);
+        UltimateNutritionConfig.read(dataStream);
+        UltimateGearConfig.read(dataStream);
     }
 
     @Override
     public void resetClient() {
+        proxy.loadConfiguration();
     }
 
     @SubscribeEvent
     public void onConfigChanged(OnConfigChangedEvent event) {
         if (event.getModID().equals(MODID) || event.getModID().equals(Mekanism.MODID)) {
-            proxy.loadConfiguration();
+            if (MekanismConfig.current() == MekanismConfig.local()) {
+                proxy.loadConfiguration();
+            } else if (Mekanism.configurationultimate.hasChanged()) {
+                Mekanism.configurationultimate.save();
+            }
         }
     }
 }

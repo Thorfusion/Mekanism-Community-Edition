@@ -4,6 +4,8 @@ import java.util.Objects;
 import javax.annotation.Nullable;
 import mekanism.ultimate.api.Action;
 import mekanism.ultimate.api.chemical.IChemicalStackCE;
+import mekanism.ultimate.api.chemical.IChemicalTypeResolverCE;
+import net.minecraft.nbt.NBTTagCompound;
 
 /** Long-backed storage with the stable Creative Chemical Tank semantics. */
 public final class TieredChemicalTank extends LongChemicalTank {
@@ -11,13 +13,31 @@ public final class TieredChemicalTank extends LongChemicalTank {
     private boolean creative;
 
     public TieredChemicalTank(long capacity, boolean creative) {
-        super(capacity);
+        this(capacity, creative, () -> {});
+    }
+
+    public TieredChemicalTank(long capacity, boolean creative, Runnable contentsChanged) {
+        super(capacity, contentsChanged);
         this.creative = creative;
     }
 
     public void configure(long capacity, boolean creative) {
         setCapacity(capacity);
         this.creative = creative;
+        normalizeCreativeContents();
+    }
+
+    @Override
+    public void readFromNBT(NBTTagCompound data, IChemicalTypeResolverCE resolver) {
+        super.readFromNBT(data, resolver);
+        normalizeCreativeContents();
+    }
+
+    private void normalizeCreativeContents() {
+        ChemicalStackCE stored = getStack();
+        if (creative && stored != null && stored.getAmount() < getCapacity()) {
+            super.insert(stored.copyWithAmount(getCapacity() - stored.getAmount()), Action.EXECUTE);
+        }
     }
 
     public boolean isCreative() {

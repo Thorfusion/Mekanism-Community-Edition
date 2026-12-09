@@ -80,7 +80,8 @@ public final class MekanismNuclear implements IModule {
     public void preInit(FMLPreInitializationEvent event) {
         RadiationCapabilities.register();
         proxy.registerPackets();
-        configuration = new Configuration(event.getSuggestedConfigurationFile());
+        configuration = new Configuration(MekanismConfig.moduleConfigFile(event.getSuggestedConfigurationFile(),
+              "MekanismNuclear.cfg"));
         configuration.load();
         loadConfiguration();
         NuclearChemicals.register();
@@ -112,14 +113,23 @@ public final class MekanismNuclear implements IModule {
 
     @Override
     public void writeConfig(ByteBuf dataStream, MekanismConfig config) {
+        NuclearFissionConfig.write(dataStream);
+        NuclearRadiationConfig.write(dataStream);
+        NuclearSPSConfig.write(dataStream);
+        NuclearWorldGenConfig.write(dataStream);
     }
 
     @Override
     public void readConfig(ByteBuf dataStream, MekanismConfig destConfig) {
+        NuclearFissionConfig.read(dataStream);
+        NuclearRadiationConfig.read(dataStream);
+        NuclearSPSConfig.read(dataStream);
+        NuclearWorldGenConfig.read(dataStream);
     }
 
     @Override
     public void resetClient() {
+        loadConfiguration();
     }
 
     private static void loadConfiguration() {
@@ -135,7 +145,11 @@ public final class MekanismNuclear implements IModule {
     @SubscribeEvent
     public void onConfigChanged(OnConfigChangedEvent event) {
         if (event.getModID().equals(MODID)) {
-            loadConfiguration();
+            if (MekanismConfig.current() == MekanismConfig.local()) {
+                loadConfiguration();
+            } else if (configuration.hasChanged()) {
+                configuration.save();
+            }
         }
     }
 }

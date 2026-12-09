@@ -1,5 +1,6 @@
 package mekanism.common.config;
 
+import java.io.File;
 import javax.annotation.Nullable;
 import mekanism.generators.common.MekanismGenerators;
 import mekanism.tools.common.MekanismTools;
@@ -26,6 +27,11 @@ public class MekanismConfig {
      */
     public static MekanismConfig local() {
         return LOCAL;
+    }
+
+    public static File moduleConfigFile(File suggested, String fileName) {
+        File moduleFile = new File(new File(suggested.getParentFile(), "mekanism"), fileName);
+        return !moduleFile.exists() && suggested.isFile() ? suggested : moduleFile;
     }
 
     public static void setSyncedConfig(@Nullable MekanismConfig newConfig) {

@@ -19,6 +19,8 @@ public final class NuclearItems {
           new ItemNuclearMaterial("ingot_uranium", "UraniumIngot", 0x46664F);
     public static final ItemNuclearMaterial LeadIngot =
           new ItemNuclearMaterial("ingot_lead", "LeadIngot", 0x3A404A);
+    public static final ItemNuclearMaterial LeadNugget =
+          new ItemNuclearMaterial("nugget_lead", "LeadNugget", 0x3A404A);
     public static final ItemNuclearMaterial UraniumDust =
           new ItemNuclearMaterial("dust_uranium", "UraniumDust", 0x46664F);
     public static final ItemNuclearMaterial FluoriteGem =
@@ -48,11 +50,11 @@ public final class NuclearItems {
 
     private static final List<ItemNuclearMaterial> ITEMS = Collections.unmodifiableList(Arrays.asList(
           UraniumIngot, UraniumDust, FluoriteGem, FluoriteDust, YellowCakeUranium,
-          PlutoniumPellet, PoloniumPellet, AntimatterPellet, ReprocessedFissileFragment, LeadIngot));
+          PlutoniumPellet, PoloniumPellet, AntimatterPellet, ReprocessedFissileFragment, LeadIngot, LeadNugget));
     private static final List<Item> REGISTERED_ITEMS = Collections.unmodifiableList(Arrays.asList(
           UraniumIngot, UraniumDust, FluoriteGem, FluoriteDust, YellowCakeUranium,
           PlutoniumPellet, PoloniumPellet, AntimatterPellet, ReprocessedFissileFragment,
-          GeigerCounter, Dosimeter, HazmatMask, HazmatGown, HazmatPants, HazmatBoots, LeadIngot));
+          GeigerCounter, Dosimeter, HazmatMask, HazmatGown, HazmatPants, HazmatBoots, LeadIngot, LeadNugget));
 
     private NuclearItems() {
     }

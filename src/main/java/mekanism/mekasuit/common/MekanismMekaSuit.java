@@ -72,7 +72,8 @@ public final class MekanismMekaSuit implements IModule {
     @EventHandler
     public void preInit(FMLPreInitializationEvent event) {
         MekaSuitModules.bootstrap();
-        configuration = new Configuration(event.getSuggestedConfigurationFile());
+        configuration = new Configuration(MekanismConfig.moduleConfigFile(event.getSuggestedConfigurationFile(),
+              "MekanismMekaSuit.cfg"));
         configuration.load();
         loadConfiguration();
         proxy.registerPackets();

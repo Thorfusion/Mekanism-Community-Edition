@@ -33,7 +33,7 @@ public final class TileEntityPaintingMachine extends TileEntityPigmentMachine {
     public static final int BASE_TICKS = 200;
     private static final int[] SLOTS = {INPUT_SLOT, PIGMENT_CONTAINER_SLOT, OUTPUT_SLOT, ENERGY_SLOT};
 
-    public final LongChemicalTank pigmentTank = new LongChemicalTank(15_000);
+    public final LongChemicalTank pigmentTank = new LongChemicalTank(15_000, this::onTankChanged);
 
     public TileEntityPaintingMachine() {
         super("PaintingMachine", "tile.PaintingMachine.name", 40_000, 100, 4);

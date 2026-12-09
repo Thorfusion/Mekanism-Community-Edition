@@ -104,7 +104,7 @@ public class GeneratorsCommonProxy implements IGuiProvider {
      */
     public void loadConfiguration() {
         MekanismConfig.local().generators.load(Mekanism.configurationgenerators);
-        if (Loader.isModLoaded("mekanismmekasuit")) {
+        if (Loader.isModLoaded("mekanismmekasuit") && MekanismConfig.current() == MekanismConfig.local()) {
             GeneratorsMekaSuitConfig.load(Mekanism.configurationgenerators);
         }
         setGasGeneratorMaxEnergy();

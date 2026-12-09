@@ -1,5 +1,6 @@
 package mekanism.nuclear.common.config;
 
+import io.netty.buffer.ByteBuf;
 import java.io.File;
 import net.minecraftforge.common.config.Configuration;
 
@@ -94,5 +95,36 @@ public final class NuclearRadiationConfig {
         wasteBarrelCapacity = 512_000L;
         wasteBarrelProcessTicks = 20;
         wasteBarrelDecayAmount = 1;
+    }
+
+    public static void write(ByteBuf data) {
+        data.writeBoolean(radiationEnabled);
+        data.writeInt(radiationChunkCheckRadius);
+        data.writeDouble(sourceDecayRate);
+        data.writeDouble(targetDecayRate);
+        data.writeDouble(negativeEffectsMinSeverity);
+        data.writeLong(wasteBarrelCapacity);
+        data.writeInt(wasteBarrelProcessTicks);
+        data.writeLong(wasteBarrelDecayAmount);
+    }
+
+    public static void read(ByteBuf data) {
+        radiationEnabled = data.readBoolean();
+        radiationChunkCheckRadius = clamp(data.readInt(), 1, 100);
+        sourceDecayRate = clamp(data.readDouble(), 0D, 1D);
+        targetDecayRate = clamp(data.readDouble(), 0D, 1D);
+        negativeEffectsMinSeverity = clamp(data.readDouble(), 0D, 1D);
+        wasteBarrelCapacity = Math.max(1L, data.readLong());
+        wasteBarrelProcessTicks = Math.max(1, data.readInt());
+        wasteBarrelDecayAmount = Math.max(0L, data.readLong());
+    }
+
+    private static double clamp(double value, double minimum, double maximum) {
+        return Double.isNaN(value) ? minimum
+              : Math.max(minimum, Math.min(maximum, value));
+    }
+
+    private static int clamp(int value, int minimum, int maximum) {
+        return Math.max(minimum, Math.min(maximum, value));
     }
 }

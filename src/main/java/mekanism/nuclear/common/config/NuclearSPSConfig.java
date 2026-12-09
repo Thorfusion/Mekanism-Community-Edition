@@ -1,5 +1,6 @@
 package mekanism.nuclear.common.config;
 
+import io.netty.buffer.ByteBuf;
 import java.io.File;
 import net.minecraftforge.common.config.Configuration;
 
@@ -69,5 +70,19 @@ public final class NuclearSPSConfig {
         outputTankCapacity = 1_000L;
         energyPerInput = 1_000_000L;
         portEnergyCapacity = 1_000_000_000L;
+    }
+
+    public static void write(ByteBuf data) {
+        data.writeInt(inputPerAntimatter);
+        data.writeLong(outputTankCapacity);
+        data.writeLong(energyPerInput);
+        data.writeLong(portEnergyCapacity);
+    }
+
+    public static void read(ByteBuf data) {
+        inputPerAntimatter = Math.max(1, data.readInt());
+        outputTankCapacity = Math.max(1L, data.readLong());
+        energyPerInput = Math.max(1L, data.readLong());
+        portEnergyCapacity = Math.max(1L, data.readLong());
     }
 }

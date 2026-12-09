@@ -28,7 +28,8 @@ public final class ChemicalTransferUtilsCE {
         for (int i = 0; i < source.getChemicalTankCount(null) && moved < limit; i++) {
             IChemicalTankCE sourceTank = source.getChemicalTank(i, null);
             IChemicalStackCE stored = sourceTank.getStack();
-            if (stored == null || stored.isEmpty() || stored.getType().getKind() != requiredKind) {
+            if (stored == null || stored.isEmpty() || stored.getType().getKind() != requiredKind
+                  || !source.canExtractChemical(i, stored.getType(), null)) {
                 continue;
             }
             long offered = Math.min(limit - moved, stored.getAmount());
@@ -57,6 +58,9 @@ public final class ChemicalTransferUtilsCE {
         }
         long moved = 0;
         for (int i = 0; i < target.getChemicalTankCount(null) && moved < limit; i++) {
+            if (!target.canInsertChemical(i, stored.getType(), null)) {
+                continue;
+            }
             IChemicalTankCE targetTank = target.getChemicalTank(i, null);
             long offered = Math.min(limit - moved, stored.getAmount() - moved);
             if (offered <= 0) {
@@ -115,8 +119,9 @@ public final class ChemicalTransferUtilsCE {
     }
 
     @Nullable
-    private static IChemicalHandlerCE itemHandler(ItemStack stack) {
-        return stack == null || stack.isEmpty() || !stack.hasCapability(
+    public static IChemicalHandlerCE itemHandler(ItemStack stack) {
+        return stack == null || stack.isEmpty() || UltimateChemicalCapabilities.CHEMICAL_HANDLER_CAPABILITY == null
+              || !stack.hasCapability(
               UltimateChemicalCapabilities.CHEMICAL_HANDLER_CAPABILITY, null) ? null
               : stack.getCapability(UltimateChemicalCapabilities.CHEMICAL_HANDLER_CAPABILITY, null);
     }

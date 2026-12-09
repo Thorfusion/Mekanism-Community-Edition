@@ -20,10 +20,21 @@ public class GuiUltimateConfig extends GuiConfig {
     }
 
     private static List<IConfigElement> getConfigElements() {
-        List<IConfigElement> elements = new ArrayList<>();
-        elements.addAll(new ConfigElement(Mekanism.configurationultimate.getCategory("ultimate")).getChildElements());
-        elements.addAll(new ConfigElement(Mekanism.configurationultimate.getCategory("nutrition")).getChildElements());
-        elements.addAll(new ConfigElement(Mekanism.configurationultimate.getCategory("armored_free_runners")).getChildElements());
-        return elements;
+        List<IConfigElement> categories = new ArrayList<>();
+        categories.add(new ConfigElement(Mekanism.configurationultimate.getCategory("ultimate")
+              .setLanguageKey("mekanism.configgui.ctgy.ultimate.ultimate")));
+        categories.add(new ConfigElement(Mekanism.configurationultimate.getCategory("nutrition")
+              .setLanguageKey("mekanism.configgui.ctgy.ultimate.nutrition")));
+        categories.add(new ConfigElement(Mekanism.configurationultimate.getCategory("chemical_tanks")
+              .setLanguageKey("mekanism.configgui.ctgy.ultimate.chemical_tanks")));
+        categories.add(new ConfigElement(Mekanism.configurationultimate.getCategory("armored_free_runners")
+              .setLanguageKey("mekanism.configgui.ctgy.ultimate.armored_free_runners")));
+        categories.add(new ConfigElement(Mekanism.configurationultimate.getCategory("machines")
+              .setLanguageKey("mekanism.configgui.ctgy.ultimate.machines")));
+        categories.add(new ConfigElement(Mekanism.configurationultimate.getCategory("usage")
+              .setLanguageKey("mekanism.configgui.ctgy.ultimate.usage")));
+        categories.add(new ConfigElement(Mekanism.configurationultimate.getCategory("recipes")
+              .setLanguageKey("mekanism.configgui.ctgy.ultimate.recipes")));
+        return categories;
     }
 }

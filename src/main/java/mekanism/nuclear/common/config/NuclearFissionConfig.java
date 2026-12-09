@@ -1,5 +1,6 @@
 package mekanism.nuclear.common.config;
 
+import io.netty.buffer.ByteBuf;
 import java.io.File;
 import net.minecraftforge.common.config.Configuration;
 
@@ -151,5 +152,50 @@ public final class NuclearFissionConfig {
         meltdownChance = 0.001D;
         meltdownRadiationMultiplier = 50D;
         postMeltdownDamage = 75D;
+    }
+
+    public static void write(ByteBuf data) {
+        data.writeLong(energyPerFissionFuel);
+        data.writeDouble(casingHeatCapacity);
+        data.writeDouble(surfaceAreaTarget);
+        data.writeDouble(defaultBurnRate);
+        data.writeLong(burnPerAssembly);
+        data.writeLong(maxFuelPerAssembly);
+        data.writeInt(cooledCoolantPerVolume);
+        data.writeLong(heatedCoolantPerVolume);
+        data.writeDouble(excessWasteRatio);
+        data.writeBoolean(meltdownsEnabled);
+        data.writeFloat(meltdownRadius);
+        data.writeDouble(meltdownChance);
+        data.writeDouble(meltdownRadiationMultiplier);
+        data.writeDouble(postMeltdownDamage);
+    }
+
+    public static void read(ByteBuf data) {
+        energyPerFissionFuel = Math.max(data.readLong(), 1L);
+        casingHeatCapacity = clamp(data.readDouble(), 1D, 1_000_000D);
+        surfaceAreaTarget = clamp(data.readDouble(), 1D, Double.MAX_VALUE);
+        defaultBurnRate = clamp(data.readDouble(), 0.001D, 1D);
+        burnPerAssembly = Math.max(data.readLong(), 1L);
+        maxFuelPerAssembly = Math.max(data.readLong(), 1L);
+        cooledCoolantPerVolume = clamp(data.readInt(), 1,
+              Integer.MAX_VALUE / (18 * 18 * 18));
+        heatedCoolantPerVolume = Math.max(data.readLong(), 1L);
+        excessWasteRatio = clamp(data.readDouble(), 0D, 1D);
+        meltdownsEnabled = data.readBoolean();
+        meltdownRadius = (float) clamp(data.readFloat(), 1D, 500D);
+        meltdownChance = clamp(data.readDouble(), 0D, 1D);
+        meltdownRadiationMultiplier = clamp(data.readDouble(), 0.1D,
+              1_000_000D);
+        postMeltdownDamage = clamp(data.readDouble(), 0D, MAX_DAMAGE);
+    }
+
+    private static double clamp(double value, double minimum, double maximum) {
+        return Double.isNaN(value) ? minimum
+              : Math.max(minimum, Math.min(maximum, value));
+    }
+
+    private static int clamp(int value, int minimum, int maximum) {
+        return Math.max(minimum, Math.min(maximum, value));
     }
 }

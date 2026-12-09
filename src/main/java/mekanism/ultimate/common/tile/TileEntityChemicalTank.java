@@ -31,9 +31,7 @@ import mekanism.common.util.GasUtils;
 import mekanism.common.util.InventoryUtils;
 import mekanism.common.util.LangUtils;
 import mekanism.common.util.MekanismUtils;
-import mekanism.common.util.TileUtils;
 import mekanism.ultimate.api.Action;
-import mekanism.ultimate.api.chemical.ChemicalKind;
 import mekanism.ultimate.api.chemical.IChemicalHandlerCE;
 import mekanism.ultimate.api.chemical.IChemicalStackCE;
 import mekanism.ultimate.api.chemical.IChemicalTankCE;
@@ -42,6 +40,7 @@ import mekanism.ultimate.common.UltimateBlocks;
 import mekanism.ultimate.common.block.BlockChemicalTank;
 import mekanism.ultimate.common.capability.UltimateChemicalCapabilities;
 import mekanism.ultimate.common.config.UltimateChemicalTankConfig;
+import mekanism.ultimate.common.util.ChemicalTransferUtilsCE;
 import mekanism.ultimate.common.content.chemical.ChemicalStackCE;
 import mekanism.ultimate.common.content.chemical.TieredChemicalTank;
 import mekanism.ultimate.common.content.chemical.UltimateChemicalRegistry;
@@ -83,8 +82,6 @@ public class TileEntityChemicalTank extends TileEntityContainerBlock implements 
     public final TileComponentConfig configComponent;
     public final TileComponentSecurity securityComponent;
 
-    private long currentAmount = -1;
-    private String currentIdentity = "";
     private int currentRedstoneLevel;
 
     public TileEntityChemicalTank() {
@@ -94,7 +91,7 @@ public class TileEntityChemicalTank extends TileEntityContainerBlock implements 
     public TileEntityChemicalTank(ChemicalTankTier tier) {
         super("ChemicalTank");
         this.tier = tier == null ? ChemicalTankTier.BASIC : tier;
-        chemicalTank = new TieredChemicalTank(this.tier.getStorage(), this.tier.isCreative());
+        chemicalTank = new TieredChemicalTank(this.tier.getStorage(), this.tier.isCreative(), this::onTankChanged);
         gasTank = new LongBackedMekGasTank(chemicalTank);
 
         configComponent = new TileComponentConfig(this, TransmissionType.GAS, TransmissionType.ITEM);
@@ -128,15 +125,6 @@ public class TileEntityChemicalTank extends TileEntityContainerBlock implements 
         autoEject();
         applyDumping();
 
-        IChemicalStackCE stored = chemicalTank.getStack();
-        long amount = chemicalTank.getStored();
-        String identity = stored == null ? ""
-              : stored.getType().getKind() + ":" + stored.getType().getRegistryName();
-        if (amount != currentAmount || !identity.equals(currentIdentity)) {
-            currentAmount = amount;
-            currentIdentity = identity;
-            MekanismUtils.saveChunk(this);
-        }
         int redstoneLevel = getRedstoneLevel();
         if (redstoneLevel != currentRedstoneLevel) {
             currentRedstoneLevel = redstoneLevel;
@@ -145,33 +133,61 @@ public class TileEntityChemicalTank extends TileEntityContainerBlock implements 
         }
     }
 
-    private void handleItemIO() {
-        // Old gas containers remain first-class through the bounded gas view.
-        TileUtils.drawGas(inventory.get(0), gasTank, !tier.isCreative());
-        TileUtils.receiveGas(inventory.get(1), gasTank);
-        handleFacadeContainer(inventory.get(0), true);
-        handleFacadeContainer(inventory.get(1), false);
+    private void onTankChanged() {
+        if (world != null && !world.isRemote) {
+            MekanismUtils.saveChunk(this);
+        }
     }
 
-    private void handleFacadeContainer(ItemStack stack, boolean fillContainer) {
-        if (stack.isEmpty() || UltimateChemicalCapabilities.CHEMICAL_HANDLER_CAPABILITY == null
-              || !stack.hasCapability(UltimateChemicalCapabilities.CHEMICAL_HANDLER_CAPABILITY, null)) {
-            return;
+    private void handleItemIO() {
+        boolean changed = fillContainer(inventory.get(0));
+        changed |= emptyContainer(inventory.get(1));
+        if (changed && tier.isCreative()) {
+            // The item can change while a creative tank's stored amount stays constant.
+            onTankChanged();
         }
-        IChemicalHandlerCE handler = stack.getCapability(
-              UltimateChemicalCapabilities.CHEMICAL_HANDLER_CAPABILITY, null);
-        if (handler == null) {
-            return;
+    }
+
+    private boolean fillContainer(ItemStack stack) {
+        IChemicalStackCE stored = chemicalTank.getStack();
+        if (stack.isEmpty() || stored == null) {
+            return false;
         }
-        if (fillContainer) {
-            IChemicalStackCE stored = chemicalTank.getStack();
-            if (stored == null || stored.getType().getKind() == ChemicalKind.GAS) {
-                return;
-            }
-            transferToHandler(handler, stored, tier.getOutput(), null);
-        } else {
-            transferFromHandler(handler, tier.getOutput());
+        if (ChemicalTransferUtilsCE.fillItem(stack, chemicalTank, tier.getOutput()) > 0) {
+            return true;
         }
+        if (!(stored.getType() instanceof MekGasChemicalType) || !(stack.getItem() instanceof IGasItem)) {
+            return false;
+        }
+        Gas gas = ((MekGasChemicalType) stored.getType()).getGas();
+        int offered = (int) Math.min(Integer.MAX_VALUE, Math.min(tier.getOutput(), stored.getAmount()));
+        int accepted = GasUtils.addGas(stack, new GasStack(gas, offered));
+        chemicalTank.extract(accepted, Action.EXECUTE);
+        return accepted > 0;
+    }
+
+    private boolean emptyContainer(ItemStack stack) {
+        if (stack.isEmpty()) {
+            return false;
+        }
+        IChemicalHandlerCE handler = ChemicalTransferUtilsCE.itemHandler(stack);
+        if (handler != null && transferFromHandler(handler, tier.getOutput()) > 0) {
+            return true;
+        }
+        if (!(stack.getItem() instanceof IGasItem)) {
+            return false;
+        }
+        GasStack available = ((IGasItem) stack.getItem()).getGas(stack);
+        if (available == null || available.amount <= 0) {
+            return false;
+        }
+        int offered = (int) Math.min(tier.getOutput(), available.amount);
+        int accepted = gasTank.receive(new GasStack(available.getGas(), offered), false);
+        if (accepted <= 0) {
+            return false;
+        }
+        GasStack removed = GasUtils.removeGas(stack, available.getGas(), accepted);
+        return removed != null && gasTank.receive(removed, true) > 0;
     }
 
     private long transferToHandler(IChemicalHandlerCE target, IChemicalStackCE stored, long limit,
@@ -194,12 +210,12 @@ public class TileEntityChemicalTank extends TileEntityContainerBlock implements 
         return moved;
     }
 
-    private void transferFromHandler(IChemicalHandlerCE source, long limit) {
+    private long transferFromHandler(IChemicalHandlerCE source, long limit) {
         long remaining = limit;
         for (int tank = 0; tank < source.getChemicalTankCount(null) && remaining > 0; tank++) {
             IChemicalTankCE sourceTank = source.getChemicalTank(tank, null);
             IChemicalStackCE available = sourceTank.getStack();
-            if (available == null || available.getType().getKind() == ChemicalKind.GAS
+            if (available == null
                   || !source.canExtractChemical(tank, available.getType(), null)) {
                 continue;
             }
@@ -211,6 +227,7 @@ public class TileEntityChemicalTank extends TileEntityContainerBlock implements 
                 remaining -= extracted.getAmount();
             }
         }
+        return limit - remaining;
     }
 
     private void autoEject() {
@@ -281,7 +298,9 @@ public class TileEntityChemicalTank extends TileEntityContainerBlock implements 
         }
         NBTTagCompound data = writeToNBT(new NBTTagCompound());
         ChemicalTankTier next = tiers[tier.ordinal() + 1];
-        world.setBlockState(pos, UltimateBlocks.getChemicalTank(next).getDefaultState(), 3);
+        if (!world.setBlockState(pos, UltimateBlocks.getChemicalTank(next).getDefaultState(), 3)) {
+            return false;
+        }
         TileEntity replacement = world.getTileEntity(pos);
         if (!(replacement instanceof TileEntityChemicalTank)) {
             return false;
@@ -301,12 +320,25 @@ public class TileEntityChemicalTank extends TileEntityContainerBlock implements 
 
     @Override
     public boolean canExtractItem(int slot, @Nonnull ItemStack stack, @Nonnull EnumFacing side) {
-        if (slot == 1) {
-            return stack.getItem() instanceof IGasItem && ((IGasItem) stack.getItem()).getGas(stack) == null
-                  || isFacadeContainer(stack);
+        if (slot != 0 && slot != 1) {
+            return false;
         }
-        return slot == 0 && (stack.getItem() instanceof IGasItem
-              && ((IGasItem) stack.getItem()).getGas(stack) != null || isFacadeContainer(stack));
+        IChemicalHandlerCE handler = ChemicalTransferUtilsCE.itemHandler(stack);
+        if (handler != null && handler.getChemicalTankCount(null) > 0) {
+            for (int i = 0; i < handler.getChemicalTankCount(null); i++) {
+                IChemicalTankCE tank = handler.getChemicalTank(i, null);
+                if (slot == 0 ? tank.getStored() < tank.getCapacity() : tank.getStored() > 0) {
+                    return false;
+                }
+            }
+            return true;
+        }
+        if (!(stack.getItem() instanceof IGasItem)) {
+            return false;
+        }
+        IGasItem item = (IGasItem) stack.getItem();
+        GasStack gas = item.getGas(stack);
+        return slot == 1 ? gas == null : gas != null && gas.amount >= item.getMaxGas(stack);
     }
 
     @Override
