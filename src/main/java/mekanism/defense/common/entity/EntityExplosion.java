@@ -155,6 +155,7 @@ public class EntityExplosion extends Entity implements IEntityAdditionalSpawnDat
             }
 
             this.blast.readFromNBT(blastSave);
+            this.blast.resumeController(this, nbt.getInteger("blastAge"));
         }
         catch (Exception e)
         {
@@ -171,6 +172,7 @@ public class EntityExplosion extends Entity implements IEntityAdditionalSpawnDat
         baoZhaNBT.setString("class", this.blast.getClass().getCanonicalName());
         this.blast.writeToNBT(baoZhaNBT);
         nbt.setTag("blast", baoZhaNBT);
+        nbt.setInteger("blastAge", this.ticksExisted);
     }
 
     @Override

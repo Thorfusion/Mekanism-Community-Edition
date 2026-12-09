@@ -2,7 +2,6 @@ package defense.common.explosive.blast;
 
 import net.minecraft.block.Block;
 import net.minecraft.entity.Entity;
-import net.minecraft.init.Blocks;
 import net.minecraft.nbt.NBTTagCompound;
 import net.minecraft.world.World;
 import defense.common.DefenseUtils;
@@ -213,11 +212,8 @@ public class BlastAntimatter extends Blast
 
         if(DefenseUtils.canBreak(worldObj, block, x, y, z))
         {
-            // Interior removals only need client synchronization. Preserve normal neighbor updates
-            // around the crater boundary so surviving blocks, fluids, and falling blocks react.
-            int neighborUpdateRadius = Math.max(0, radius - 2);
-            int updateFlags = distanceSquared >= (long)neighborUpdateRadius * neighborUpdateRadius ? 3 : 2;
-            worldObj.setBlock(x, y, z, Blocks.air, 0, updateFlags);
+            // Protected blocks and fluids can also survive inside the crater.
+            worldObj.setBlockToAir(x, y, z);
         }
     }
 
@@ -251,6 +247,17 @@ public class BlastAntimatter extends Blast
     public int proceduralInterval()
     {
         return 1;
+    }
+
+    @Override
+    public void resumeController(EntityExplosion entity, int savedAge)
+    {
+        // Older saves lack the controller's age but record whether block processing began.
+        entity.ticksExisted = Math.max(savedAge, scanInitialized || callCount > 0 ? 1 : 0);
+        if(scanComplete)
+        {
+            entity.endExplosion();
+        }
     }
 
     @Override

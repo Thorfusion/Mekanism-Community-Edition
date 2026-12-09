@@ -241,6 +241,9 @@ public abstract class Blast extends Explosion implements IExplosion
         nbt.setFloat("explosionSize", this.explosionSize);
     }
 
+    /** Most procedural blasts must run their first tick again to recreate transient workers. */
+    public void resumeController(EntityExplosion entity, int savedAge) {}
+
     public boolean isMovable()
     {
         return false;
