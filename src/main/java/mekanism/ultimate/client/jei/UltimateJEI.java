@@ -70,7 +70,9 @@ public final class UltimateJEI implements IModPlugin {
         registry.addRecipeCatalyst(new ItemStack(UltimateBlocks.PigmentExtractor), PIGMENT_EXTRACTING);
         registry.addRecipeCatalyst(new ItemStack(UltimateBlocks.PigmentMixer), PIGMENT_MIXING);
         registry.addRecipeCatalyst(new ItemStack(UltimateBlocks.PaintingMachine), PAINTING);
-        registry.addRecipeClickArea(GuiPigmentMachine.class, 47, 39, 82, 10,
-              PIGMENT_EXTRACTING, PIGMENT_MIXING, PAINTING);
+        registry.addRecipeClickArea(GuiPigmentMachine.Extracting.class, 64, 40, 52, 10, PIGMENT_EXTRACTING);
+        registry.addRecipeClickArea(GuiPigmentMachine.Mixing.class, 47, 39, 32, 10, PIGMENT_MIXING);
+        registry.addRecipeClickArea(GuiPigmentMachine.Mixing.class, 101, 39, 32, 10, PIGMENT_MIXING);
+        registry.addRecipeClickArea(GuiPigmentMachine.Painting.class, 64, 40, 52, 10, PAINTING);
     }
 }

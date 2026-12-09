@@ -110,7 +110,7 @@ public class UltimateClientProxy extends UltimateCommonProxy {
             return new mekanism.ultimate.client.gui.GuiPersonalBarrel(player.inventory,
                   (TileEntityPersonalBarrel) tile);
         } else if (ID >= 4 && ID <= 6 && tile instanceof mekanism.ultimate.common.tile.TileEntityPigmentMachine) {
-            return new mekanism.ultimate.client.gui.GuiPigmentMachine(player.inventory,
+            return mekanism.ultimate.client.gui.GuiPigmentMachine.create(player.inventory,
                   (mekanism.ultimate.common.tile.TileEntityPigmentMachine) tile);
         } else if (ID == 7 && tile instanceof mekanism.ultimate.common.tile.TileEntityDimensionalStabilizer) {
             return new mekanism.ultimate.client.gui.GuiDimensionalStabilizer(player.inventory,

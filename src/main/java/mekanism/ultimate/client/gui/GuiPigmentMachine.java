@@ -26,7 +26,36 @@ import net.minecraftforge.fml.relauncher.Side;
 import net.minecraftforge.fml.relauncher.SideOnly;
 
 @SideOnly(Side.CLIENT)
-public final class GuiPigmentMachine extends GuiMekanismTile<TileEntityPigmentMachine> {
+public class GuiPigmentMachine extends GuiMekanismTile<TileEntityPigmentMachine> {
+
+    // JEI indexes clickable recipe areas by the exact screen class.
+    public static GuiPigmentMachine create(InventoryPlayer inventory, TileEntityPigmentMachine tile) {
+        if (tile instanceof TileEntityPigmentExtractor) {
+            return new Extracting(inventory, tile);
+        }
+        if (tile instanceof TileEntityPigmentMixer) {
+            return new Mixing(inventory, tile);
+        }
+        return new Painting(inventory, tile);
+    }
+
+    public static final class Extracting extends GuiPigmentMachine {
+        private Extracting(InventoryPlayer inventory, TileEntityPigmentMachine tile) {
+            super(inventory, tile);
+        }
+    }
+
+    public static final class Mixing extends GuiPigmentMachine {
+        private Mixing(InventoryPlayer inventory, TileEntityPigmentMachine tile) {
+            super(inventory, tile);
+        }
+    }
+
+    public static final class Painting extends GuiPigmentMachine {
+        private Painting(InventoryPlayer inventory, TileEntityPigmentMachine tile) {
+            super(inventory, tile);
+        }
+    }
 
     public GuiPigmentMachine(InventoryPlayer inventory, TileEntityPigmentMachine tile) {
         super(tile, new ContainerPigmentMachine(inventory, tile));
