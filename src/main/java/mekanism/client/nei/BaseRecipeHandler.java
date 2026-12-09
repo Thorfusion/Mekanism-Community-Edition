@@ -1,6 +1,7 @@
 package mekanism.client.nei;
 
 import codechicken.nei.recipe.GuiCraftingRecipe;
+import codechicken.nei.recipe.GuiRecipe;
 import codechicken.nei.recipe.GuiUsageRecipe;
 import codechicken.nei.recipe.TemplateRecipeHandler;
 import mekanism.api.gas.GasStack;
@@ -29,6 +30,17 @@ public abstract class BaseRecipeHandler extends TemplateRecipeHandler implements
 	public Set<GuiElement> guiElements = new HashSet<GuiElement>();
 
 	public abstract void addGuiElements();
+
+	// Classic NEI declares GuiRecipe without type parameters; GTNH NEI uses GuiRecipe<?>.
+	@Override
+	@SuppressWarnings({"rawtypes", "unchecked"})
+	public List<String> handleTooltip(GuiRecipe gui, List tooltip, int recipe)
+	{
+		addRecipeTooltips(gui, tooltip, recipe);
+		return super.handleTooltip(gui, tooltip, recipe);
+	}
+
+	protected void addRecipeTooltips(GuiRecipe gui, List<String> tooltip, int recipe) {}
 
 	public static boolean isFluidLookup(String id)
 	{

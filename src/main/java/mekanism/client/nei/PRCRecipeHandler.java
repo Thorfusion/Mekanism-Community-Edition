@@ -254,7 +254,7 @@ public class PRCRecipeHandler extends BaseRecipeHandler
 	}
 
 	@Override
-	public List<String> handleTooltip(GuiRecipe gui, List<String> currenttip, int recipe)
+	protected void addRecipeTooltips(GuiRecipe gui, List<String> currenttip, int recipe)
 	{
 		Point point = GuiDraw.getMousePosition();
 		Point offset = gui.getRecipePosition(recipe);
@@ -274,8 +274,6 @@ public class PRCRecipeHandler extends BaseRecipeHandler
 		{
 			currenttip.add(LangUtils.localizeGasStack(((CachedIORecipe)arecipes.get(recipe)).pressurizedRecipe.getOutput().getGasOutput()));
 		}
-
-		return super.handleTooltip(gui, currenttip, recipe);
 	}
 	
 	@Override

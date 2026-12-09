@@ -172,7 +172,7 @@ public abstract class AdvancedMachineRecipeHandler extends BaseRecipeHandler
 	}
 
 	@Override
-	public List<String> handleTooltip(GuiRecipe gui, List<String> currenttip, int recipe)
+	protected void addRecipeTooltips(GuiRecipe gui, List<String> currenttip, int recipe)
 	{
 		Point point = GuiDraw.getMousePosition();
 		Point offset = gui.getRecipePosition(recipe);
@@ -184,8 +184,6 @@ public abstract class AdvancedMachineRecipeHandler extends BaseRecipeHandler
 		{
 			currenttip.add(((CachedIORecipe)arecipes.get(recipe)).input.gasType.getLocalizedName());
 		}
-
-		return super.handleTooltip(gui, currenttip, recipe);
 	}
 
 	@Override

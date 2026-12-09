@@ -148,7 +148,7 @@ public final class NutritionalLiquifierRecipeHandler
     }
 
     @Override
-    public List<String> handleTooltip(GuiRecipe gui,
+    protected void addRecipeTooltips(GuiRecipe gui,
           List<String> tooltip, int recipe)
     {
         FluidStack fluid = getFluidUnderMouse(gui, recipe);
@@ -157,7 +157,6 @@ public final class NutritionalLiquifierRecipeHandler
             tooltip.add(fluid.getLocalizedName());
             tooltip.add(fluid.amount + " mB");
         }
-        return super.handleTooltip(gui, tooltip, recipe);
     }
 
     @Override

@@ -402,7 +402,7 @@ public abstract class PigmentRecipeHandler extends BaseRecipeHandler
     }
 
     @Override
-    public List<String> handleTooltip(GuiRecipe gui,
+    protected void addRecipeTooltips(GuiRecipe gui,
           List<String> tooltip, int recipe)
     {
         ChemicalStackCE chemical = getChemicalUnderMouse(gui, recipe);
@@ -413,7 +413,6 @@ public abstract class PigmentRecipeHandler extends BaseRecipeHandler
             tooltip.add(String.format(LangUtils.localize(
                   "gui.chemical.amount"), chemical.getAmount()));
         }
-        return super.handleTooltip(gui, tooltip, recipe);
     }
 
     @Override

@@ -129,7 +129,7 @@ public class ChemicalCrystallizerRecipeHandler extends BaseRecipeHandler
 	}
 
 	@Override
-	public List<String> handleTooltip(GuiRecipe gui, List<String> currenttip, int recipe)
+	protected void addRecipeTooltips(GuiRecipe gui, List<String> currenttip, int recipe)
 	{
 		Point point = GuiDraw.getMousePosition();
 
@@ -140,8 +140,6 @@ public class ChemicalCrystallizerRecipeHandler extends BaseRecipeHandler
 		{
 			currenttip.add(LangUtils.localizeGasStack(((CachedIORecipe)arecipes.get(recipe)).inputStack));
 		}
-
-		return super.handleTooltip(gui, currenttip, recipe);
 	}
 
 	@Override

@@ -141,14 +141,13 @@ public class IsotopicCentrifugeRecipeHandler extends BaseRecipeHandler
     }
 
     @Override
-    public List<String> handleTooltip(GuiRecipe gui, List<String> tooltip, int recipe)
+    protected void addRecipeTooltips(GuiRecipe gui, List<String> tooltip, int recipe)
     {
         GasStack gas = getGasUnderMouse(gui, recipe);
         if (gas != null)
         {
             tooltip.add(LangUtils.localizeGasStack(gas));
         }
-        return super.handleTooltip(gui, tooltip, recipe);
     }
 
     @Override

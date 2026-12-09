@@ -161,7 +161,7 @@ public class ThermalEvaporationRecipeHandler extends BaseRecipeHandler
 	}
 
 	@Override
-	public List<String> handleTooltip(GuiRecipe gui, List<String> currenttip, int recipe)
+	protected void addRecipeTooltips(GuiRecipe gui, List<String> currenttip, int recipe)
 	{
 		Point point = GuiDraw.getMousePosition();
 
@@ -176,8 +176,6 @@ public class ThermalEvaporationRecipeHandler extends BaseRecipeHandler
 		{
 			currenttip.add(LangUtils.localizeFluidStack(((CachedIORecipe) arecipes.get(recipe)).fluidOutput));
 		}
-
-		return super.handleTooltip(gui, currenttip, recipe);
 	}
 
 	@Override
