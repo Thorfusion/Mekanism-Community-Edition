@@ -302,11 +302,7 @@ jobs:
             dependencies: |
               toGHjw6t(required)
               Q6fY4JVC(required)
-            dependencies_1_7_10: |
-              toGHjw6t(required)
-              Q6fY4JVC(required)
-              ksSEAhTL(required)
-              CD05L8Jr(required)
+              ksSEAhTL(optional)
             only_version: ''
 
     steps:
@@ -339,7 +335,7 @@ jobs:
           game-version-filter: none
           java: '8'
           environment: client | server
-          modrinth-dependencies: ${{ needs.build.outputs.minecraft_version == '1.7.10' && matrix.dependencies_1_7_10 || matrix.dependencies }}
+          modrinth-dependencies: ${{ matrix.dependencies }}
           retry-attempts: 2
 
   publish-curseforge:
@@ -392,11 +388,7 @@ jobs:
             dependencies: |
               399904(required)
               872280(required)
-            dependencies_1_7_10: |
-              399904(required)
-              872280(required)
-              813408(required)
-              813407(required)
+              813408(optional)
             only_version: ''
 
     steps:
@@ -429,5 +421,5 @@ jobs:
           game-version-filter: none
           java: '8'
           environment: client | server
-          curseforge-dependencies: ${{ needs.build.outputs.minecraft_version == '1.7.10' && matrix.dependencies_1_7_10 || matrix.dependencies }}
+          curseforge-dependencies: ${{ matrix.dependencies }}
           retry-attempts: 2
