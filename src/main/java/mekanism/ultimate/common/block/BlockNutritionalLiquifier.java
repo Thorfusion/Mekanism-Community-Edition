@@ -5,6 +5,7 @@ import javax.annotation.Nonnull;
 import javax.annotation.Nullable;
 import mekanism.api.IMekWrench;
 import mekanism.common.Mekanism;
+import mekanism.common.base.IMachineGui;
 import mekanism.common.block.BlockMekanismContainer;
 import mekanism.common.block.states.BlockStateFacing;
 import mekanism.common.block.states.BlockStateMachine;
@@ -38,7 +39,7 @@ import net.minecraft.world.IBlockAccess;
 import net.minecraft.world.World;
 
 /** 1.12 block shell for the stable Nutritional Liquifier. */
-public final class BlockNutritionalLiquifier extends BlockMekanismContainer {
+public final class BlockNutritionalLiquifier extends BlockMekanismContainer implements IMachineGui {
 
     public BlockNutritionalLiquifier() {
         super(Material.IRON);
@@ -103,6 +104,11 @@ public final class BlockNutritionalLiquifier extends BlockMekanismContainer {
     }
 
     @Override
+    public void openMachineGui(EntityPlayer player, World world, BlockPos pos) {
+        player.openGui(MekanismUltimate.instance, 1, world, pos.getX(), pos.getY(), pos.getZ());
+    }
+
+    @Override
     public boolean onBlockActivated(World world, BlockPos pos, IBlockState state, EntityPlayer player,
           EnumHand hand, EnumFacing side, float hitX, float hitY, float hitZ) {
         if (world.isRemote) {
@@ -136,7 +142,7 @@ public final class BlockNutritionalLiquifier extends BlockMekanismContainer {
         }
         if (!player.isSneaking()) {
             if (SecurityUtils.canAccess(player, liquifier)) {
-                player.openGui(MekanismUltimate.instance, 1, world, pos.getX(), pos.getY(), pos.getZ());
+                openMachineGui(player, world, pos);
             } else {
                 SecurityUtils.displayNoAccess(player);
             }

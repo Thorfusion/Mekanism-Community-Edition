@@ -39,6 +39,7 @@ import mekanism.common.inventory.container.ContainerInductionMatrixStats;
 import mekanism.common.inventory.container.ContainerLaserAmplifier;
 import mekanism.common.inventory.container.ContainerLaserTractorBeam;
 import mekanism.common.inventory.container.ContainerMetallurgicInfuser;
+import mekanism.common.inventory.container.ContainerMachineConfig;
 import mekanism.common.inventory.container.ContainerNull;
 import mekanism.common.inventory.container.ContainerOredictionificator;
 import mekanism.common.inventory.container.ContainerPRC;
@@ -303,7 +304,7 @@ public class CommonProxy implements IGuiProvider {
             case 8:
                 return new ContainerEnergyCube(player.inventory, (TileEntityEnergyCube) tileEntity);
             case 9:
-                return new ContainerNull(player, (TileEntityContainerBlock) tileEntity);
+                return new ContainerMachineConfig(player, (TileEntityContainerBlock) tileEntity);
             case 10:
                 return new ContainerGasTank(player.inventory, (TileEntityGasTank) tileEntity);
             case 11:
@@ -374,7 +375,7 @@ public class CommonProxy implements IGuiProvider {
             case 50:
                 return new ContainerInductionMatrixStats(player.inventory, (TileEntityInductionCasing) tileEntity);
             case 51:
-                return new ContainerNull(player, (TileEntityContainerBlock) tileEntity);
+                return new ContainerMachineConfig(player, (TileEntityContainerBlock) tileEntity);
             case 52:
                 return new ContainerOredictionificator(player.inventory, (TileEntityOredictionificator) tileEntity);
             case 53:

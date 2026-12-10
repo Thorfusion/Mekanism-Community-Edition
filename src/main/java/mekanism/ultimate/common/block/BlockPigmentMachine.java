@@ -4,6 +4,7 @@ import java.util.function.Supplier;
 import javax.annotation.Nonnull;
 import mekanism.api.IMekWrench;
 import mekanism.common.Mekanism;
+import mekanism.common.base.IMachineGui;
 import mekanism.common.block.BlockMekanismContainer;
 import mekanism.common.block.states.BlockStateFacing;
 import mekanism.common.block.states.BlockStateMachine;
@@ -35,7 +36,7 @@ import net.minecraft.util.math.Vec3d;
 import net.minecraft.world.IBlockAccess;
 import net.minecraft.world.World;
 
-public final class BlockPigmentMachine extends BlockMekanismContainer {
+public final class BlockPigmentMachine extends BlockMekanismContainer implements IMachineGui {
 
     private final Supplier<? extends TileEntityPigmentMachine> tileFactory;
     private final int guiId;
@@ -103,6 +104,11 @@ public final class BlockPigmentMachine extends BlockMekanismContainer {
     }
 
     @Override
+    public void openMachineGui(EntityPlayer player, World world, BlockPos pos) {
+        player.openGui(MekanismUltimate.instance, guiId, world, pos.getX(), pos.getY(), pos.getZ());
+    }
+
+    @Override
     public boolean onBlockActivated(World world, BlockPos pos, IBlockState state,
           EntityPlayer player, EnumHand hand, EnumFacing side, float hitX, float hitY,
           float hitZ) {
@@ -129,7 +135,7 @@ public final class BlockPigmentMachine extends BlockMekanismContainer {
         if (!player.isSneaking()) {
             if (!world.isRemote) {
                 if (SecurityUtils.canAccess(player, tile)) {
-                    player.openGui(MekanismUltimate.instance, guiId, world, pos.getX(), pos.getY(), pos.getZ());
+                    openMachineGui(player, world, pos);
                 } else SecurityUtils.displayNoAccess(player);
             }
             return true;

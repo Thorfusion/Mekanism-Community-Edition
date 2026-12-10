@@ -9,10 +9,9 @@ import mekanism.client.render.MekanismRenderer;
 import mekanism.common.Mekanism;
 import mekanism.common.Upgrade;
 import mekanism.common.base.IUpgradeTile;
-import mekanism.common.block.states.BlockStateMachine.MachineType;
+import mekanism.common.inventory.container.ContainerMachineConfig;
 import mekanism.common.inventory.container.ContainerUpgradeManagement;
 import mekanism.common.network.PacketRemoveUpgrade.RemoveUpgradeMessage;
-import mekanism.common.network.PacketSimpleGui.SimpleGuiMessage;
 import mekanism.common.util.LangUtils;
 import mekanism.common.util.MekanismUtils;
 import mekanism.common.util.MekanismUtils.ResourceType;
@@ -57,8 +56,7 @@ public class GuiUpgradeManagement extends GuiMekanism {
         super.actionPerformed(guibutton);
         TileEntity tile = (TileEntity) tileEntity;
         if (guibutton.id == backButton.id) {
-            int guiId = MachineType.get(tile.getBlockType(), tile.getBlockMetadata()).guiId;
-            Mekanism.packetHandler.sendToServer(new SimpleGuiMessage(Coord4D.get(tile), 0, guiId));
+            mc.playerController.sendEnchantPacket(inventorySlots.windowId, ContainerMachineConfig.BACK);
         } else if (guibutton.id == removeButton.id) {
             if (selectedType != null) {
                 Mekanism.packetHandler.sendToServer(new RemoveUpgradeMessage(Coord4D.get(tile), selectedType.ordinal()));

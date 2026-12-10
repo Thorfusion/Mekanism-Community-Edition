@@ -5,6 +5,7 @@ import mekanism.api.IMekWrench;
 import mekanism.common.Mekanism;
 import mekanism.common.base.ISideConfiguration;
 import mekanism.common.base.ISustainedInventory;
+import mekanism.common.base.IMachineGui;
 import mekanism.common.block.BlockMekanismContainer;
 import mekanism.common.block.states.BlockStateFacing;
 import mekanism.common.integration.wrenches.Wrenches;
@@ -40,7 +41,7 @@ import net.minecraft.world.IBlockAccess;
 import net.minecraft.world.World;
 
 /** One fixed-tier modern Chemical Tank block identity. */
-public final class BlockChemicalTank extends BlockMekanismContainer {
+public final class BlockChemicalTank extends BlockMekanismContainer implements IMachineGui {
 
     private static final AxisAlignedBB TANK_BOUNDS = new AxisAlignedBB(
           3D / 16D, 0D, 3D / 16D, 13D / 16D, 1D, 13D / 16D);
@@ -111,6 +112,11 @@ public final class BlockChemicalTank extends BlockMekanismContainer {
     }
 
     @Override
+    public void openMachineGui(EntityPlayer player, World world, BlockPos pos) {
+        player.openGui(MekanismUltimate.instance, 2, world, pos.getX(), pos.getY(), pos.getZ());
+    }
+
+    @Override
     public boolean onBlockActivated(World world, BlockPos pos, IBlockState state,
           EntityPlayer player, EnumHand hand, EnumFacing side, float hitX, float hitY,
           float hitZ) {
@@ -145,7 +151,7 @@ public final class BlockChemicalTank extends BlockMekanismContainer {
         }
         if (!player.isSneaking()) {
             if (SecurityUtils.canAccess(player, tank)) {
-                player.openGui(MekanismUltimate.instance, 2, world, pos.getX(), pos.getY(), pos.getZ());
+                openMachineGui(player, world, pos);
             } else {
                 SecurityUtils.displayNoAccess(player);
             }

@@ -3,6 +3,7 @@ package mekanism.nuclear.common.block;
 import javax.annotation.Nonnull;
 import mekanism.api.IMekWrench;
 import mekanism.common.Mekanism;
+import mekanism.common.base.IMachineGui;
 import mekanism.common.block.BlockMekanismContainer;
 import mekanism.common.block.states.BlockStateFacing;
 import mekanism.common.block.states.BlockStateMachine;
@@ -34,7 +35,7 @@ import net.minecraft.util.math.Vec3d;
 import net.minecraft.world.IBlockAccess;
 import net.minecraft.world.World;
 
-public class BlockIsotopicCentrifuge extends BlockMekanismContainer {
+public class BlockIsotopicCentrifuge extends BlockMekanismContainer implements IMachineGui {
 
     private static final AxisAlignedBB MODEL_BOUNDS = new AxisAlignedBB(0, 0, 0, 1, 2, 1);
 
@@ -133,6 +134,11 @@ public class BlockIsotopicCentrifuge extends BlockMekanismContainer {
     }
 
     @Override
+    public void openMachineGui(EntityPlayer player, World world, BlockPos pos) {
+        player.openGui(MekanismNuclear.instance, 0, world, pos.getX(), pos.getY(), pos.getZ());
+    }
+
+    @Override
     public boolean onBlockActivated(World world, BlockPos pos, IBlockState state, EntityPlayer player, EnumHand hand,
           EnumFacing side, float hitX, float hitY, float hitZ) {
         if (world.isRemote) {
@@ -166,7 +172,7 @@ public class BlockIsotopicCentrifuge extends BlockMekanismContainer {
         }
         if (!player.isSneaking()) {
             if (SecurityUtils.canAccess(player, centrifuge)) {
-                player.openGui(MekanismNuclear.instance, 0, world, pos.getX(), pos.getY(), pos.getZ());
+                openMachineGui(player, world, pos);
             } else {
                 SecurityUtils.displayNoAccess(player);
             }

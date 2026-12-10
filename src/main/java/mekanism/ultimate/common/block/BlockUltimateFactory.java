@@ -4,6 +4,7 @@ import javax.annotation.Nonnull;
 import mekanism.api.IMekWrench;
 import mekanism.common.base.IFactory;
 import mekanism.common.base.IFactory.RecipeType;
+import mekanism.common.base.IMachineGui;
 import mekanism.common.block.BlockMachine;
 import mekanism.common.block.states.BlockStateFacing;
 import mekanism.common.block.states.BlockStateMachine;
@@ -29,7 +30,7 @@ import net.minecraft.util.math.RayTraceResult;
 import net.minecraft.util.math.Vec3d;
 import net.minecraft.world.World;
 
-public class BlockUltimateFactory extends BlockMachine {
+public class BlockUltimateFactory extends BlockMachine implements IMachineGui {
 
     public BlockUltimateFactory() {
         setDefaultState(getDefaultState()
@@ -72,6 +73,11 @@ public class BlockUltimateFactory extends BlockMachine {
     }
 
     @Override
+    public void openMachineGui(EntityPlayer player, World world, BlockPos pos) {
+        player.openGui(MekanismUltimate.instance, 0, world, pos.getX(), pos.getY(), pos.getZ());
+    }
+
+    @Override
     public boolean onBlockActivated(World world, BlockPos pos, IBlockState state, EntityPlayer player, EnumHand hand, EnumFacing side, float hitX, float hitY, float hitZ) {
         if (world.isRemote) {
             return true;
@@ -104,7 +110,7 @@ public class BlockUltimateFactory extends BlockMachine {
         }
         if (!player.isSneaking()) {
             if (SecurityUtils.canAccess(player, factory)) {
-                player.openGui(MekanismUltimate.instance, 0, world, pos.getX(), pos.getY(), pos.getZ());
+                openMachineGui(player, world, pos);
             } else {
                 SecurityUtils.displayNoAccess(player);
             }

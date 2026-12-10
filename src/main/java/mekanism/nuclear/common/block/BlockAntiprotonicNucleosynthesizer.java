@@ -5,6 +5,7 @@ import javax.annotation.Nonnull;
 import javax.annotation.Nullable;
 import mekanism.api.IMekWrench;
 import mekanism.common.Mekanism;
+import mekanism.common.base.IMachineGui;
 import mekanism.common.block.BlockMekanismContainer;
 import mekanism.common.block.states.BlockStateFacing;
 import mekanism.common.block.states.BlockStateMachine;
@@ -37,7 +38,7 @@ import net.minecraft.util.text.TextComponentTranslation;
 import net.minecraft.world.IBlockAccess;
 import net.minecraft.world.World;
 
-public class BlockAntiprotonicNucleosynthesizer extends BlockMekanismContainer {
+public class BlockAntiprotonicNucleosynthesizer extends BlockMekanismContainer implements IMachineGui {
 
     public BlockAntiprotonicNucleosynthesizer() {
         super(Material.IRON);
@@ -115,6 +116,11 @@ public class BlockAntiprotonicNucleosynthesizer extends BlockMekanismContainer {
     }
 
     @Override
+    public void openMachineGui(EntityPlayer player, World world, BlockPos pos) {
+        player.openGui(MekanismNuclear.instance, 3, world, pos.getX(), pos.getY(), pos.getZ());
+    }
+
+    @Override
     public boolean onBlockActivated(World world, BlockPos pos, IBlockState state, EntityPlayer player, EnumHand hand,
           EnumFacing side, float hitX, float hitY, float hitZ) {
         if (world.isRemote) {
@@ -148,7 +154,7 @@ public class BlockAntiprotonicNucleosynthesizer extends BlockMekanismContainer {
         }
         if (!player.isSneaking()) {
             if (SecurityUtils.canAccess(player, machine)) {
-                player.openGui(MekanismNuclear.instance, 3, world, pos.getX(), pos.getY(), pos.getZ());
+                openMachineGui(player, world, pos);
             } else {
                 SecurityUtils.displayNoAccess(player);
             }

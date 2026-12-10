@@ -50,6 +50,11 @@ public class ContainerUpgradeManagement extends Container {
     }
 
     @Override
+    public boolean enchantItem(@Nonnull EntityPlayer player, int button) {
+        return ContainerMachineConfig.handleButton(player, button, (TileEntityContainerBlock) tileEntity);
+    }
+
+    @Override
     public boolean canInteractWith(@Nonnull EntityPlayer entityplayer) {
         return ((TileEntityContainerBlock) tileEntity).isUsableByPlayer(entityplayer);
     }
