@@ -11,9 +11,11 @@ import mekanism.common.OreDictCache;
 import mekanism.mekasuit.common.config.MekaSuitConfig;
 import mekanism.mekasuit.common.item.ItemMekaTool;
 import net.minecraft.block.Block;
+import net.minecraft.block.BlockLog;
 import net.minecraft.entity.player.EntityPlayer;
 import net.minecraft.entity.player.EntityPlayerMP;
 import net.minecraft.init.Blocks;
+import net.minecraft.item.Item;
 import net.minecraft.item.ItemStack;
 import net.minecraft.util.MovingObjectPosition;
 import net.minecraft.util.Vec3;
@@ -62,7 +64,7 @@ public final class MekaToolMiningHelper
             initial.put(origin, new BlockState(originBlock, originMeta));
         }
         Map<Coord, MiningTarget> targets = findVeinedBlocks(world, initial,
-              player, MekaToolModuleHelper.getVeinMiningRange(stack),
+              MekaToolModuleHelper.getVeinMiningRange(stack),
               MekaToolModuleHelper.isExtendedVeinMining(stack));
         harvestAdditionalBlocks(tool, stack, origin, (EntityPlayerMP)player,
               targets, available, primaryCost);
@@ -128,7 +130,7 @@ public final class MekaToolMiningHelper
     }
 
     private static Map<Coord, MiningTarget> findVeinedBlocks(World world,
-          Map<Coord, BlockState> initial, EntityPlayer player,
+          Map<Coord, BlockState> initial,
           int configuredRange, boolean extended)
     {
         Map<Coord, MiningTarget> found =
@@ -151,7 +153,7 @@ public final class MekaToolMiningHelper
         {
             Coord position = entry.getKey();
             Block block = entry.getValue().block;
-            boolean ore = isOreOrLog(world, position, block, player);
+            boolean ore = isOreOrLog(block, entry.getValue().metadata);
             oreTracker.put(block, Boolean.valueOf(ore));
             initialTypes.add(normalizeBlock(block));
             frontier.add(new SearchNode(position, block, 0));
@@ -198,8 +200,8 @@ public final class MekaToolMiningHelper
                             if (!oreTracker.containsKey(nextBlock))
                             {
                                 oreTracker.put(nextBlock, Boolean.valueOf(
-                                      isOreOrLog(world, next, nextBlock,
-                                            player)));
+                                      isOreOrLog(nextBlock, world.getBlockMetadata(
+                                            next.x, next.y, next.z))));
                             }
                             frontier.add(new SearchNode(next, nextBlock,
                                   node.distance + 1));
@@ -306,26 +308,22 @@ public final class MekaToolMiningHelper
                     position.z) > 0;
     }
 
-    private static boolean isOreOrLog(World world, Coord position, Block block,
-          EntityPlayer player)
+    private static boolean isOreOrLog(Block block, int metadata)
     {
-        try
+        // The default 1.7.10 pick-block hook calls a client-only vanilla method.
+        Item item = Item.getItemFromBlock(normalizeBlock(block));
+        if (item == null)
         {
-            Vec3 center = Vec3.createVectorHelper(position.x + 0.5D,
-                  position.y + 0.5D, position.z + 0.5D);
-            ItemStack picked = block.getPickBlock(new MovingObjectPosition(
-                  position.x, position.y, position.z, 1, center), world,
-                  position.x, position.y, position.z, player);
-            for (String name : OreDictCache.getOreDictName(picked))
-            {
-                if (name.startsWith("ore") || name.equals("logWood"))
-                {
-                    return true;
-                }
-            }
+            return false;
         }
-        catch (RuntimeException ignored)
+        // Logs encode placement axis separately from their item variant.
+        int damage = block instanceof BlockLog ? block.damageDropped(metadata) : metadata;
+        for (String name : OreDictCache.getOreDictName(new ItemStack(item, 1, damage)))
         {
+            if (name.startsWith("ore") || name.equals("logWood"))
+            {
+                return true;
+            }
         }
         return false;
     }
@@ -380,7 +378,6 @@ public final class MekaToolMiningHelper
     private static final class BlockState
     {
         private final Block block;
-        @SuppressWarnings("unused")
         private final int metadata;
 
         private BlockState(Block block, int metadata)
