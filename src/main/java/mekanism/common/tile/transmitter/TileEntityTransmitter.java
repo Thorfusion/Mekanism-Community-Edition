@@ -86,6 +86,7 @@ public abstract class TileEntityTransmitter<A, N extends DynamicNetwork<A, N, BU
         if (!getWorld().isRemote) {
             TransmitterNetworkRegistry.invalidateTransmitter(getTransmitter());
         } else {
+            dataRequest = false;
             lastClientNetwork = getTransmitter().getTransmitterNetwork();
             getTransmitter().setTransmitterNetwork(null);
         }

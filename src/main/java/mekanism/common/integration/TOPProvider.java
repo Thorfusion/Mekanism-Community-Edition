@@ -12,7 +12,10 @@ import mekanism.api.gas.Gas;
 import mekanism.api.gas.GasTankInfo;
 import mekanism.api.gas.IGasHandler;
 import mekanism.common.Mekanism;
+import mekanism.common.MekanismBlocks;
 import mekanism.common.capabilities.Capabilities;
+import mekanism.common.tile.transmitter.TileEntityUniversalCable;
+import mekanism.common.transmitters.grid.EnergyNetwork;
 import net.minecraft.block.state.IBlockState;
 import net.minecraft.entity.player.EntityPlayer;
 import net.minecraft.tileentity.TileEntity;
@@ -34,14 +37,21 @@ public class TOPProvider implements Function<ITheOneProbe, Void>, IProbeInfoProv
 
     @Override
     public void addProbeInfo(ProbeMode mode, IProbeInfo probeInfo, EntityPlayer player, World world, IBlockState blockState, IProbeHitData data) {
-        if (mode != ProbeMode.EXTENDED) {
+        if (mode != ProbeMode.EXTENDED && blockState.getBlock() != MekanismBlocks.Transmitter) {
             return;
         }
 
         final TileEntity tile = world.getTileEntity(data.getPos());
 
         if (tile != null) {
-            if (tile.hasCapability(Capabilities.GAS_HANDLER_CAPABILITY, null)) {
+            if (tile instanceof TileEntityUniversalCable) {
+                EnergyNetwork network = ((TileEntityUniversalCable) tile).getTransmitter().getTransmitterNetwork();
+                if (network != null) {
+                    probeInfo.text(TextStyleClass.LABEL + IProbeInfo.STARTLOC + "gui.flowRate" + IProbeInfo.ENDLOC + ": "
+                          + TextStyleClass.INFO + network.getFlowInfo());
+                }
+            }
+            if (mode == ProbeMode.EXTENDED && tile.hasCapability(Capabilities.GAS_HANDLER_CAPABILITY, null)) {
                 IGasHandler handler = tile.getCapability(Capabilities.GAS_HANDLER_CAPABILITY, null);
                 if (handler != null) {
                     GasTankInfo[] tanks = handler.getTankInfo();

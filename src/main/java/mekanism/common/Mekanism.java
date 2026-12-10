@@ -3,6 +3,7 @@ package mekanism.common;
 import com.mojang.authlib.GameProfile;
 import java.io.File;
 import java.util.ArrayList;
+import java.util.Collection;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
@@ -878,38 +879,29 @@ public class Mekanism {
 
     @SubscribeEvent
     public void onEnergyTransferred(EnergyTransferEvent event) {
-        try {
-            packetHandler.sendToReceivers(new TransmitterUpdateMessage(PacketType.ENERGY, event.energyNetwork.firstTransmitter().coord(), event.power),
-                  event.energyNetwork.getPacketRange());
-        } catch (Exception ignored) {
-        }
+        packetHandler.sendToNetwork(event.energyNetwork, anchor -> new TransmitterUpdateMessage(PacketType.ENERGY, anchor.coord(),
+              event.power));
     }
 
     @SubscribeEvent
     public void onGasTransferred(GasTransferEvent event) {
-        try {
-            packetHandler.sendToReceivers(new TransmitterUpdateMessage(PacketType.GAS, event.gasNetwork.firstTransmitter().coord(), event.transferType, event.didTransfer),
-                  event.gasNetwork.getPacketRange());
-        } catch (Exception ignored) {
-        }
+        packetHandler.sendToNetwork(event.gasNetwork, anchor -> new TransmitterUpdateMessage(PacketType.GAS, anchor.coord(),
+              event.transferType, event.didTransfer));
     }
 
     @SubscribeEvent
     public void onLiquidTransferred(FluidTransferEvent event) {
-        try {
-            packetHandler.sendToReceivers(new TransmitterUpdateMessage(PacketType.FLUID, event.fluidNetwork.firstTransmitter().coord(), event.fluidType, event.didTransfer),
-                  event.fluidNetwork.getPacketRange());
-        } catch (Exception ignored) {
-        }
+        packetHandler.sendToNetwork(event.fluidNetwork, anchor -> new TransmitterUpdateMessage(PacketType.FLUID, anchor.coord(),
+              event.fluidType, event.didTransfer));
     }
 
     @SubscribeEvent
     public void onTransmittersAddedEvent(TransmittersAddedEvent event) {
-        try {
-            packetHandler.sendToReceivers(new TransmitterUpdateMessage(PacketType.UPDATE, event.network.firstTransmitter().coord(), event.newNetwork, event.newTransmitters),
-                  event.network.getPacketRange());
-        } catch (Exception ignored) {
-        }
+        packetHandler.sendToNetwork(event.network, anchor -> {
+            // A newly added anchor may not have a client network to attach the other additions to.
+            Collection<?> members = event.newTransmitters.contains(anchor) ? event.network.getTransmitters() : event.newTransmitters;
+            return new TransmitterUpdateMessage(PacketType.UPDATE, anchor.coord(), event.newNetwork, members);
+        });
     }
 
     @SubscribeEvent

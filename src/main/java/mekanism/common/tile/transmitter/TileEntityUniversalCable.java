@@ -71,6 +71,8 @@ public class TileEntityUniversalCable extends TileEntityTransmitter<EnergyAccept
             double targetPower = getTransmitter().hasTransmitterNetwork() ? getTransmitter().getTransmitterNetwork().clientEnergyScale : 0;
             if (Math.abs(currentPower - targetPower) > 0.01) {
                 currentPower = (9 * currentPower + targetPower) / 10;
+            } else {
+                currentPower = targetPower;
             }
         } else {
             updateShare();
