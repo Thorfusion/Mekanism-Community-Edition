@@ -10,6 +10,7 @@ import mekanism.api.MekanismConfig.recipes;
 import mekanism.api.MekanismConfig.machines;
 import mekanism.api.MekanismConfig.usage;
 import mekanism.api.MekanismConfig.mekce;
+import mekanism.common.recipe.BiofuelRecipes;
 import mekanism.api.Pos3D;
 import mekanism.api.util.UnitDisplayUtils.EnergyType;
 import mekanism.api.util.UnitDisplayUtils.TempType;
@@ -44,6 +45,7 @@ import mekanism.common.inventory.container.ContainerLaserAmplifier;
 import mekanism.common.inventory.container.ContainerLaserTractorBeam;
 import mekanism.common.inventory.container.ContainerMetallurgicInfuser;
 import mekanism.common.inventory.container.ContainerNull;
+import mekanism.common.inventory.container.ContainerMachineConfig;
 import mekanism.common.inventory.container.ContainerOredictionificator;
 import mekanism.common.inventory.container.ContainerPRC;
 import mekanism.common.inventory.container.ContainerQuantumEntangloporter;
@@ -154,6 +156,9 @@ public class CommonProxy implements IGuiProvider
 	public static int CTM_RENDER_ID = RenderingRegistry.getNextAvailableRenderId();
 
 	protected static WeakReference<EntityPlayer> dummyPlayer = new WeakReference<EntityPlayer>(null);
+	private boolean fuelConfigInitialized;
+	private boolean localReworkedBiofuel;
+	private boolean localAccurateHeavyWater;
 
 	/**
 	 * Register tile entities that have special models. Overwritten in client to register TESRs.
@@ -303,8 +308,20 @@ public class CommonProxy implements IGuiProvider
 		general.heatPerFuelTick = Mekanism.configuration.get(Configuration.CATEGORY_GENERAL, "HeatPerFuelTick", 4D).getDouble();
 		general.allowTransmitterAlloyUpgrade = Mekanism.configuration.get(Configuration.CATEGORY_GENERAL, "AllowTransmitterAlloyUpgrade", true).getBoolean();
 		general.allowProtection = Mekanism.configuration.get(Configuration.CATEGORY_GENERAL, "AllowProtection", true).getBoolean();
-		mekce.accurateHeavyWaterCapture = Mekanism.configurationce.get("mekce", "AccurateHeavyWater", false).getBoolean();
-		mekce.heavyWaterChance = Mekanism.configurationce.get("mekce", "AccurateHeavyWaterGen", 5).getInt();
+		boolean reworkedBiofuel = Mekanism.configurationce.get("mekce", "ReworkedBiofuel", true,
+				"Use yeast fermentation and gas-fed Bio-Generators. Disable for direct Bio Fuel to ethylene and legacy Bio-Generator fueling.")
+				.setRequiresMcRestart(true).getBoolean();
+		boolean accurateHeavyWater = Mekanism.configurationce.get("mekce", "AccurateHeavyWater", true)
+				.setRequiresMcRestart(true).getBoolean();
+		if (!fuelConfigInitialized) {
+			localReworkedBiofuel = reworkedBiofuel;
+			localAccurateHeavyWater = accurateHeavyWater;
+			fuelConfigInitialized = true;
+			restoreLocalFuelMode();
+		}
+		mekce.heavyWaterChance = Mekanism.configurationce.getInt("AccurateHeavyWaterGen", "mekce", 5, 1, Integer.MAX_VALUE,
+				"Chance denominator for collecting heavy water during filtered water electrolysis.");
+		TileEntityElectrolyticSeparator.captureHeavyWaterChance = mekce.heavyWaterChance;
 
 
 		general.blacklistIC2 = Mekanism.configuration.get(Configuration.CATEGORY_GENERAL, "BlacklistIC2Power", false).getBoolean();
@@ -588,7 +605,7 @@ public class CommonProxy implements IGuiProvider
 			case 8:
 				return new ContainerEnergyCube(player.inventory, (TileEntityEnergyCube)tileEntity);
 			case 9:
-				return new ContainerNull(player, (TileEntityContainerBlock)tileEntity);
+				return new ContainerMachineConfig(player, (TileEntityContainerBlock)tileEntity);
 			case 10:
 				return new ContainerGasTank(player.inventory, (TileEntityGasTank)tileEntity);
 			case 11:
@@ -696,7 +713,7 @@ public class CommonProxy implements IGuiProvider
 			case 50:
 				return new ContainerNull(player, (TileEntityContainerBlock)tileEntity);
 			case 51:
-				return new ContainerNull(player, (TileEntityContainerBlock)tileEntity);
+				return new ContainerMachineConfig(player, (TileEntityContainerBlock)tileEntity);
 			case 52:
 				return new ContainerOredictionificator(player.inventory, (TileEntityOredictionificator)tileEntity);
 			case 53:
@@ -752,8 +769,16 @@ public class CommonProxy implements IGuiProvider
 		}
 	}
 
+	public void restoreLocalFuelMode()
+	{
+		mekce.reworkedBiofuel = localReworkedBiofuel;
+		mekce.accurateHeavyWaterCapture = localAccurateHeavyWater;
+		BiofuelRecipes.sync(mekce.reworkedBiofuel);
+	}
+
 	public void onConfigSync(boolean fromPacket)
 	{
+		BiofuelRecipes.sync(mekce.reworkedBiofuel);
 		if(general.cardboardSpawners)
 		{
 			MekanismAPI.removeBoxBlacklist(Blocks.mob_spawner, 0);

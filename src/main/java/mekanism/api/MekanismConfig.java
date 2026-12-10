@@ -86,8 +86,9 @@ public class MekanismConfig
 		public static int digitalMinerMaxRadius;
 		public static boolean enableSingleUseCardboxes;
 		public static boolean enablePersonalChestPocketAccess;
-		public static boolean accurateHeavyWaterCapture;
-		public static int heavyWaterChance;
+		public static boolean reworkedBiofuel = true;
+		public static boolean accurateHeavyWaterCapture = true;
+		public static int heavyWaterChance = 5;
         public static int atomicDisassemblerPoweredDamage;
         public static int atomicDisassemblerUnpoweredDamage;
         public static int atomicDisassemblerAttackPowerCost;

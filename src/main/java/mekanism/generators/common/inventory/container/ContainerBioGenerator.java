@@ -1,6 +1,5 @@
 package mekanism.generators.common.inventory.container;
 
-import mekanism.api.gas.IGasItem;
 import mekanism.common.inventory.slot.SlotEnergy.SlotCharge;
 import mekanism.common.util.ChargeUtils;
 import mekanism.generators.common.tile.TileEntityBioGenerator;
@@ -9,8 +8,6 @@ import net.minecraft.entity.player.InventoryPlayer;
 import net.minecraft.inventory.Container;
 import net.minecraft.inventory.Slot;
 import net.minecraft.item.ItemStack;
-import net.minecraftforge.fluids.FluidContainerRegistry;
-import net.minecraftforge.fluids.FluidRegistry;
 
 public class ContainerBioGenerator extends Container
 {
@@ -83,7 +80,7 @@ public class ContainerBioGenerator extends Container
 					}
 				}
 			}
-			else if(slotStack.getItem() instanceof IGasItem)
+			else if(tileEntity.isItemValidForSlot(0, slotStack))
 			{
 				if(slotID != 0 && slotID != 1)
 				{

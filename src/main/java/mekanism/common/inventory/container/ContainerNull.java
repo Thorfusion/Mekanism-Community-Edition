@@ -6,7 +6,7 @@ import net.minecraft.inventory.Container;
 
 public class ContainerNull extends Container
 {
-	private TileEntityContainerBlock tileEntity;
+	protected TileEntityContainerBlock tileEntity;
 
 	public ContainerNull(EntityPlayer player, TileEntityContainerBlock tile)
 	{

@@ -10,19 +10,27 @@ import mekanism.api.MekanismConfig;
 import mekanism.api.MekanismConfig.generators;
 import mekanism.api.MekanismConfig.mekce_generators;
 import mekanism.api.gas.*;
-import mekanism.api.gas.GasTank;
+import mekanism.common.MekanismItems;
 import mekanism.common.base.ISustainedData;
 import mekanism.common.util.ChargeUtils;
 import mekanism.common.util.MekanismUtils;
 import net.minecraft.item.ItemStack;
 import net.minecraft.nbt.NBTTagCompound;
 import net.minecraftforge.common.util.ForgeDirection;
+import net.minecraftforge.fluids.Fluid;
+import net.minecraftforge.fluids.FluidContainerRegistry;
+import net.minecraftforge.fluids.FluidRegistry;
+import net.minecraftforge.fluids.FluidStack;
+import net.minecraftforge.fluids.FluidTankInfo;
+import net.minecraftforge.fluids.IFluidHandler;
 
-public class TileEntityBioGenerator extends TileEntityGenerator implements IGasHandler, IGasTankInfoProvider, ITubeConnection, ISustainedData
+public class TileEntityBioGenerator extends TileEntityGenerator implements IGasHandler, IGasTankInfoProvider, ITubeConnection, ISustainedData, IFluidHandler
 {
 	/** The maximum amount of gas this block can store. */
 	public int MAX_GAS = 18000;
 	public int gasDuration;
+	private static final int LEGACY_CAPACITY = 24000;
+	private int legacyFuel;
 
 
 	public GasTank fuelTank;
@@ -38,73 +46,108 @@ public class TileEntityBioGenerator extends TileEntityGenerator implements IGasH
 	@Override
 	public void onUpdate() {
 		super.onUpdate();
+		if (worldObj.isRemote) {
+			return;
+		}
+		ChargeUtils.charge(1, this);
+		loadFuelItem();
+		boolean operating = canOperate();
+		setActive(operating);
+		if (!operating) {
+			output = generators.bioGeneration * 2;
+			return;
+		}
 
-		if (!worldObj.isRemote) {
-			ChargeUtils.charge(1, this);
+		double generation = getGenerationRate();
+		output = generation * 2;
+		setEnergy(getEnergy() + generation);
+		burnFuelTick();
+	}
 
-			//Has valid item and capacity for new gas
-			if (inventory[0] != null && fuelTank.getStored() < MAX_GAS) {
-				Gas gasType = null;
-
-				//Ensures to only accept currently stored gas
-				if (fuelTank.getStored() > 0 && fuelTank.getGas() != null)
-				{
-					gasType = fuelTank.getGas().getGas();
+	private void loadFuelItem() {
+		ItemStack stack = inventory[0];
+		if (stack == null) {
+			return;
+		}
+		if (canAcceptLegacyFuel()) {
+			int units = legacyItemFuel(stack);
+			if (units > 0 && units <= LEGACY_CAPACITY - legacyFuel) {
+				ItemStack empty = FluidContainerRegistry.drainFluidContainer(stack);
+				if (empty == null && stack.getItem().hasContainerItem(stack)) {
+					empty = stack.getItem().getContainerItem(stack);
 				}
-				else if(inventory[0] != null && inventory[0].getItem() instanceof IGasItem)
-				{
-					GasStack gas = ((IGasItem)inventory[0].getItem()).getGas(inventory[0]);
-
-					//If tank has valid gas in storage, accept gas from container
-					if(gas != null && isValidGas(gas.getGas()))
-					{
-						gasType = gas.getGas();
-					}
+				// A single fuel slot cannot return an empty container alongside other filled ones.
+				if (empty != null && stack.stackSize != 1) {
+					return;
 				}
-				//If valid gas, drain Gas container
-				if (isValidGas(gasType)) {
-
-					GasStack removed = GasTransmission.removeGas(inventory[0], gasType, fuelTank.getNeeded());
-					boolean isTankEmpty = (fuelTank.getGas() == null);
-
-					int fuelReceived = fuelTank.receive(removed, true);
-					//If fuel is received and Tank is empty, generate power
-					if (fuelReceived > 0 && isTankEmpty) {
-						//Distinguish between fuel types
-						output = generators.bioGeneration * getMultiplier(gasType) * 2;
-					}
+				legacyFuel += units;
+				if (--stack.stackSize == 0) {
+					inventory[0] = empty;
 				}
+				markDirty();
 			}
-
-			if (canOperate()) {
-				if (!worldObj.isRemote) {
-					setActive(true);
+		} else if (MekanismConfig.mekce.reworkedBiofuel && legacyFuel == 0 && stack.getItem() instanceof IGasItem) {
+			GasStack contents = ((IGasItem) stack.getItem()).getGas(stack);
+			if (contents != null && isValidGas(contents.getGas()) && fuelTank.canReceive(contents.getGas())) {
+				GasStack removed = GasTransmission.removeGas(stack, contents.getGas(), fuelTank.getNeeded());
+				if (fuelTank.receive(removed, true) > 0) {
+					markDirty();
 				}
-				output = generators.bioGeneration * getMultiplier(fuelTank.getGas().getGas()) * 2;
-
-				setEnergy(electricityStored + generators.bioGeneration * getMultiplier(fuelTank.getGas().getGas()));
-
-					if (gasDuration <= 0) {
-						fuelTank.setGas(new GasStack(fuelTank.getGasType(), fuelTank.getStored() - 1));
-						gasDuration = (fuelTank.getGas().getGas() == GasRegistry.getGas("bioethanol")) ? MekanismConfig.mekce_generators.ethanolDuration : MekanismConfig.mekce_generators.biogasDuration;
-					} else gasDuration--;
-			} else {
-				//reset
-				output = generators.bioGeneration * 2;
-
-				if (fuelTank.getStored() == 0)
-					fuelTank.setGas(null);
-
-				if (!worldObj.isRemote)
-					setActive(false);
 			}
 		}
+	}
+
+	void burnFuelTick() {
+		if (legacyFuel > 0) {
+			legacyFuel--;
+			return;
+		}
+		// Keep the last mB in the tank until its configured extra burn ticks have elapsed.
+		if (gasDuration == 0) {
+			gasDuration = Math.max(0, getFuelType() == 1 ? mekce_generators.ethanolDuration : mekce_generators.biogasDuration);
+		} else {
+			gasDuration--;
+		}
+		if (gasDuration == 0) {
+			fuelTank.draw(1, true);
+		}
+	}
+
+	private static int legacyItemFuel(ItemStack stack) {
+		if (stack.getItem() == MekanismItems.BioFuel) {
+			return 200;
+		}
+		FluidStack fluid = FluidContainerRegistry.getFluidForFilledItem(stack);
+		return fluid != null && fluid.getFluid() == FluidRegistry.getFluid("bioethanol") ? fluid.amount : 0;
+	}
+
+	private boolean canAcceptLegacyFuel() {
+		return !MekanismConfig.mekce.reworkedBiofuel && fuelTank.getStored() == 0;
+	}
+
+	public boolean usesLegacyFuel() {
+		return legacyFuel > 0 || canAcceptLegacyFuel();
+	}
+
+	public int getStoredFuel() {
+		return usesLegacyFuel() ? legacyFuel : fuelTank.getStored();
+	}
+
+	public int getFuelCapacity() {
+		return usesLegacyFuel() ? LEGACY_CAPACITY : fuelTank.getMaxGas();
+	}
+
+	public double getGenerationRate() {
+		return generators.bioGeneration * (usesLegacyFuel() ? 1 : getMultiplier(fuelTank.getGasType()));
 	}
 	@Override
 	public boolean isItemValidForSlot(int slotID, ItemStack itemstack)
 	{
 		if(slotID == 0)
 		{
+			if (!MekanismConfig.mekce.reworkedBiofuel) {
+				return legacyItemFuel(itemstack) > 0;
+			}
 			return itemstack.getItem() instanceof IGasItem && ((IGasItem)itemstack.getItem()).getGas(itemstack) != null &&
 					isValidGas((((IGasItem)itemstack.getItem()).getGas(itemstack).getGas()));
 		}
@@ -125,7 +168,8 @@ public class TileEntityBioGenerator extends TileEntityGenerator implements IGasH
 		}
 		else if(slotID == 0)
 		{
-			return (itemstack.getItem() instanceof IGasItem && ((IGasItem)itemstack.getItem()).getGas(itemstack) == null);
+			return FluidContainerRegistry.isEmptyContainer(itemstack) ||
+					(itemstack.getItem() instanceof IGasItem && ((IGasItem)itemstack.getItem()).getGas(itemstack) == null);
 		}
 
 		return false;
@@ -134,7 +178,7 @@ public class TileEntityBioGenerator extends TileEntityGenerator implements IGasH
 	@Override
 	public boolean canOperate()
 	{
-		return fuelTank.getStored() > 0 && electricityStored < BASE_MAX_ENERGY && MekanismUtils.canFunction(this);
+		return getStoredFuel() > 0 && electricityStored < BASE_MAX_ENERGY && MekanismUtils.canFunction(this);
 	}
 
 	@Override
@@ -148,13 +192,7 @@ public class TileEntityBioGenerator extends TileEntityGenerator implements IGasH
 	{
 		super.readFromNBT(nbtTags);
 
-		fuelTank.read(nbtTags.getCompoundTag("fuelTank"));
-
-		boolean isTankEmpty = (fuelTank.getGas() == null);
-		Gas fuel = (isTankEmpty) ? null : fuelTank.getGas().getGas();
-
-		if (fuel != null)
-			output = generators.bioGeneration * getMultiplier(fuelTank.getGas().getGas()) * 2;
+		readFuel(nbtTags, "bioFuelStored");
 	}
 
 	@Override
@@ -162,7 +200,7 @@ public class TileEntityBioGenerator extends TileEntityGenerator implements IGasH
 	{
 		super.writeToNBT(nbtTags);
 
-		nbtTags.setTag("fuelTank", fuelTank.write(new NBTTagCompound()));
+		writeFuel(nbtTags, "bioFuelStored");
 	}
 
 	public double getMultiplier(Gas gas)
@@ -191,7 +229,7 @@ public class TileEntityBioGenerator extends TileEntityGenerator implements IGasH
 	 */
 	public int getScaledFuelLevel(int i)
 	{
-		return fuelTank.getStored()*i / MAX_GAS;
+		return getStoredFuel()*i / getFuelCapacity();
 	}
 
 	@Override
@@ -215,6 +253,7 @@ public class TileEntityBioGenerator extends TileEntityGenerator implements IGasH
 				fuelTank.setGas(null);
 			}
 
+			legacyFuel = dataStream.readInt();
 			output = dataStream.readDouble();
 		}
 	}
@@ -244,6 +283,7 @@ public class TileEntityBioGenerator extends TileEntityGenerator implements IGasH
 			data.add(false);
 		}
 
+		data.add(legacyFuel);
 		data.add(output);
 
 		return data;
@@ -270,9 +310,9 @@ public class TileEntityBioGenerator extends TileEntityGenerator implements IGasH
 			case 3:
 				return new Object[] {getMaxEnergy()-getEnergy()};
 			case 4:
-				return new Object[] {fuelTank.getStored()};
+				return new Object[] {getStoredFuel()};
 			case 5:
-				return new Object[] {fuelTank.getNeeded()};
+				return new Object[] {getFuelCapacity() - getStoredFuel()};
 			default:
 				throw new NoSuchMethodException();
 		}
@@ -281,20 +321,23 @@ public class TileEntityBioGenerator extends TileEntityGenerator implements IGasH
 	@Override
 	public boolean canReceiveGas(ForgeDirection side, Gas type)
 	{
-		return isValidGas(type) && side != ForgeDirection.getOrientation(facing);
+		return MekanismConfig.mekce.reworkedBiofuel && legacyFuel == 0 && isValidGas(type) && fuelTank.canReceive(type)
+				&& side != ForgeDirection.getOrientation(facing);
 	}
 
 	@Override
 	public int receiveGas(ForgeDirection side, GasStack stack, boolean doTransfer) {
 		boolean isTankEmpty = (fuelTank.getGas() == null);
 
-		if(canReceiveGas(side, stack.getGas()) && (isTankEmpty || fuelTank.getGas().isGasEqual(stack)))
+		if(stack != null && canReceiveGas(side, stack.getGas()))
 		{
 			int fuelReceived = fuelTank.receive(stack, doTransfer);
 
-			if(doTransfer && isTankEmpty && fuelReceived > 0)
-			{
-				output = generators.bioGeneration * getMultiplier(stack.getGas()) * 2;
+			if (doTransfer && fuelReceived > 0) {
+				if (isTankEmpty) {
+					output = generators.bioGeneration * getMultiplier(stack.getGas()) * 2;
+				}
+				markDirty();
 			}
 
 			return fuelReceived;
@@ -305,7 +348,7 @@ public class TileEntityBioGenerator extends TileEntityGenerator implements IGasH
 
 	@Override
 	public int receiveGas(ForgeDirection side, GasStack stack) {
-		return 0;
+		return receiveGas(side, stack, true);
 	}
 
 	@Override
@@ -336,32 +379,75 @@ public class TileEntityBioGenerator extends TileEntityGenerator implements IGasH
 	@Override
 	public boolean canTubeConnect(ForgeDirection side)
 	{
-		return side != ForgeDirection.getOrientation(facing);
+		return MekanismConfig.mekce.reworkedBiofuel && side != ForgeDirection.getOrientation(facing);
 	}
 	@Override
-	public void writeSustainedData(ItemStack itemStack)
-	{
-		if(fuelTank != null)
-		{
-			itemStack.stackTagCompound.setTag("fuelTank", fuelTank.write(new NBTTagCompound()));
-		}
+	public void writeSustainedData(ItemStack itemStack) {
+		writeFuel(itemStack.stackTagCompound, "fluidStored");
 	}
 
 	@Override
-	public void readSustainedData(ItemStack itemStack)
-	{
-		if(itemStack.stackTagCompound.hasKey("fuelTank"))
-		{
-			fuelTank.read(itemStack.stackTagCompound.getCompoundTag("fuelTank"));
+	public void readSustainedData(ItemStack itemStack) {
+		readFuel(itemStack.stackTagCompound, "fluidStored");
+	}
 
-			boolean isTankEmpty = (fuelTank.getGas() == null);
-			//Update energy output based on any existing fuel in tank
+	private void writeFuel(NBTTagCompound tag, String legacyKey) {
+		tag.setTag("fuelTank", fuelTank.write(new NBTTagCompound()));
+		tag.setInteger(legacyKey, legacyFuel);
+		tag.setInteger("bioBurnTicks", gasDuration);
+	}
 
-			Gas fuel = (isTankEmpty) ? null : fuelTank.getGas().getGas();
-
-			if (fuel != null)
-				output = generators.bioGeneration * getMultiplier(fuelTank.getGas().getGas()) * 2;
-
+	private void readFuel(NBTTagCompound tag, String legacyKey) {
+		fuelTank.setGas(null);
+		fuelTank.read(tag.getCompoundTag("fuelTank"));
+		if (fuelTank.getStored() <= 0) {
+			fuelTank.setGas(null);
 		}
+		legacyFuel = Math.max(0, Math.min(LEGACY_CAPACITY, tag.getInteger(legacyKey)));
+		gasDuration = fuelTank.getStored() > 0 ? Math.max(0, tag.getInteger("bioBurnTicks")) : 0;
+		output = getGenerationRate() * 2;
+	}
+
+	@Override
+	public boolean canFill(ForgeDirection from, Fluid fluid) {
+		return canAcceptLegacyFuel() && fluid != null && fluid == FluidRegistry.getFluid("bioethanol")
+				&& from != ForgeDirection.getOrientation(facing);
+	}
+
+	@Override
+	public int fill(ForgeDirection from, FluidStack resource, boolean doFill) {
+		if (resource == null || resource.amount <= 0 || !canFill(from, resource.getFluid())) {
+			return 0;
+		}
+		int accepted = Math.min(resource.amount, LEGACY_CAPACITY - legacyFuel);
+		if (doFill && accepted > 0) {
+			legacyFuel += accepted;
+			markDirty();
+		}
+		return accepted;
+	}
+
+	@Override
+	public boolean canDrain(ForgeDirection from, Fluid fluid) {
+		return false;
+	}
+
+	@Override
+	public FluidStack drain(ForgeDirection from, int amount, boolean doDrain) {
+		return null;
+	}
+
+	@Override
+	public FluidStack drain(ForgeDirection from, FluidStack resource, boolean doDrain) {
+		return null;
+	}
+
+	@Override
+	public FluidTankInfo[] getTankInfo(ForgeDirection from) {
+		Fluid fluid = FluidRegistry.getFluid("bioethanol");
+		if (!canFill(from, fluid)) {
+			return new FluidTankInfo[0];
+		}
+		return new FluidTankInfo[] {new FluidTankInfo(legacyFuel == 0 ? null : new FluidStack(fluid, legacyFuel), LEGACY_CAPACITY)};
 	}
 }

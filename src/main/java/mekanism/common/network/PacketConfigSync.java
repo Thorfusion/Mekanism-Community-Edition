@@ -76,6 +76,7 @@ public class PacketConfigSync implements IMessageHandler<ConfigSyncMessage, IMes
 			dataStream.writeBoolean(general.allowTransmitterAlloyUpgrade);
 			dataStream.writeBoolean(general.allowProtection);
 			dataStream.writeBoolean(mekce.accurateHeavyWaterCapture);
+			dataStream.writeBoolean(mekce.reworkedBiofuel);
 			dataStream.writeInt(mekce.heavyWaterChance);
 			dataStream.writeBoolean(mekce.EnableQuartzCompat);
 			dataStream.writeBoolean(mekce.EnableDiamondCompat);
@@ -282,6 +283,7 @@ public class PacketConfigSync implements IMessageHandler<ConfigSyncMessage, IMes
 			general.allowTransmitterAlloyUpgrade = dataStream.readBoolean();
 			general.allowProtection = dataStream.readBoolean();
 			mekce.accurateHeavyWaterCapture = dataStream.readBoolean();
+			mekce.reworkedBiofuel = dataStream.readBoolean();
 			mekce.heavyWaterChance = dataStream.readInt();
 			mekce.EnableQuartzCompat = dataStream.readBoolean();
 			mekce.EnableDiamondCompat = dataStream.readBoolean();

@@ -101,6 +101,8 @@ public class TileEntityElectrolyticSeparator extends TileEntityElectricBlock imp
     /** This machine's current RedstoneControl type. */
     public RedstoneControl controlType = RedstoneControl.DISABLED;
 	public static final Random rnd = new Random();
+	/** Kept for add-ons reading the historical field. The server config controls capture. */
+	@Deprecated
 	public static int captureHeavyWaterChance = MekanismConfig.mekce.heavyWaterChance;
 
 	public TileEntityElectrolyticSeparator()
@@ -203,9 +205,17 @@ public class TileEntityElectrolyticSeparator extends TileEntityElectricBlock imp
 
 				setEnergy(getEnergy() - energyPerTick * operations);
 				clientEnergyUsed = prev - getEnergy();
-				if (hasFilter() && rnd.nextInt(captureHeavyWaterChance) == 0) {
-						if (fluidTank.getFluid() != null && fluidTank.getFluid().getFluid() == FluidRegistry.WATER)
-							extraTank.fill(new FluidStack(FluidRegistry.getFluid("heavywater"), operations), true);
+				if (operations > 0 && hasFilter() && recipe.recipeInput.ingredient.getFluid() == FluidRegistry.WATER) {
+					int chance = Math.max(1, MekanismConfig.mekce.heavyWaterChance);
+					int captured = 0;
+					for (int i = 0; i < operations; i++) {
+						if (rnd.nextInt(chance) == 0) {
+							captured++;
+						}
+					}
+					if (captured > 0) {
+						extraTank.fill(new FluidStack(FluidRegistry.getFluid("heavywater"), captured), true);
+					}
 				}
 			}
 			else {
@@ -656,7 +666,10 @@ public class TileEntityElectrolyticSeparator extends TileEntityElectricBlock imp
 	@Override
 	public FluidStack drain(ForgeDirection from, FluidStack resource, boolean doDrain)
 	{
-		return null;
+		if (resource == null || !resource.isFluidEqual(extraTank.getFluid())) {
+			return null;
+		}
+		return drain(from, resource.amount, doDrain);
 	}
 
 	@Override
@@ -668,7 +681,7 @@ public class TileEntityElectrolyticSeparator extends TileEntityElectricBlock imp
 	@Override
 	public boolean canDrain(ForgeDirection from, Fluid fluid)
 	{
-		return hasFilter();
+		return extraTank.getFluid() != null && (fluid == null || extraTank.getFluid().getFluid() == fluid);
 	}
 
 	@Override
@@ -685,16 +698,17 @@ public class TileEntityElectrolyticSeparator extends TileEntityElectricBlock imp
 	@Override
 	public FluidStack drain(ForgeDirection from, int maxDrain, boolean doDrain)
 	{
-		if (hasFilter())
-			return extraTank.drain(maxDrain, doDrain);
-
-		return null;
+		if (maxDrain <= 0) {
+			return null;
+		}
+		return extraTank.drain(maxDrain, doDrain);
 	}
 
 	@Override
 	public FluidTankInfo[] getTankInfo(ForgeDirection from)
 	{
-		return new FluidTankInfo[] {fluidTank.getInfo()};
+		return MekanismConfig.mekce.accurateHeavyWaterCapture || extraTank.getFluidAmount() > 0
+				? new FluidTankInfo[] {fluidTank.getInfo(), extraTank.getInfo()} : new FluidTankInfo[] {fluidTank.getInfo()};
 	}
 
 	@Override

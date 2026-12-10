@@ -10,10 +10,9 @@ import mekanism.client.render.MekanismRenderer;
 import mekanism.client.sound.SoundHandler;
 import mekanism.common.Mekanism;
 import mekanism.common.base.ISideConfiguration;
-import mekanism.common.inventory.container.ContainerNull;
+import mekanism.common.inventory.container.ContainerMachineConfig;
 import mekanism.common.network.PacketConfigurationUpdate.ConfigurationPacket;
 import mekanism.common.network.PacketConfigurationUpdate.ConfigurationUpdateMessage;
-import mekanism.common.network.PacketSimpleGui.SimpleGuiMessage;
 import mekanism.common.tile.TileEntityContainerBlock;
 import mekanism.common.tile.component.TileComponentConfig;
 import mekanism.common.util.LangUtils;
@@ -38,7 +37,7 @@ public class GuiTransporterConfig extends GuiMekanism
 
 	public GuiTransporterConfig(EntityPlayer player, ISideConfiguration tile)
 	{
-		super((TileEntityContainerBlock)tile, new ContainerNull(player, (TileEntityContainerBlock)tile));
+		super((TileEntityContainerBlock)tile, new ContainerMachineConfig(player, (TileEntityContainerBlock)tile));
 
 		ySize = 95;
 
@@ -193,9 +192,8 @@ public class GuiTransporterConfig extends GuiMekanism
 		{
 			if(xAxis >= 6 && xAxis <= 20 && yAxis >= 6 && yAxis <= 20)
 			{
-				int guiId = Mekanism.proxy.getGuiId(tile);
                 SoundHandler.playSound("gui.button.press");
-				Mekanism.packetHandler.sendToServer(new SimpleGuiMessage(Coord4D.get(tile), 0, guiId));
+				mc.playerController.sendEnchantPacket(inventorySlots.windowId, ContainerMachineConfig.BACK);
 			}
 			
 			if(xAxis >= 156 && xAxis <= 170 && yAxis >= 6 && yAxis <= 20)

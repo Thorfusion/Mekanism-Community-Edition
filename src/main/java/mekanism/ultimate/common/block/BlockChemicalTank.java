@@ -1,5 +1,6 @@
 package mekanism.ultimate.common.block;
 
+import mekanism.common.base.IMachineGui;
 import buildcraft.api.tools.IToolWrench;
 import cpw.mods.fml.relauncher.Side;
 import cpw.mods.fml.relauncher.SideOnly;
@@ -36,8 +37,14 @@ import net.minecraftforge.common.util.ForgeDirection;
 
 /** One fixed-tier modern Chemical Tank block identity. */
 public final class BlockChemicalTank extends BlockContainer
-      implements ILegacyJsonModelBlock
+      implements ILegacyJsonModelBlock, IMachineGui
 {
+    @Override
+    public void openMachineGui(EntityPlayer player, World world, int x, int y, int z)
+    {
+        player.openGui(MekanismUltimate.instance, 2, world, x, y, z);
+    }
+
     private final ChemicalTankTier tier;
     private int renderType;
 
@@ -184,8 +191,7 @@ public final class BlockChemicalTank extends BlockContainer
         {
             if (SecurityUtils.canAccess(player, tank))
             {
-                player.openGui(MekanismUltimate.instance, 2,
-                      world, x, y, z);
+                openMachineGui(player, world, x, y, z);
             }
             else
             {

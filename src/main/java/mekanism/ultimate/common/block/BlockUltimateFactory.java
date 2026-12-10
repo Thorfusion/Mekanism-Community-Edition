@@ -1,5 +1,6 @@
 package mekanism.ultimate.common.block;
 
+import mekanism.common.base.IMachineGui;
 import java.util.List;
 
 import buildcraft.api.tools.IToolWrench;
@@ -30,7 +31,14 @@ import cpw.mods.fml.relauncher.Side;
 import cpw.mods.fml.relauncher.SideOnly;
 
 public class BlockUltimateFactory extends BlockMachine
+      implements IMachineGui
 {
+    @Override
+    public void openMachineGui(EntityPlayer player, World world, int x, int y, int z)
+    {
+        player.openGui(MekanismUltimate.instance, 0, world, x, y, z);
+    }
+
     public BlockUltimateFactory()
     {
         super(MachineBlock.MACHINE_BLOCK_1);
@@ -174,7 +182,7 @@ public class BlockUltimateFactory extends BlockMachine
         {
             if (SecurityUtils.canAccess(player, factory))
             {
-                player.openGui(MekanismUltimate.instance, 0, world, x, y, z);
+                openMachineGui(player, world, x, y, z);
             }
             else
             {

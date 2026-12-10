@@ -41,7 +41,8 @@ public class GuiLogisticalSorter extends GuiMekanism
 	private boolean wasClicking;
 
 	// Buttons
-	int BUTTON_NEW = 0;
+	private static final int BUTTON_NEW = 0;
+	private static final int BUTTON_SINGLE_ITEM = 1;
 
 	/** Amount scrolled in filter list (0 = top, 1 = bottom) */
 	public float scroll;
@@ -409,6 +410,7 @@ public class GuiLogisticalSorter extends GuiMekanism
 
 		// Add buttons to gui
 		buttonList.clear();
+		buttonList.add(new GuiButton(BUTTON_SINGLE_ITEM, guiLeft + 12, guiTop + 57, 14, 14, "1"));
 		buttonList.add(new GuiButton(BUTTON_NEW, guiLeft + 56, guiTop + 136, 96, 20, LangUtils.localize("gui.newFilter")));
 	}
 
@@ -417,7 +419,13 @@ public class GuiLogisticalSorter extends GuiMekanism
 	{
 		super.actionPerformed(guibutton);
 
-		if(guibutton.id == BUTTON_NEW)
+		if(guibutton.id == BUTTON_SINGLE_ITEM)
+		{
+			ArrayList data = new ArrayList();
+			data.add(5);
+			Mekanism.packetHandler.sendToServer(new TileEntityMessage(Coord4D.get(tileEntity), data));
+		}
+		else if(guibutton.id == BUTTON_NEW)
 		{
 			Mekanism.packetHandler.sendToServer(new LogisticalSorterGuiMessage(SorterGuiPacket.SERVER, Coord4D.get(tileEntity), 4, 0, 0));
 		}
@@ -436,6 +444,8 @@ public class GuiLogisticalSorter extends GuiMekanism
 		fontRendererObj.drawString(LangUtils.localize("gui.filters") + ":", 11, 19, 0x00CD00);
 		fontRendererObj.drawString("T: " + tileEntity.filters.size(), 11, 28, 0x00CD00);
 
+		fontRendererObj.drawString(LangUtils.localize("gui.logisticalSorter.single"), 12, 48, 0x00CD00);
+		fontRendererObj.drawString(LangUtils.localize("gui." + (tileEntity.singleItem ? "on" : "off")), 27, 60, 0x00CD00);
 		fontRendererObj.drawString("RR:", 12, 74, 0x00CD00);
 		fontRendererObj.drawString(LangUtils.localize("gui." + (tileEntity.roundRobin ? "on" : "off")), 27, 86, 0x00CD00);
 
@@ -567,6 +577,11 @@ public class GuiLogisticalSorter extends GuiMekanism
 		}
 
 		// Draw tooltips for buttons
+		if(xAxis >= 12 && xAxis < 26 && yAxis >= 57 && yAxis < 71)
+		{
+			drawCreativeTabHoveringText(LangUtils.localize("gui.logisticalSorter.singleItem"), xAxis, yAxis);
+		}
+
 		if(xAxis >= 13 && xAxis <= 29 && yAxis >= 137 && yAxis <= 153)
 		{
 			if(tileEntity.color != null)

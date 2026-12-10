@@ -1,5 +1,6 @@
 package mekanism.ultimate.common.block;
 
+import mekanism.common.base.IMachineGui;
 import buildcraft.api.tools.IToolWrench;
 import cpw.mods.fml.relauncher.Side;
 import cpw.mods.fml.relauncher.SideOnly;
@@ -35,8 +36,14 @@ import net.minecraftforge.common.util.ForgeDirection;
 
 /** Native rotating block shell shared by the Ultimate pigment machines. */
 public final class BlockPigmentMachine extends BlockContainer
-      implements ILegacyJsonModelBlock
+      implements ILegacyJsonModelBlock, IMachineGui
 {
+    @Override
+    public void openMachineGui(EntityPlayer player, World world, int x, int y, int z)
+    {
+        player.openGui(MekanismUltimate.instance, machineType.guiId, world, x, y, z);
+    }
+
     private final MachineType machineType;
     private final IIcon[] icons = new IIcon[12];
     private int legacyRenderType;
@@ -335,8 +342,7 @@ public final class BlockPigmentMachine extends BlockContainer
             {
                 if (SecurityUtils.canAccess(player, machine))
                 {
-                    player.openGui(MekanismUltimate.instance,
-                          machineType.guiId, world, x, y, z);
+                    openMachineGui(player, world, x, y, z);
                 }
                 else
                 {

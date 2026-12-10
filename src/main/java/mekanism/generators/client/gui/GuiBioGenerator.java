@@ -2,7 +2,6 @@ package mekanism.generators.client.gui;
 
 import java.util.List;
 
-import mekanism.api.MekanismConfig.generators;
 import mekanism.api.util.ListUtils;
 import mekanism.client.gui.GuiMekanism;
 import mekanism.client.gui.element.GuiElement.IInfoHandler;
@@ -42,7 +41,7 @@ public class GuiBioGenerator extends GuiMekanism
 			public List<String> getInfo()
 			{
 				return ListUtils.asList(
-						LangUtils.localize("gui.producing") + ": " + MekanismUtils.getEnergyDisplay(tileEntity.isActive ? generators.bioGeneration * tileEntity.getMultiplier(tileEntity.fuelTank.getGasType()): 0) + "/t",
+						LangUtils.localize("gui.producing") + ": " + MekanismUtils.getEnergyDisplay(tileEntity.isActive ? tileEntity.getGenerationRate() : 0) + "/t",
 						LangUtils.localize("gui.maxOutput") + ": " + MekanismUtils.getEnergyDisplay(tileEntity.getMaxOutput()) + "/t");
 			}
 		}, this, MekanismUtils.getResource(ResourceType.GUI, "GuiBioGenerator.png")));
@@ -58,13 +57,14 @@ public class GuiBioGenerator extends GuiMekanism
 
 		boolean isEthanol = tileEntity.getFuelType() == 1;
 
- 		String bioFuel = isEthanol ? "gui.bioGenerator.bioEthanol" : "gui.bioGenerator.bioGas";
+		String bioFuel = tileEntity.usesLegacyFuel() ? "gui.bioGenerator.bioFuel"
+				: isEthanol ? "gui.bioGenerator.bioEthanol" : "gui.bioGenerator.bioGas";
 		 int colorFuel = isEthanol ? 0xFF8622 : 0x00CD00;
 
 		fontRendererObj.drawString(tileEntity.getInventoryName(), 45, 6, 0x404040);
 		fontRendererObj.drawString(LangUtils.localize("container.inventory"), 8, (ySize - 96) + 2, 0x404040);
 		fontRendererObj.drawString(MekanismUtils.getEnergyDisplay(tileEntity.getEnergy()), 51, 26, colorFuel);
-		fontRendererObj.drawString(LangUtils.localize(bioFuel) + ": " + tileEntity.fuelTank.getStored(), 51, 35, colorFuel);
+		fontRendererObj.drawString(LangUtils.localize(bioFuel) + ": " + tileEntity.getStoredFuel(), 51, 35, colorFuel);
 		fontRendererObj.drawString(LangUtils.localize("gui.out") + ": " + MekanismUtils.getEnergyDisplay(tileEntity.getMaxOutput()) + "/t", 51, 44, colorFuel);
 	}
 

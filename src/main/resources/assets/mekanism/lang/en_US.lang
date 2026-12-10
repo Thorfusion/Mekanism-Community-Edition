@@ -688,6 +688,8 @@ gui.password=Password
 gui.logisticalSorter.default=Default
 gui.logisticalSorter.auto=Auto
 gui.logisticalSorter.roundRobin=Round-robin
+gui.logisticalSorter.single=Single
+gui.logisticalSorter.singleItem=Send one item per transfer
 
 gui.teleporter.notReady=Not ready
 gui.teleporter.ready=Ready

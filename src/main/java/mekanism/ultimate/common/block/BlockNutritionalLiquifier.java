@@ -1,5 +1,6 @@
 package mekanism.ultimate.common.block;
 
+import mekanism.common.base.IMachineGui;
 import buildcraft.api.tools.IToolWrench;
 import cpw.mods.fml.relauncher.Side;
 import cpw.mods.fml.relauncher.SideOnly;
@@ -29,8 +30,14 @@ import net.minecraftforge.common.util.ForgeDirection;
 
 /** Native 1.7 block shell for the Nutritional Liquifier. */
 public final class BlockNutritionalLiquifier extends BlockContainer
-      implements ILegacyJsonModelBlock
+      implements ILegacyJsonModelBlock, IMachineGui
 {
+    @Override
+    public void openMachineGui(EntityPlayer player, World world, int x, int y, int z)
+    {
+        player.openGui(MekanismUltimate.instance, 1, world, x, y, z);
+    }
+
     private int renderType;
 
     public BlockNutritionalLiquifier()
@@ -147,8 +154,7 @@ public final class BlockNutritionalLiquifier extends BlockContainer
         {
             if (SecurityUtils.canAccess(player, liquifier))
             {
-                player.openGui(MekanismUltimate.instance, 1,
-                      world, x, y, z);
+                openMachineGui(player, world, x, y, z);
             }
             else
             {

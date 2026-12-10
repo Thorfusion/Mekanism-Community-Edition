@@ -17,6 +17,7 @@ import mekanism.api.recipe.RecipeHelper;
 import mekanism.api.util.StackUtils;
 import mekanism.common.*;
 import mekanism.common.block.BlockMachine;
+import mekanism.common.recipe.BiofuelRecipes;
 import mekanism.common.recipe.RecipeHandler;
 import mekanism.common.recipe.RecipeHandler.Recipe;
 import mekanism.common.recipe.ShapedMekanismRecipe;
@@ -419,7 +420,7 @@ public final class OreDictManager
 			{
 				if(ore.getItemDamage() == 0 || ore.getItemDamage() == OreDictionary.WILDCARD_VALUE)
 				{
-					RecipeHandler.addCrusherRecipe(new ItemStack(ore.getItem(), 1, OreDictionary.WILDCARD_VALUE), new ItemStack(MekanismItems.BioFuel, 1));
+					BiofuelRecipes.registerSapling(ore.getItem());
 				}
 			}
 		} catch(Exception e) {}

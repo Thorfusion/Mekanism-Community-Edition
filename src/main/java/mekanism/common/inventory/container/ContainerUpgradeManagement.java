@@ -39,6 +39,12 @@ public class ContainerUpgradeManagement extends Container
 	}
 
 	@Override
+	public boolean enchantItem(EntityPlayer player, int button)
+	{
+		return ContainerMachineConfig.handleButton(player, button, (TileEntityContainerBlock)tileEntity);
+	}
+
+	@Override
 	public void onContainerClosed(EntityPlayer entityplayer)
 	{
 		super.onContainerClosed(entityplayer);

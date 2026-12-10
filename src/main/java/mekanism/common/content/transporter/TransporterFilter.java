@@ -21,11 +21,21 @@ public abstract class TransporterFilter
 
 	public abstract boolean canFilter(ItemStack itemStack);
 
+	public boolean canFilter(ItemStack itemStack, boolean singleItem)
+	{
+		return canFilter(itemStack);
+	}
+
 	public abstract Finder getFinder();
 
 	public InvStack getStackFromInventory(StackSearcher searcher)
 	{
 		return searcher.takeTopStack(getFinder());
+	}
+
+	public InvStack getStackFromInventory(StackSearcher searcher, boolean singleItem)
+	{
+		return getStackFromInventory(searcher);
 	}
 
 	public void write(NBTTagCompound nbtTags)

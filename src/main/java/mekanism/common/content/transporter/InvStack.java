@@ -66,9 +66,10 @@ public final class InvStack
 			}
 			else {
 				ItemStack ret = stack.copy();
-				ret.stackSize = inventory.getStackInSlot(slotIDs.get(i)).stackSize - Math.min(stack.stackSize, amount);
+				int removed = Math.min(stack.stackSize, amount);
+				ret.stackSize = inventory.getStackInSlot(slotIDs.get(i)).stackSize - removed;
 				inventory.setInventorySlotContents(slotIDs.get(i), ret);
-				amount -= ret.stackSize;
+				amount -= removed;
 			}
 
 			if(amount == 0)
