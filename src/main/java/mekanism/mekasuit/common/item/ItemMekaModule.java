@@ -12,6 +12,7 @@ import mekanism.mekasuit.api.gear.ModuleTarget;
 import mekanism.mekasuit.api.gear.ModuleType;
 import mekanism.mekasuit.common.MekanismMekaSuit;
 import mekanism.mekasuit.common.content.gear.MekaSuitModules;
+import mekanism.mekasuit.common.integration.EtFuturumFrostWalkerCompat;
 import mekanism.ultimate.common.integration.EtFuturumElytraCompat;
 import net.minecraft.client.renderer.texture.IIconRegister;
 import net.minecraft.entity.player.EntityPlayer;
@@ -113,10 +114,11 @@ public final class ItemMekaModule extends ItemMekaSuit
                   + LangUtils.localize(
                         "tooltip.mekasuit.requiresEtFuturum"));
         }
-        else if (moduleType == MekaSuitModules.FROST_WALKER_UNIT)
+        else if (moduleType == MekaSuitModules.FROST_WALKER_UNIT
+              && !EtFuturumFrostWalkerCompat.isAvailable())
         {
             tooltip.add(EnumColor.RED
-                  + LangUtils.localize("tooltip.mekasuit.unavailable1710"));
+                  + LangUtils.localize("tooltip.mekasuit.requiresEtFuturumFrostWalker"));
         }
     }
 }

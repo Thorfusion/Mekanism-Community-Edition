@@ -50,7 +50,7 @@ public final class MekaSuitMobilityHandler
         MekaSuitMobilityHelper.applySoulSurfer(player, boots);
         if (!player.worldObj.isRemote)
         {
-            MekaSuitMobilityHelper.attractItems(player, boots);
+            MekaSuitMobilityHelper.tickServerBoots(player, boots);
         }
     }
 

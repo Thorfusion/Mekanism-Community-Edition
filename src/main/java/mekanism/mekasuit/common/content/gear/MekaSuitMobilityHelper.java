@@ -6,6 +6,7 @@ import mekanism.mekasuit.api.gear.ModuleData;
 import mekanism.mekasuit.api.gear.ModuleTarget;
 import mekanism.mekasuit.api.gear.ModuleType;
 import mekanism.mekasuit.common.config.MekaSuitConfig;
+import mekanism.mekasuit.common.integration.EtFuturumFrostWalkerCompat;
 import mekanism.mekasuit.common.item.ItemMekaSuitArmor;
 import net.minecraft.entity.item.EntityItem;
 import net.minecraft.entity.player.EntityPlayer;
@@ -220,10 +221,31 @@ public final class MekaSuitMobilityHelper
         return module == null ? 0 : module.getInstalledCount();
     }
 
-    @SuppressWarnings("unchecked")
+    static void tickServerBoots(EntityPlayer player, ItemStack boots)
+    {
+        if (boots == null || !(boots.getItem() instanceof ItemMekaSuitArmor)
+              || !boots.hasTagCompound())
+        {
+            return;
+        }
+        ModuleContainer modules = ModuleContainer.fromStack(boots, ModuleTarget.BOOTS);
+        EtFuturumFrostWalkerCompat.synchronize(boots,
+              modules.get(MekaSuitModules.FROST_WALKER_UNIT));
+        ModuleData magnet = modules.get(MekaSuitModules.MAGNETIC_ATTRACTION_UNIT);
+        if (magnet != null && magnet.isEnabled())
+        {
+            attractItems(player, boots, magneticRange(magnet.getEnumConfig("range")));
+        }
+    }
+
     public static void attractItems(EntityPlayer player, ItemStack boots)
     {
-        float range = getMagneticRange(boots);
+        attractItems(player, boots, getMagneticRange(boots));
+    }
+
+    @SuppressWarnings("unchecked")
+    private static void attractItems(EntityPlayer player, ItemStack boots, float range)
+    {
         if (range <= 0)
         {
             return;

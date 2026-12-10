@@ -5,7 +5,9 @@ import mekanism.mekasuit.api.gear.IModuleContainerItem;
 import mekanism.mekasuit.api.gear.ModuleData;
 import mekanism.mekasuit.api.gear.ModuleInstallResult;
 import mekanism.mekasuit.api.gear.ModuleRegistry;
+import mekanism.mekasuit.api.gear.ModuleTarget;
 import mekanism.mekasuit.api.gear.ModuleType;
+import mekanism.mekasuit.common.integration.EtFuturumFrostWalkerCompat;
 import mekanism.mekasuit.common.item.ItemMekaModule;
 import mekanism.mekasuit.common.item.ItemMekaSuitBodyarmor;
 import net.minecraft.item.ItemStack;
@@ -188,11 +190,15 @@ public final class ModificationStationOperations
 
     private static void modulesChanged(ItemStack host)
     {
-        if (host.getItem() instanceof IModuleContainerItem
-              && ((IModuleContainerItem)host.getItem()).getModuleTarget()
-                    == mekanism.mekasuit.api.gear.ModuleTarget.MEKA_TOOL)
+        ModuleTarget target = ((IModuleContainerItem)host.getItem()).getModuleTarget();
+        if (target == ModuleTarget.MEKA_TOOL)
         {
             MekaToolModuleHelper.synchronizeHarvestEnchantments(host);
+        }
+        else if (target == ModuleTarget.BOOTS)
+        {
+            EtFuturumFrostWalkerCompat.synchronize(host,
+                  container(host).get(MekaSuitModules.FROST_WALKER_UNIT));
         }
     }
 }
