@@ -14,6 +14,8 @@ import net.minecraftforge.common.config.Configuration;
  */
 public class GeneratorsConfig extends BaseConfig {
 
+    public static final double DEFAULT_FUSION_STEAM_EFFICIENCY = 0.0025D;
+
     public final DoubleOption advancedSolarGeneration = new DoubleOption(this, "generation", "AdvancedSolarGeneration", 300D,
           "Peak output for the Advanced Solar Generator. Note: It can go higher than this value in some extreme environments.");
 
@@ -59,6 +61,10 @@ public class GeneratorsConfig extends BaseConfig {
     public final DoubleOption fusionThermocoupleEfficiency = new DoubleOption(this, "generation", "FusionReactorEnergyEfficiency", 0.00125D,
           "Fraction of fusion reactor heat dissipated to air converted into energy.", 0, 1);
 
+    // Sent after the positional module configs so older clients can still read all modules.
+    public final DoubleOption fusionSteamTransferEfficiency = new DoubleOption(NULL_OWNER, "generation", "FusionReactorSteamTransferEfficiency",
+          DEFAULT_FUSION_STEAM_EFFICIENCY, "Fusion reactor steam production multiplier. Set to 0 to disable steam or 0.1 for the previous 1.12.2 rate.", 0, Double.MAX_VALUE);
+
     public final DoubleOption energyPerFusionFuel = new DoubleOption(this, "generation", "EnergyPerFusionFuel", 5E6D,
           "Affects the Injection Rate, Max Temp, and Ignition Temp.");
 
@@ -94,6 +100,11 @@ public class GeneratorsConfig extends BaseConfig {
     @Override
     public void load(Configuration config) {
         super.load(config);
+        fusionSteamTransferEfficiency.load(config);
+        validateSteamTransferEfficiency();
+        if (MekanismConfig.current().generators == this) {
+            applySteamTransferEfficiency();
+        }
         validate();
     }
 
@@ -101,6 +112,25 @@ public class GeneratorsConfig extends BaseConfig {
     public void read(ByteBuf config) {
         super.read(config);
         validate();
+    }
+
+    public void readSteamTransferEfficiency(ByteBuf data) {
+        if (data.isReadable(Double.BYTES)) {
+            fusionSteamTransferEfficiency.read(data);
+            validateSteamTransferEfficiency();
+        } else {
+            // Servers without this option produce steam at the original 1.12.2 rate.
+            fusionSteamTransferEfficiency.set(0.1D);
+        }
+    }
+
+    private void validateSteamTransferEfficiency() {
+        double value = fusionSteamTransferEfficiency.val();
+        fusionSteamTransferEfficiency.set(Double.isFinite(value) ? Math.max(0, value) : DEFAULT_FUSION_STEAM_EFFICIENCY);
+    }
+
+    void applySteamTransferEfficiency() {
+        FusionReactor.steamTransferEfficiency = fusionSteamTransferEfficiency.val();
     }
 
     private void validate() {

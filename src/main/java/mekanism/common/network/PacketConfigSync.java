@@ -45,6 +45,10 @@ public class PacketConfigSync implements IMessageHandler<ConfigSyncMessage, IMes
                 for (IModule module : Mekanism.modulesLoaded) {
                     module.writeConfig(dataStream, config);
                 }
+                // Append new fields after all modules to preserve the existing packet layout.
+                if (config.generators != null) {
+                    config.generators.fusionSteamTransferEfficiency.write(dataStream);
+                }
             } catch (Exception e) {
                 LOGGER.fatal("Something went wrong", e);
             }
@@ -59,6 +63,9 @@ public class PacketConfigSync implements IMessageHandler<ConfigSyncMessage, IMes
             try {
                 for (IModule module : Mekanism.modulesLoaded) {
                     module.readConfig(dataStream, config);
+                }
+                if (config.generators != null) {
+                    config.generators.readSteamTransferEfficiency(dataStream);
                 }
             } catch (Exception e) {
                 LOGGER.fatal("Something went wrong", e);
