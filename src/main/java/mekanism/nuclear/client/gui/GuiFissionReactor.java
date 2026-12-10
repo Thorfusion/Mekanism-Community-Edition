@@ -24,7 +24,7 @@ import org.lwjgl.opengl.GL11;
 public class GuiFissionReactor extends GuiMekanism
 {
     private static final ResourceLocation RESOURCE =
-          MekanismUtils.getResource(ResourceType.GUI, "GuiBlank.png");
+          MekanismUtils.getResource(ResourceType.GUI, "GuiTall.png");
     private static final int ACTIVATE = 0;
     private static final int SCRAM = 1;
     private static final int RATE_MINUS_ONE = 2;
