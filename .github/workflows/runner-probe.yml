@@ -1,0 +1,12 @@
+name: Self-hosted runner probe
+
+on: workflow_dispatch
+
+permissions: {}
+
+jobs:
+  probe:
+    runs-on: self-hosted
+    timeout-minutes: 1
+    steps:
+      - run: echo "Self-hosted runner accepted the probe."

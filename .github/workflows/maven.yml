@@ -15,9 +15,16 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
+  select-build-runner:
+    permissions:
+      actions: write
+    uses: ./.github/workflows/select-runner.yml
+
   build:
     name: Build, publish Maven, and attach GitHub assets
-    runs-on: self-hosted
+    needs: select-build-runner
+    if: ${{ !cancelled() }}
+    runs-on: ${{ needs.select-build-runner.outputs.runner || 'ubuntu-latest' }}
     timeout-minutes: 90
     environment: release
     outputs:
@@ -209,10 +216,18 @@ jobs:
           retention-days: 1
           compression-level: 0
 
+  # The runner can go offline during the build. Check again before uploading.
+  select-publish-runner:
+    needs: build
+    permissions:
+      actions: write
+    uses: ./.github/workflows/select-runner.yml
+
   publish-modrinth-main:
     name: Publish Modrinth main project
-    needs: build
-    runs-on: self-hosted
+    needs: [build, select-publish-runner]
+    if: ${{ !cancelled() && needs.build.result == 'success' }}
+    runs-on: ${{ needs.select-publish-runner.outputs.runner || 'ubuntu-latest' }}
     timeout-minutes: 30
     environment: release
 
@@ -244,8 +259,9 @@ jobs:
 
   publish-modrinth-modules:
     name: Publish Modrinth (${{ matrix.name }})
-    needs: build
-    runs-on: self-hosted
+    needs: [build, select-publish-runner]
+    if: ${{ !cancelled() && needs.build.result == 'success' }}
+    runs-on: ${{ needs.select-publish-runner.outputs.runner || 'ubuntu-latest' }}
     timeout-minutes: 30
     environment: release
     strategy:
@@ -328,8 +344,9 @@ jobs:
 
   publish-curseforge:
     name: Publish CurseForge (${{ matrix.name }})
-    needs: build
-    runs-on: self-hosted
+    needs: [build, select-publish-runner]
+    if: ${{ !cancelled() && needs.build.result == 'success' }}
+    runs-on: ${{ needs.select-publish-runner.outputs.runner || 'ubuntu-latest' }}
     timeout-minutes: 30
     environment: release
     strategy:
