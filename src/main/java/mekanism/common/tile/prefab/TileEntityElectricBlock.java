@@ -221,13 +221,13 @@ public abstract class TileEntityElectricBlock extends TileEntityContainerBlock i
     @Override
     @Method(modid = MekanismHooks.IC2_MOD_ID)
     public int getSinkTier() {
-        return !MekanismConfig.current().general.blacklistIC2.val() ? 4 : 0;
+        return MekanismConfig.current().general.blacklistIC2.val() ? 0 : MekanismConfig.current().mekce.ic2SinkTier.val();
     }
 
     @Override
     @Method(modid = MekanismHooks.IC2_MOD_ID)
     public int getSourceTier() {
-        return !MekanismConfig.current().general.blacklistIC2.val() ? 4 : 0;
+        return MekanismConfig.current().general.blacklistIC2.val() ? 0 : MekanismConfig.current().mekce.ic2SourceTier.val();
     }
 
     @Override

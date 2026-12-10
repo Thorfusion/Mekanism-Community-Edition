@@ -2,6 +2,9 @@ package mekanism.client.jei;
 
 import java.util.ArrayList;
 import java.util.Collection;
+import java.util.LinkedHashSet;
+import java.util.Set;
+import java.util.function.Consumer;
 import java.util.List;
 import java.util.Map;
 import java.util.stream.Collectors;
@@ -55,12 +58,34 @@ import mekanism.common.recipe.machines.SmeltingRecipe;
 import mekanism.common.recipe.outputs.MachineOutput;
 import mekanism.common.tier.FactoryTier;
 import mekanism.common.util.MekanismUtils;
+import mekanism.common.recipe.BiofuelRecipes;
 import mezz.jei.api.IModRegistry;
+import mezz.jei.api.IRecipeRegistry;
+import mezz.jei.api.recipe.IRecipeWrapper;
 import mezz.jei.api.recipe.IRecipeWrapperFactory;
 import mezz.jei.api.recipe.VanillaRecipeCategoryUid;
 import net.minecraft.item.crafting.FurnaceRecipes;
 
 public class RecipeRegistryHelper {
+
+    private static final List<Consumer<IRecipeRegistry>> biofuelVisibility = new ArrayList<>();
+    private static IRecipeRegistry recipeRegistry;
+
+    static void beginRegistration() {
+        recipeRegistry = null;
+        biofuelVisibility.clear();
+    }
+
+    static void setRuntimeRegistry(IRecipeRegistry registry) {
+        recipeRegistry = registry;
+        refreshBiofuelRecipes();
+    }
+
+    public static void refreshBiofuelRecipes() {
+        if (recipeRegistry != null) {
+            biofuelVisibility.forEach(update -> update.accept(recipeRegistry));
+        }
+    }
 
     public static void registerEnrichmentChamber(IModRegistry registry) {
         if (!MachineType.ENRICHMENT_CHAMBER.isEnabled()) {
@@ -283,7 +308,24 @@ public class RecipeRegistryHelper {
     void addRecipes(IModRegistry registry, Recipe<INPUT, OUTPUT, RECIPE> type, IRecipeWrapperFactory<RECIPE> factory) {
         String recipeCategoryUid = type.getJEICategory();
         registry.handleRecipes(type.getRecipeClass(), factory, recipeCategoryUid);
-        registry.addRecipes(type.get().values().stream().map(factory::getRecipeWrapper).collect(Collectors.toList()), recipeCategoryUid);
+        List<RECIPE> variants = BiofuelRecipes.getVariants(type);
+        Set<RECIPE> recipes = new LinkedHashSet<>(type.get().values());
+        recipes.addAll(variants);
+        List<IRecipeWrapper> wrappers = new ArrayList<>(recipes.size());
+        for (RECIPE recipe : recipes) {
+            IRecipeWrapper wrapper = factory.getRecipeWrapper(recipe);
+            wrappers.add(wrapper);
+            if (variants.contains(recipe)) {
+                biofuelVisibility.add(runtime -> {
+                    if (type.get().get(recipe.getInput()) == recipe) {
+                        runtime.unhideRecipe(wrapper, recipeCategoryUid);
+                    } else {
+                        runtime.hideRecipe(wrapper, recipeCategoryUid);
+                    }
+                });
+            }
+        }
+        registry.addRecipes(wrappers, recipeCategoryUid);
     }
 
     private static void registerRecipeItem(IModRegistry registry, MachineType type, Recipe recipe) {

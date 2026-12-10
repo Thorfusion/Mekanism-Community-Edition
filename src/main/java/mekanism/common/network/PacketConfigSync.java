@@ -40,6 +40,7 @@ public class PacketConfigSync implements IMessageHandler<ConfigSyncMessage, IMes
             config.general.write(dataStream);
             config.usage.write(dataStream);
             config.storage.write(dataStream);
+            config.mekce.write(dataStream);
             try {
                 for (IModule module : Mekanism.modulesLoaded) {
                     module.writeConfig(dataStream, config);
@@ -54,6 +55,7 @@ public class PacketConfigSync implements IMessageHandler<ConfigSyncMessage, IMes
             config.general.read(dataStream);
             config.usage.read(dataStream);
             config.storage.read(dataStream);
+            config.mekce.read(dataStream);
             try {
                 for (IModule module : Mekanism.modulesLoaded) {
                     module.readConfig(dataStream, config);

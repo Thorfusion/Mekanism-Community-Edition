@@ -21,6 +21,7 @@ import mekanism.common.base.ISustainedData;
 import mekanism.common.base.ITankManager;
 import mekanism.common.block.states.BlockStateMachine.MachineType;
 import mekanism.common.capabilities.Capabilities;
+import mekanism.common.config.MekanismConfig;
 import mekanism.common.integration.computer.IComputerIntegration;
 import mekanism.common.recipe.RecipeHandler;
 import mekanism.common.recipe.RecipeHandler.Recipe;
@@ -42,6 +43,7 @@ import net.minecraft.nbt.NBTTagCompound;
 import net.minecraft.util.EnumFacing;
 import net.minecraft.util.NonNullList;
 import net.minecraftforge.common.capabilities.Capability;
+import net.minecraftforge.fluids.FluidRegistry;
 import net.minecraftforge.fluids.FluidStack;
 import net.minecraftforge.fluids.FluidTank;
 import net.minecraftforge.fluids.FluidTankInfo;
@@ -54,11 +56,19 @@ public class TileEntityElectrolyticSeparator extends TileEntityMachine implement
       IUpgradeInfoHandler, ITankManager, IComparatorSupport {
 
     private static final String[] methods = new String[]{"getEnergy", "getOutput", "getMaxEnergy", "getEnergyNeeded", "getWater", "getWaterNeeded", "getHydrogen",
-                                                         "getHydrogenNeeded", "getOxygen", "getOxygenNeeded"};
+                                                         "getHydrogenNeeded", "getOxygen", "getOxygenNeeded", "getHeavyWater", "getHeavyWaterNeeded"};
     /**
      * This separator's water slot.
      */
     public FluidTank fluidTank = new FluidTank(24000);
+    public final FluidTank heavyWaterTank = new FluidTank(12000) {
+        @Override
+        protected void onContentsChanged() {
+            if (world != null && !world.isRemote) {
+                markDirty();
+            }
+        }
+    };
     /**
      * The maximum amount of gas this block can store.
      */
@@ -96,6 +106,8 @@ public class TileEntityElectrolyticSeparator extends TileEntityMachine implement
     public TileEntityElectrolyticSeparator() {
         super("machine.electrolyticseparator", MachineType.ELECTROLYTIC_SEPARATOR, 4);
         inventory = NonNullList.withSize(5, ItemStack.EMPTY);
+        upgradeComponent.setSupported(Upgrade.FILTER, MekanismConfig.current().mekce.accurateHeavyWater.val());
+        heavyWaterTank.setCanFill(false);
     }
 
     @Override
@@ -195,6 +207,20 @@ public class TileEntityElectrolyticSeparator extends TileEntityMachine implement
     public int operate(SeparatorRecipe recipe) {
         int operations = getUpgradedUsage(recipe);
         recipe.operate(fluidTank, leftTank, rightTank, operations);
+        if (operations > 0 && recipe.recipeInput.ingredient.getFluid() == FluidRegistry.WATER
+              && MekanismConfig.current().mekce.accurateHeavyWater.val() && upgradeComponent.getUpgrades(Upgrade.FILTER) > 0) {
+            int space = heavyWaterTank.getCapacity() - heavyWaterTank.getFluidAmount();
+            int chance = Math.max(1, MekanismConfig.current().mekce.heavyWaterChance.val());
+            int captured = 0;
+            for (int i = 0; i < operations && captured < space; i++) {
+                if (world.rand.nextInt(chance) == 0) {
+                    captured++;
+                }
+            }
+            if (captured > 0) {
+                heavyWaterTank.fillInternal(new FluidStack(MekanismFluids.HeavyWater, captured), true);
+            }
+        }
         return operations;
     }
 
@@ -259,6 +285,7 @@ public class TileEntityElectrolyticSeparator extends TileEntityMachine implement
 
         if (FMLCommonHandler.instance().getEffectiveSide().isClient()) {
             TileUtils.readTankData(dataStream, fluidTank);
+            TileUtils.readTankData(dataStream, heavyWaterTank);
             TileUtils.readTankData(dataStream, leftTank);
             TileUtils.readTankData(dataStream, rightTank);
             dumpLeft = GasMode.values()[dataStream.readInt()];
@@ -271,6 +298,7 @@ public class TileEntityElectrolyticSeparator extends TileEntityMachine implement
     public TileNetworkList getNetworkedData(TileNetworkList data) {
         super.getNetworkedData(data);
         TileUtils.addTankData(data, fluidTank);
+        TileUtils.addTankData(data, heavyWaterTank);
         TileUtils.addTankData(data, leftTank);
         TileUtils.addTankData(data, rightTank);
         data.add(dumpLeft.ordinal());
@@ -290,6 +318,7 @@ public class TileEntityElectrolyticSeparator extends TileEntityMachine implement
         if (nbtTags.hasKey("fluidTank")) {
             fluidTank.readFromNBT(nbtTags.getCompoundTag("fluidTank"));
         }
+        heavyWaterTank.readFromNBT(nbtTags.getCompoundTag("heavyWaterTank"));
         leftTank.read(nbtTags.getCompoundTag("leftTank"));
         rightTank.read(nbtTags.getCompoundTag("rightTank"));
         dumpLeft = GasMode.values()[nbtTags.getInteger("dumpLeft")];
@@ -303,6 +332,7 @@ public class TileEntityElectrolyticSeparator extends TileEntityMachine implement
         if (fluidTank.getFluid() != null) {
             nbtTags.setTag("fluidTank", fluidTank.writeToNBT(new NBTTagCompound()));
         }
+        nbtTags.setTag("heavyWaterTank", heavyWaterTank.writeToNBT(new NBTTagCompound()));
         nbtTags.setTag("leftTank", leftTank.write(new NBTTagCompound()));
         nbtTags.setTag("rightTank", rightTank.write(new NBTTagCompound()));
         nbtTags.setInteger("dumpLeft", dumpLeft.ordinal());
@@ -338,6 +368,10 @@ public class TileEntityElectrolyticSeparator extends TileEntityMachine implement
                 return new Object[]{rightTank.getStored()};
             case 9:
                 return new Object[]{rightTank.getNeeded()};
+            case 10:
+                return new Object[]{heavyWaterTank.getFluidAmount()};
+            case 11:
+                return new Object[]{heavyWaterTank.getCapacity() - heavyWaterTank.getFluidAmount()};
             default:
                 throw new NoSuchMethodException();
         }
@@ -345,6 +379,9 @@ public class TileEntityElectrolyticSeparator extends TileEntityMachine implement
 
     @Override
     public void writeSustainedData(ItemStack itemStack) {
+        if (heavyWaterTank.getFluid() != null) {
+            ItemDataUtils.setCompound(itemStack, "heavyWaterTank", heavyWaterTank.getFluid().writeToNBT(new NBTTagCompound()));
+        }
         if (fluidTank.getFluid() != null) {
             ItemDataUtils.setCompound(itemStack, "fluidTank", fluidTank.getFluid().writeToNBT(new NBTTagCompound()));
         }
@@ -358,6 +395,7 @@ public class TileEntityElectrolyticSeparator extends TileEntityMachine implement
 
     @Override
     public void readSustainedData(ItemStack itemStack) {
+        heavyWaterTank.setFluid(FluidStack.loadFluidStackFromNBT(ItemDataUtils.getCompound(itemStack, "heavyWaterTank")));
         fluidTank.setFluid(FluidStack.loadFluidStackFromNBT(ItemDataUtils.getCompound(itemStack, "fluidTank")));
         leftTank.setGas(GasStack.readFromNBT(ItemDataUtils.getCompound(itemStack, "leftTank")));
         rightTank.setGas(GasStack.readFromNBT(ItemDataUtils.getCompound(itemStack, "rightTank")));
@@ -374,8 +412,18 @@ public class TileEntityElectrolyticSeparator extends TileEntityMachine implement
     }
 
     @Override
+    public boolean canDrain(EnumFacing from, FluidStack resource) {
+        return heavyWaterTank.getFluidAmount() > 0 && (resource == null || resource.isFluidEqual(heavyWaterTank.getFluid()));
+    }
+
+    @Override
+    public FluidStack drain(EnumFacing from, int maxDrain, boolean doDrain) {
+        return heavyWaterTank.drain(maxDrain, doDrain);
+    }
+
+    @Override
     public FluidTankInfo[] getTankInfo(EnumFacing from) {
-        return new FluidTankInfo[]{fluidTank.getInfo()};
+        return new FluidTankInfo[]{fluidTank.getInfo(), heavyWaterTank.getInfo()};
     }
 
     @Override
@@ -456,7 +504,7 @@ public class TileEntityElectrolyticSeparator extends TileEntityMachine implement
 
     @Override
     public Object[] getTanks() {
-        return new Object[]{fluidTank, leftTank, rightTank};
+        return new Object[]{fluidTank, leftTank, rightTank, heavyWaterTank};
     }
 
     @Override

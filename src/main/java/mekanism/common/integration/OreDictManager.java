@@ -1,6 +1,7 @@
 package mekanism.common.integration;
 
 import ic2.api.recipe.Recipes;
+import com.google.common.collect.Iterables;
 import java.util.Arrays;
 import java.util.List;
 import javax.annotation.Nonnull;
@@ -15,6 +16,7 @@ import mekanism.common.MekanismItems;
 import mekanism.common.Resource;
 import mekanism.common.block.states.BlockStateMachine;
 import mekanism.common.config.MekanismConfig;
+import mekanism.common.recipe.BiofuelRecipes;
 import mekanism.common.recipe.RecipeHandler;
 import mekanism.common.recipe.RecipeHandler.Recipe;
 import mekanism.common.util.StackUtils;
@@ -140,7 +142,7 @@ public final class OreDictManager {
                 RecipeHandler.addEnrichmentChamberRecipe(StackUtils.size(dust, 1), new ItemStack(MekanismItems.Dust, 1, resource.ordinal()));
             }
 
-            for (ItemStack ore : OreDictionary.getOres("ore" + resource.getName(), false)) {
+            for (ItemStack ore : oreAndRaw(resource.getName())) {
                 RecipeHandler.addEnrichmentChamberRecipe(StackUtils.size(ore, 1), new ItemStack(MekanismItems.Dust, 2, resource.ordinal()));
                 RecipeHandler.addPurificationChamberRecipe(StackUtils.size(ore, 1), new ItemStack(MekanismItems.Clump, 3, resource.ordinal()));
                 RecipeHandler.addChemicalInjectionChamberRecipe(StackUtils.size(ore, 1), MekanismFluids.HydrogenChloride,
@@ -432,7 +434,7 @@ public final class OreDictManager {
 
         for (ItemStack sapling : OreDictionary.getOres("treeSapling", false)) {
             if (sapling.getItemDamage() == 0 || sapling.getItemDamage() == OreDictionary.WILDCARD_VALUE) {
-                RecipeHandler.addCrusherRecipe(new ItemStack(sapling.getItem(), 1, OreDictionary.WILDCARD_VALUE), new ItemStack(MekanismItems.BioFuel, 2));
+                BiofuelRecipes.addCrusher(new ItemStack(sapling.getItem(), 1, OreDictionary.WILDCARD_VALUE), 1, 2);
             }
         }
 
@@ -511,11 +513,15 @@ public final class OreDictManager {
         }
     }
 
+    private static Iterable<ItemStack> oreAndRaw(String suffix) {
+        return Iterables.concat(OreDictionary.getOres("ore" + suffix, false), OreDictionary.getOres("raw" + suffix, false));
+    }
+
     public static void addStandardOredictMetal(String suffix) {
         NonNullList<ItemStack> dusts = OreDictionary.getOres("dust" + suffix, false);
         NonNullList<ItemStack> ores = OreDictionary.getOres("ore" + suffix, false);
         if (dusts.size() > 0) {
-            for (ItemStack ore : ores) {
+            for (ItemStack ore : oreAndRaw(suffix)) {
                 RecipeHandler.addEnrichmentChamberRecipe(StackUtils.size(ore, 1), StackUtils.size(dusts.get(0), 2));
             }
 
@@ -587,29 +593,11 @@ public final class OreDictManager {
             }
         }
         if (MekanismConfig.current().mekce.EnablePoorOresCompat.val() && MekanismConfig.current().general.machinesManager.isEnabled(BlockStateMachine.MachineType.PURIFICATION_CHAMBER)) {
-            for (ItemStack ore : OreDictionary.getOres("orePoorIron")) {
-                for (ItemStack ore2 : OreDictionary.getOres("clumpIron")) {
-                    RecipeHandler.addPurificationChamberRecipe(ore, ore2);
-                }
-            }
-            for (ItemStack ore : OreDictionary.getOres("orePoorGold")) {
-                for (ItemStack ore2 : OreDictionary.getOres("clumpGold")) {
-                    RecipeHandler.addPurificationChamberRecipe(ore, ore2);
-                }
-            }
-            for (ItemStack ore : OreDictionary.getOres("orePoorCopper")) {
-                for (ItemStack ore2 : OreDictionary.getOres("clumpCopper")) {
-                    RecipeHandler.addPurificationChamberRecipe(ore, ore2);
-                }
-            }
-            for (ItemStack ore : OreDictionary.getOres("orePoorTin")) {
-                for (ItemStack ore2 : OreDictionary.getOres("clumpTin")) {
-                    RecipeHandler.addPurificationChamberRecipe(ore, ore2);
-                }
-            }
-            for (ItemStack ore : OreDictionary.getOres("orePoorLead")) {
-                for (ItemStack ore2 : OreDictionary.getOres("clumpLead")) {
-                    RecipeHandler.addPurificationChamberRecipe(ore, ore2);
+            for (String metal : Arrays.asList("Iron", "Gold", "Copper", "Tin", "Lead")) {
+                for (ItemStack ore : oreAndRaw("Poor" + metal)) {
+                    for (ItemStack clump : OreDictionary.getOres("clump" + metal, false)) {
+                        RecipeHandler.addPurificationChamberRecipe(StackUtils.size(ore, 1), StackUtils.size(clump, 1));
+                    }
                 }
             }
         }

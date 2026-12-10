@@ -1,6 +1,8 @@
 package mekanism.generators.client.render;
 
 import java.util.EnumMap;
+import java.util.HashMap;
+import mekanism.api.gas.Gas;
 import java.util.Map;
 import mekanism.client.render.MekanismRenderer;
 import mekanism.client.render.MekanismRenderer.DisplayInteger;
@@ -25,11 +27,11 @@ public class RenderBioGenerator extends TileEntitySpecialRenderer<TileEntityBioG
 
     private static final int stages = 40;
     private ModelBioGenerator model = new ModelBioGenerator();
-    private Map<EnumFacing, DisplayInteger[]> energyDisplays = new EnumMap<>(EnumFacing.class);
+    private final Map<Gas, Map<EnumFacing, DisplayInteger[]>> fuelDisplays = new HashMap<>();
 
     @Override
     public void render(TileEntityBioGenerator tileEntity, double x, double y, double z, float partialTick, int destroyStage, float alpha) {
-        if (tileEntity.bioFuelSlot.fluidStored > 0) {
+        if (tileEntity.getFuelStored() > 0) {
             GlStateManager.pushMatrix();
             GlStateManager.enableCull();
             GlStateManager.enableBlend();
@@ -38,7 +40,7 @@ public class RenderBioGenerator extends TileEntitySpecialRenderer<TileEntityBioG
             GlowInfo glowInfo = MekanismRenderer.enableGlow();
             GlStateManager.translate((float) x, (float) y, (float) z);
             bindTexture(TextureMap.LOCATION_BLOCKS_TEXTURE);
-            getDisplayList(tileEntity.facing)[tileEntity.getScaledFuelLevel(stages - 1)].render();
+            getDisplayList(tileEntity.facing, tileEntity.getFuelGas())[tileEntity.getScaledFuelLevel(stages - 1)].render();
             MekanismRenderer.disableGlow(glowInfo);
             GlStateManager.enableLighting();
             GlStateManager.disableBlend();
@@ -58,7 +60,8 @@ public class RenderBioGenerator extends TileEntitySpecialRenderer<TileEntityBioG
     }
 
     @SuppressWarnings("incomplete-switch")
-    private DisplayInteger[] getDisplayList(EnumFacing side) {
+    private DisplayInteger[] getDisplayList(EnumFacing side, Gas fuel) {
+        Map<EnumFacing, DisplayInteger[]> energyDisplays = fuelDisplays.computeIfAbsent(fuel, ignored -> new EnumMap<>(EnumFacing.class));
         if (energyDisplays.containsKey(side)) {
             return energyDisplays.get(side);
         }
@@ -67,7 +70,7 @@ public class RenderBioGenerator extends TileEntitySpecialRenderer<TileEntityBioG
 
         Model3D model3D = new Model3D();
         model3D.baseBlock = Blocks.WATER;
-        model3D.setTexture(MekanismRenderer.energyIcon);
+        model3D.setTexture(fuel == null ? MekanismRenderer.energyIcon : fuel.getSprite());
 
         for (int i = 0; i < stages; i++) {
             displays[i] = DisplayInteger.createAndStart();

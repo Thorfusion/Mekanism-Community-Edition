@@ -6,6 +6,7 @@ import javax.annotation.Nonnull;
 import mekanism.common.Mekanism;
 import mekanism.common.MekanismBlocks;
 import mekanism.common.block.states.BlockStateCardboardBox;
+import mekanism.common.config.MekanismConfig;
 import mekanism.common.item.ItemBlockCardboardBox;
 import mekanism.common.tile.TileEntityCardboardBox;
 import net.minecraft.block.Block;
@@ -88,7 +89,9 @@ public class BlockCardboardBox extends BlockMekanismContainer {
                 if (data.block != null) {
                     data.block.onBlockPlacedBy(world, pos, data.block.getStateFromMeta(data.meta), entityplayer, new ItemStack(data.block, 1, data.meta));
                 }
-                spawnAsEntity(world, pos, new ItemStack(MekanismBlocks.CardboardBox));
+                if (!MekanismConfig.current().mekce.singleUseCardboardBoxes.val()) {
+                    spawnAsEntity(world, pos, new ItemStack(MekanismBlocks.CardboardBox));
+                }
             }
         }
         return entityplayer.isSneaking();

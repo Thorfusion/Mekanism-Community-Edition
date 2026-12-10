@@ -49,6 +49,7 @@ public class MekanismItems {
     public static final Item ElectrolyticCore = new ItemMekanism();
     public static final Item Substrate = new ItemMekanism();
     public static final Item Polyethene = new ItemHDPE();
+    public static final Item Yeast = new ItemMekanism();
     public static final Item BioFuel = new ItemMekanism();
     public static final Item ItemProxy = new ItemProxy();
     public static final Item EnrichedIron = new ItemMekanism();
@@ -151,6 +152,7 @@ public class MekanismItems {
         registry.register(init(Substrate, "Substrate"));
         registry.register(init(Polyethene, "Polyethene"));
         registry.register(init(BioFuel, "BioFuel"));
+        registry.register(init(Yeast, "Yeast"));
         registry.register(init(Flamethrower, "Flamethrower"));
         registry.register(init(GaugeDropper, "GaugeDropper"));
         registry.register(init(TierInstaller, "TierInstaller"));

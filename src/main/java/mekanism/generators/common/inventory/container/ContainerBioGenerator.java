@@ -5,9 +5,6 @@ import mekanism.generators.common.tile.TileEntityBioGenerator;
 import net.minecraft.entity.player.InventoryPlayer;
 import net.minecraft.inventory.Slot;
 import net.minecraft.item.ItemStack;
-import net.minecraftforge.fluids.FluidRegistry;
-import net.minecraftforge.fluids.FluidStack;
-import net.minecraftforge.fluids.FluidUtil;
 
 public class ContainerBioGenerator extends ContainerFuelGenerator<TileEntityBioGenerator> {
 
@@ -23,13 +20,6 @@ public class ContainerBioGenerator extends ContainerFuelGenerator<TileEntityBioG
 
     @Override
     protected boolean tryFuel(ItemStack slotStack) {
-        if (tileEntity.getFuel(slotStack) > 0) {
-            return true;
-        }
-        if (FluidRegistry.isFluidRegistered("bioethanol")) {
-            FluidStack fluidContained = FluidUtil.getFluidContained(slotStack);
-            return fluidContained != null && fluidContained.getFluid() == FluidRegistry.getFluid("bioethanol");
-        }
-        return false;
+        return tileEntity.isItemValidForSlot(0, slotStack);
     }
 }

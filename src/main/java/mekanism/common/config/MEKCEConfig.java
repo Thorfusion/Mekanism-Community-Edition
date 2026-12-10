@@ -15,6 +15,10 @@ import java.util.EnumMap;
 
 public class MEKCEConfig extends BaseConfig {
 
+    public final BooleanOption reworkedBiofuel = new BooleanOption(this, "mekce", "ReworkedBiofuel", true,
+          "Use yeast fermentation, BioGas and ethanol for biofuel. Disable for the direct Bio Fuel and ethylene recipes.")
+          .setRequiresGameRestart(true);
+
     public final BooleanOption EnableDiamondCompat = new BooleanOption(this, "mekce", "EnableDiamondCompat", true,
             "Allows oredict'ed diamonds to be used in the enrichment chamber, like synthetic diamonds.");
 
@@ -33,6 +37,18 @@ public class MEKCEConfig extends BaseConfig {
     //public final BooleanOption enableBoPProgression = new BooleanOption(this, "mekce", "enableBoPProgression", true,
     //        "when true and biome's o plenty is installed atomic alloy is made by using ender instead of obsidian");
 
-    //public final BooleanOption EnableSingleUseCardboxes = new BooleanOption(this, "mekce", "EnableSingleUseCardboxes", true,
-    //        "This allows to force single use on cardboxes or not");
+    public final BooleanOption singleUseCardboardBoxes = new BooleanOption(this, "mekce", "EnableSingleUseCardboxes", true,
+          "Consume the Cardboard Box when unpacking a block.");
+
+    public final IntOption ic2SinkTier = new IntOption(this, "mekce", "IC2SinkTier", 4,
+          "IC2 energy tier accepted by machines.", 1, 4);
+
+    public final IntOption ic2SourceTier = new IntOption(this, "mekce", "IC2SourceTier", 4,
+          "IC2 energy tier supplied by generators.", 1, 4);
+
+    public final BooleanOption accurateHeavyWater = new BooleanOption(this, "mekce", "AccurateHeavyWater", true,
+          "Collect heavy water with a filtered Electrolytic Separator. Disable to collect it with a filtered Electric Pump.").setRequiresWorldRestart(true);
+
+    public final IntOption heavyWaterChance = new IntOption(this, "mekce", "AccurateHeavyWaterGen", 5,
+          "One in this many water electrolysis operations captures 1 mB of heavy water with a Filter Upgrade.", 1, Integer.MAX_VALUE);
 }

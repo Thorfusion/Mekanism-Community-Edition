@@ -105,7 +105,7 @@ public class TileEntityElectricPump extends TileEntityElectricBlock implements I
     public TileEntityElectricPump() {
         super("ElectricPump", MachineType.ELECTRIC_PUMP.getStorage());
         inventory = NonNullList.withSize(4, ItemStack.EMPTY);
-        upgradeComponent.setSupported(Upgrade.FILTER);
+        upgradeComponent.setSupported(Upgrade.FILTER, !MekanismConfig.current().mekce.accurateHeavyWater.val());
     }
 
     @Override
@@ -161,7 +161,7 @@ public class TileEntityElectricPump extends TileEntityElectricBlock implements I
     }
 
     public boolean hasFilter() {
-        return upgradeComponent.getInstalledTypes().contains(Upgrade.FILTER);
+        return !MekanismConfig.current().mekce.accurateHeavyWater.val() && upgradeComponent.getUpgrades(Upgrade.FILTER) > 0;
     }
 
     public boolean suck(boolean take) {

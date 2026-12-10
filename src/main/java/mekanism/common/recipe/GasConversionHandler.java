@@ -30,6 +30,8 @@ public class GasConversionHandler {
     private final static Map<IMekanismIngredient<ItemStack>, GasStack> ingredientToGas = new HashMap<>();
 
     public static void addDefaultGasMappings() {
+        addGasMapping("dustSugar", MekanismFluids.Molasse, 90);
+        addGasMapping(new ItemStack(Items.SUGAR), MekanismFluids.Molasse, 90);
         addGasMapping(new ItemStack(Items.FLINT), MekanismFluids.Oxygen, 10);
         addGasMapping("dustSulfur", MekanismFluids.SulfuricAcid, 2);
         addGasMapping("dustSalt", MekanismFluids.HydrogenChloride, 2);

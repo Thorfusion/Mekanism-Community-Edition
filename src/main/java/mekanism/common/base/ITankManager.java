@@ -78,8 +78,10 @@ public interface ITankManager {
                             return;
                         }
 
-                        int toExtract = Math.min(fluidTank.getCapacity() - fluidTank.getFluidAmount(), dropperStored);
-                        fluidTank.fill(FluidUtil.getFluidHandler(stack).drain(toExtract, true), true);
+                        int accepted = fluidTank.fill(FluidUtil.getFluidContained(stack), false);
+                        if (accepted > 0) {
+                            fluidTank.fill(FluidUtil.getFluidHandler(stack).drain(accepted, true), true);
+                        }
 
                         ((EntityPlayerMP) player).sendContainerToPlayer(player.openContainer);
                     } else if (button == 2) { //Dump the tank
