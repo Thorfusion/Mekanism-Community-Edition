@@ -20,4 +20,22 @@ public class UltimateConfig extends BaseConfig {
 
     public final BooleanOption enableFactoryRecipes = new BooleanOption(this, "ultimate", "EnableFactoryRecipes", true,
           "Whether crafting recipes for Ultimate Factories are enabled.").setRequiresGameRestart(true);
+    public final BooleanOption enableSawingFactoryRecipes = new BooleanOption(this, "recipes", "EnableSawingFactoryRecipes", true,
+          "Enable crafting recipes for all Sawing Factory tiers.").setRequiresGameRestart(true);
+
+    public final BooleanOption allowDimensionalStabilizerChunkloading = new BooleanOption(this, "machines",
+          "AllowDimensionalStabilizerChunkloading", true, "Allow Dimensional Stabilizers to keep selected chunks loaded.");
+
+    public final BooleanOption enableDimensionalStabilizerRecipe = new BooleanOption(this, "recipes", "EnableDimensionalStabilizerRecipe",
+          true, "Enable the Dimensional Stabilizer crafting recipe.").setRequiresGameRestart(true);
+
+    public final DoubleOption dimensionalStabilizerEnergyPerChunk = new DoubleOption(this, "usage", "DimensionalStabilizerEnergyPerChunk",
+          5_000D, "Energy used per tick for each loaded chunk.", 0D, Double.MAX_VALUE);
+
+    public final IntOption dimensionalStabilizerEnergyStorageTicks = new IntOption(this, "usage", "DimensionalStabilizerEnergyStorageTicks",
+          400, "Energy buffer duration in ticks when all 25 chunks are selected.", 1, Integer.MAX_VALUE);
+
+    public double getDimensionalStabilizerMaxEnergy() {
+        return Math.max(1D, dimensionalStabilizerEnergyPerChunk.val()) * 25 * dimensionalStabilizerEnergyStorageTicks.val();
+    }
 }

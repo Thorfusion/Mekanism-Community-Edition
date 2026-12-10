@@ -85,6 +85,16 @@ jobs:
       - name: Grant execute permission for Gradle
         run: chmod +x gradlew
 
+      - name: Verify GTNH CodeChicken compatibility
+        shell: bash
+        run: |
+          minecraft_version="$(sed -n 's/^minecraft_version=//p' gradle.properties | tr -d '\r' | tail -n 1)"
+          if [[ "$minecraft_version" == '1.7.10' ]]; then
+            ./gradlew --no-daemon --stacktrace clean compileJava -PcodeChickenVariant=gtnh
+          else
+            echo "GTNH CodeChicken compatibility profile is only applicable to Minecraft 1.7.10."
+          fi
+
       - name: Determine exact artifact names
         id: artifacts
         shell: bash
@@ -122,6 +132,13 @@ jobs:
               exit 1
               ;;
           esac
+
+          if [[ -f src/main/java/mekanism/nuclear/common/MekanismNuclear.java ]]; then
+            artifact_specs+=(Nuclear.jar)
+          fi
+          if [[ -f src/main/java/mekanism/mekasuit/common/MekanismMekaSuit.java ]]; then
+            artifact_specs+=(MekaSuit.jar)
+          fi
 
           echo "prefix=$artifact_prefix" >> "$GITHUB_OUTPUT"
           {
@@ -166,13 +183,14 @@ jobs:
       # Preserve the development Maven publication used by the external test
       # servers. Trusted team PRs publish a unique pr-N-RUN version. Unknown PRs
       # use pull_request on GitHub-hosted runners and never receive credentials.
-      - name: Publish development version to Maven
+      - name: Publish development version to Reposilite
         if: github.event_name != 'pull_request'
-        run: ./gradlew --no-daemon --stacktrace artifactoryPublish
+        run: ./gradlew --no-daemon --no-configuration-cache --stacktrace publish
         env:
           BUILD_VER: >-
             ${{ github.event_name == 'pull_request_target' &&
             format('pr-{0}-{1}', github.event.pull_request.number, github.run_number) || github.run_number }}
+          MAVEN_PUBLISH: 'true'
           MAVEN_URL: ${{ secrets.MAVEN_URL }}
           MAVEN_USERNAME: ${{ secrets.MAVEN_USERNAME }}
           MAVEN_PASSWORD: ${{ secrets.MAVEN_TOKEN }}

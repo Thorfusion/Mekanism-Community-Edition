@@ -4,6 +4,7 @@
       "recipeType": 8
     },
     "item": "mekanismultimate:ultimate_factory",
+    "data": 0,
     "type": "mekanism:item_nbt"
   },
   "pattern": [
@@ -13,6 +14,10 @@
   ],
   "type": "mekanism:ore_shaped",
   "conditions": [
+    {
+      "type": "mekanism:recipe_enabled",
+      "sawingFactory": true
+    },
     {
       "type": "mekanism:recipe_enabled",
       "machineType": "Factory"

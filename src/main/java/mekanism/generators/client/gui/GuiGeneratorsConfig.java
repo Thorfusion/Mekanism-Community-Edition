@@ -10,6 +10,7 @@ import net.minecraftforge.common.config.ConfigElement;
 import net.minecraftforge.common.config.Configuration;
 import net.minecraftforge.fml.client.config.DummyConfigElement.DummyCategoryElement;
 import net.minecraftforge.fml.client.config.GuiConfig;
+import net.minecraftforge.fml.common.Loader;
 import net.minecraftforge.fml.client.config.GuiConfigEntries;
 import net.minecraftforge.fml.client.config.GuiConfigEntries.CategoryEntry;
 import net.minecraftforge.fml.client.config.IConfigElement;
@@ -31,6 +32,10 @@ public class GuiGeneratorsConfig extends GuiConfig {
         list.add(new DummyCategoryElement(LangUtils.localize("mekanism.configgui.ctgy.generators.general"), "mekanism.configgui.ctgy.generators.general", GeneralEntry.class));
         list.add(new DummyCategoryElement(LangUtils.localize("mekanism.configgui.ctgy.generators.generators"), "mekanism.configgui.ctgy.generators.generators", GeneratorsEntry.class));
         list.add(new DummyCategoryElement(LangUtils.localize("mekanism.configgui.ctgy.generators.generation"), "mekanism.configgui.ctgy.generators.generation", GenerationEntry.class));
+        if (Loader.isModLoaded("mekanismmekasuit")) {
+            list.add(new ConfigElement(Mekanism.configurationgenerators.getCategory("mekasuit")
+                  .setLanguageKey("mekanism.configgui.ctgy.generators.mekasuit")));
+        }
         return list;
     }
 

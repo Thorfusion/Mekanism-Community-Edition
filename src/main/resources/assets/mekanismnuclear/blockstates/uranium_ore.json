@@ -1,0 +1,6 @@
+{
+  "variants": {
+    "normal": { "model": "mekanismnuclear:uranium_ore" },
+    "inventory": { "model": "mekanismnuclear:uranium_ore" }
+  }
+}

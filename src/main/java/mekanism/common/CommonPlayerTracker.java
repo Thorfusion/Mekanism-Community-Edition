@@ -10,7 +10,6 @@ import mekanism.common.network.PacketScubaTankData.ScubaTankDataMessage;
 import mekanism.common.network.PacketSecurityUpdate.SecurityPacket;
 import mekanism.common.network.PacketSecurityUpdate.SecurityUpdateMessage;
 import net.minecraft.entity.player.EntityPlayerMP;
-import net.minecraft.server.MinecraftServer;
 import net.minecraftforge.common.MinecraftForge;
 import net.minecraftforge.fml.common.eventhandler.SubscribeEvent;
 import net.minecraftforge.fml.common.gameevent.PlayerEvent.PlayerChangedDimensionEvent;
@@ -25,9 +24,8 @@ public class CommonPlayerTracker {
 
     @SubscribeEvent
     public void onPlayerLoginEvent(PlayerLoggedInEvent event) {
-        MinecraftServer server = event.player.getServer();
         if (!event.player.world.isRemote) {
-            if (server == null || !server.isSinglePlayer()) {
+            if (!((EntityPlayerMP) event.player).connection.netManager.isLocalChannel()) {
                 Mekanism.packetHandler.sendTo(new ConfigSyncMessage(MekanismConfig.local()), (EntityPlayerMP) event.player);
                 Mekanism.logger.info("Sent config to '" + event.player.getDisplayNameString() + ".'");
             }

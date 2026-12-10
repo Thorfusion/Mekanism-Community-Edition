@@ -14,10 +14,9 @@ import mekanism.client.sound.SoundHandler;
 import mekanism.common.Mekanism;
 import mekanism.common.SideData;
 import mekanism.common.base.ISideConfiguration;
-import mekanism.common.inventory.container.ContainerNull;
+import mekanism.common.inventory.container.ContainerMachineConfig;
 import mekanism.common.network.PacketConfigurationUpdate.ConfigurationPacket;
 import mekanism.common.network.PacketConfigurationUpdate.ConfigurationUpdateMessage;
-import mekanism.common.network.PacketSimpleGui.SimpleGuiMessage;
 import mekanism.common.tile.component.TileComponentConfig;
 import mekanism.common.tile.prefab.TileEntityContainerBlock;
 import mekanism.common.util.LangUtils;
@@ -46,7 +45,7 @@ public class GuiSideConfiguration extends GuiMekanismTile<TileEntityContainerBlo
     private int buttonID = 0;
 
     public GuiSideConfiguration(EntityPlayer player, ISideConfiguration tile) {
-        super((TileEntityContainerBlock) tile, new ContainerNull(player, (TileEntityContainerBlock) tile));
+        super((TileEntityContainerBlock) tile, new ContainerMachineConfig(player, (TileEntityContainerBlock) tile));
         ySize = 95;
         configurable = tile;
         ResourceLocation resource = getGuiLocation();
@@ -86,8 +85,7 @@ public class GuiSideConfiguration extends GuiMekanismTile<TileEntityContainerBlo
         super.actionPerformed(guibutton);
         TileEntity tile = (TileEntity) configurable;
         if (guibutton.id == backButton.id) {
-            int guiId = Mekanism.proxy.getGuiId(tile.getBlockType(), tile.getBlockMetadata());
-            Mekanism.packetHandler.sendToServer(new SimpleGuiMessage(Coord4D.get(tile), 0, guiId));
+            mc.playerController.sendEnchantPacket(inventorySlots.windowId, ContainerMachineConfig.BACK);
         } else if (guibutton.id == autoEjectButton.id) {
             Mekanism.packetHandler.sendToServer(new ConfigurationUpdateMessage(ConfigurationPacket.EJECT, Coord4D.get(tile), 0, 0, currentType));
         } else {

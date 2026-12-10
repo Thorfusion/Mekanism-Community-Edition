@@ -162,10 +162,10 @@ public class FusionReactor {
             if (waterToVaporize > 0) {
                 getWaterTank().drain(waterToVaporize, true);
                 getSteamTank().fill(new FluidStack(FluidRegistry.getFluid("steam"), waterToVaporize), true);
+                caseWaterHeat = waterToVaporize * enthalpyOfVaporization / steamTransferEfficiency;
+                caseTemperature -= caseWaterHeat / caseHeatCapacity;
             }
 
-            caseWaterHeat = waterToVaporize * enthalpyOfVaporization / steamTransferEfficiency;
-            caseTemperature -= caseWaterHeat / caseHeatCapacity;
             for (IHeatTransfer source : heatTransfers) {
                 source.simulateHeat();
             }

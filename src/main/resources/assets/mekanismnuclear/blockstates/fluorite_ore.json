@@ -1,0 +1,6 @@
+{
+  "variants": {
+    "normal": { "model": "mekanismnuclear:fluorite_ore" },
+    "inventory": { "model": "mekanismnuclear:fluorite_ore" }
+  }
+}

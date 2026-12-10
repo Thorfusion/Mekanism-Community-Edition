@@ -13,6 +13,7 @@ item.EnergyUpgrade.name=Energy Upgrade
 item.FilterUpgrade.name=Filter Upgrade
 item.MufflingUpgrade.name=Muffling Upgrade
 item.GasUpgrade.name=Gas Upgrade
+tooltip.configurationCard.cleared=Configuration Card cleared.
 item.AnchorUpgrade.name=Anchor Upgrade
 item.Robit.name=Robit
 item.AtomicDisassembler.name=Atomic Disassembler
@@ -488,6 +489,7 @@ gui.inductionMatrix=Induction Matrix
 gui.matrixStats=Matrix Statistics
 gui.turbineStats=Turbine Statistics
 gui.boilerStats=Boiler Statistics
+gui.coolantRate=Coolant Rate
 gui.main=Main
 gui.outputting=Outputting
 gui.receiving=Receiving
@@ -1042,6 +1044,8 @@ gui.passiveGeneration=Passive Generation
 gui.steamProduction=Steam Production
 
 # Config Gui
+mekanism.configgui.ctgy.generators.mekasuit=MekaSuit Modules
+mekanism.configgui.ctgy.generators.mekasuit.tooltip=Solar and geothermal MekaSuit module settings
 mekanism.configgui.ctgy.generators.general=General Settings
 mekanism.configgui.ctgy.generators.generators=Generator Settings
 mekanism.configgui.ctgy.generators.generation=Generation Settings

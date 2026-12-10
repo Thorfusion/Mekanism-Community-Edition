@@ -16,6 +16,10 @@
   "conditions": [
     {
       "type": "mekanism:recipe_enabled",
+      "sawingFactory": true
+    },
+    {
+      "type": "mekanism:recipe_enabled",
       "machineType": "Factory"
     }
   ],

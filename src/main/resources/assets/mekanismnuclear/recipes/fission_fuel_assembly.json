@@ -1,0 +1,10 @@
+{
+  "type": "mekanism:ore_shaped",
+  "pattern": ["ISI", "ITI", "ISI"],
+  "key": {
+    "I": { "type": "forge:ore_dict", "ore": "ingotLead" },
+    "S": { "type": "forge:ore_dict", "ore": "ingotSteel" },
+    "T": { "item": "mekanismultimate:basic_chemical_tank" }
+  },
+  "result": { "item": "mekanismnuclear:fission_fuel_assembly" }
+}
