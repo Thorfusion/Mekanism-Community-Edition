@@ -18,15 +18,19 @@ import net.minecraft.block.Block;
 import net.minecraft.client.renderer.texture.IIconRegister;
 import net.minecraft.entity.EntityLivingBase;
 import net.minecraft.entity.player.EntityPlayer;
+import net.minecraft.entity.player.EntityPlayerMP;
 import net.minecraft.init.Blocks;
+import net.minecraft.item.Item;
 import net.minecraft.item.ItemStack;
 import net.minecraft.nbt.NBTTagCompound;
+import net.minecraft.stats.StatList;
 import net.minecraft.util.ChatComponentText;
 import net.minecraft.util.DamageSource;
 import net.minecraft.world.World;
 import net.minecraftforge.common.MinecraftForge;
 import net.minecraftforge.common.util.ForgeDirection;
 import net.minecraftforge.event.entity.player.UseHoeEvent;
+import net.minecraftforge.event.world.BlockEvent;
 import cpw.mods.fml.common.eventhandler.Event.Result;
 
 public class ItemAtomicDisassembler extends ItemEnergizedTiered
@@ -80,72 +84,91 @@ public class ItemAtomicDisassembler extends ItemEnergizedTiered
 	@Override
 	public boolean onBlockDestroyed(ItemStack itemstack, World world, Block block, int x, int y, int z, EntityLivingBase entityliving)
 	{
-		if(block.getBlockHardness(world, x, y, z) != 0.0D)
-		{
-			setEnergy(itemstack, getEnergy(itemstack) - (general.DISASSEMBLER_USAGE*getEfficiency(itemstack)));
-		}
-		else {
-			setEnergy(itemstack, getEnergy(itemstack) - (general.DISASSEMBLER_USAGE*(getEfficiency(itemstack))/2));
-		}
-
+		setEnergy(itemstack, getEnergy(itemstack) - getDestroyEnergy(itemstack, block.getBlockHardness(world, x, y, z)));
 		return true;
+	}
+
+	private double getDestroyEnergy(ItemStack stack, float hardness)
+	{
+		double cost = general.DISASSEMBLER_USAGE * getEfficiency(stack);
+		return hardness == 0 ? cost / 2 : cost;
 	}
 
 	@Override
 	public boolean onBlockStartBreak(ItemStack itemstack, int x, int y, int z, EntityPlayer player)
 	{
-		super.onBlockStartBreak(itemstack, x, y, z, player);
-
-		if(!player.worldObj.isRemote)
+		World world = player.worldObj;
+		if(world.isRemote || !(player instanceof EntityPlayerMP) || player.capabilities.isCreativeMode || getMode(itemstack) != 3)
 		{
-			Block block = player.worldObj.getBlock(x, y, z);
-			int meta = player.worldObj.getBlockMetadata(x, y, z);
-			
-			if(block == Blocks.lit_redstone_ore)
+			return false;
+		}
+
+		Block block = world.getBlock(x, y, z);
+		int meta = world.getBlockMetadata(x, y, z);
+		ItemStack stack = new ItemStack(block == Blocks.lit_redstone_ore ? Blocks.redstone_ore : block, 1, meta);
+		if(stack.getItem() != null)
+		{
+			for(String name : MekanismUtils.getOreDictName(stack))
 			{
-				block = Blocks.redstone_ore;
-			}
-
-			ItemStack stack = new ItemStack(block, 1, meta);
-			Coord4D orig = new Coord4D(x, y, z, player.worldObj.provider.dimensionId);
-
-			List<String> names = MekanismUtils.getOreDictName(stack);
-
-			boolean isOre = false;
-
-			for(String s : names)
-			{
-				if(s.startsWith("ore") || s.equals("logWood"))
+				if(name.startsWith("ore") || name.equals("logWood"))
 				{
-					isOre = true;
-				}
-			}
-
-			if(getMode(itemstack) == 3 && isOre && !player.capabilities.isCreativeMode)
-			{
-				Set<Coord4D> found = new Finder(player.worldObj, stack, new Coord4D(x, y, z, player.worldObj.provider.dimensionId)).calc();
-
-				for(Coord4D coord : found)
-				{
-					if(coord.equals(orig) || getEnergy(itemstack) < (general.DISASSEMBLER_USAGE*getEfficiency(itemstack)))
+					Coord4D origin = new Coord4D(x, y, z, world.provider.dimensionId);
+					Finder finder = new Finder(world, stack, origin);
+					// The normal player harvest will charge for the original block after this hook.
+					double primaryCost = getDestroyEnergy(itemstack, block.getBlockHardness(world, x, y, z));
+					for(Coord4D coord : finder.calc())
 					{
-						continue;
+						if(!coord.equals(origin) && coord.exists(world) && finder.matches(coord))
+						{
+							harvestNeighbor(itemstack, (EntityPlayerMP)player, coord.xCoord, coord.yCoord, coord.zCoord, primaryCost);
+						}
 					}
-
-					Block block2 = coord.getBlock(player.worldObj);
-
-					block2.onBlockDestroyedByPlayer(player.worldObj, coord.xCoord, coord.yCoord, coord.zCoord, meta);
-					player.worldObj.playAuxSFXAtEntity(null, 2001, coord.xCoord, coord.yCoord, coord.zCoord, meta << 12);
-					player.worldObj.setBlockToAir(coord.xCoord, coord.yCoord, coord.zCoord);
-					block2.breakBlock(player.worldObj, coord.xCoord, coord.yCoord, coord.zCoord, block, meta);
-					block2.dropBlockAsItem(player.worldObj, coord.xCoord, coord.yCoord, coord.zCoord, meta, 0);
-
-					setEnergy(itemstack, getEnergy(itemstack) - (general.DISASSEMBLER_USAGE*getEfficiency(itemstack)));
+					break;
 				}
 			}
 		}
 
 		return false;
+	}
+
+	private void harvestNeighbor(ItemStack stack, EntityPlayerMP player, int x, int y, int z, double primaryCost)
+	{
+		World world = player.worldObj;
+		Block block = world.getBlock(x, y, z);
+		int meta = world.getBlockMetadata(x, y, z);
+		float hardness = block.getBlockHardness(world, x, y, z);
+		double cost = getDestroyEnergy(stack, hardness);
+		if(hardness < 0 || getEnergy(stack) < primaryCost + cost || !world.canMineBlock(player, x, y, z))
+		{
+			return;
+		}
+
+		// Adjacent blocks have no client dig prediction. Post the same survival/adventure break event
+		// without ForgeHooks' speculative air packet, which also requires a connected player.
+		BlockEvent.BreakEvent event = new BlockEvent.BreakEvent(x, y, z, world, block, meta, player);
+		event.setCanceled(player.theItemInWorldManager.getGameType().isAdventure() && !player.isCurrentToolAdventureModeExempt(x, y, z));
+		if(MinecraftForge.EVENT_BUS.post(event) || world.getBlock(x, y, z) != block || world.getBlockMetadata(x, y, z) != meta)
+		{
+			return;
+		}
+
+		boolean canHarvest = block.canHarvestBlock(player, meta);
+		block.onBlockHarvested(world, x, y, z, meta, player);
+		if(block.removedByPlayer(world, player, x, y, z, canHarvest))
+		{
+			setEnergy(stack, getEnergy(stack) - cost);
+			player.addStat(StatList.objectUseStats[Item.getIdFromItem(this)], 1);
+			world.playAuxSFXAtEntity(null, 2001, x, y, z, Block.getIdFromBlock(block) | (meta << 12));
+			block.onBlockDestroyedByPlayer(world, x, y, z, meta);
+			if(canHarvest)
+			{
+				block.harvestBlock(world, player, x, y, z, meta);
+			}
+			if(event.getExpToDrop() > 0)
+			{
+				block.dropXpOnBlockBreak(world, x, y, z, event.getExpToDrop());
+			}
+		}
 	}
 
 	@Override
@@ -356,11 +379,21 @@ public class ItemAtomicDisassembler extends ItemEnergizedTiered
 			{
 				Coord4D coord = pointer.getFromSide(side);
 
-				if(coord.exists(world) && checkID(coord.getBlock(world)) && (coord.getMetadata(world) == stack.getItemDamage() || (MekanismUtils.getOreDictName(stack).contains("logWood") && coord.getMetadata(world) % 4 == stack.getItemDamage() % 4)))
+				if(coord.exists(world) && matches(coord))
 				{
 					loop(coord);
 				}
 			}
+		}
+
+		private boolean matches(Coord4D coord)
+		{
+			if(!checkID(coord.getBlock(world)))
+			{
+				return false;
+			}
+			int meta = coord.getMetadata(world);
+			return meta == stack.getItemDamage() || meta % 4 == stack.getItemDamage() % 4 && MekanismUtils.getOreDictName(stack).contains("logWood");
 		}
 
 		public Set<Coord4D> calc()

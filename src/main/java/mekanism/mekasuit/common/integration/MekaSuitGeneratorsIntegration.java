@@ -32,7 +32,7 @@ import net.minecraftforge.common.MinecraftForge;
 import net.minecraftforge.event.entity.living.LivingHurtEvent;
 
 /**
- * MekaSuit-owned integration with the required Generators module.
+ * MekaSuit-owned integration with the optional Generators module.
  *
  * Keeping this bridge in MekaSuit prevents the stable Generators module from
  * acquiring any knowledge of, or class linkage to, the backport module.
@@ -184,7 +184,7 @@ public final class MekaSuitGeneratorsIntegration
         double production = solarProduction(
               MekaSuitConfig.solarRechargingRate,
               module.getInstalledCount(), temperatureEfficiency,
-              humidityEfficiency, player.worldObj.getSunBrightness(1F),
+              humidityEfficiency, player.worldObj.provider.getSunBrightnessFactor(1F),
               raining);
         armor.setEnergy(helmet, armor.getEnergy(helmet) + production);
     }

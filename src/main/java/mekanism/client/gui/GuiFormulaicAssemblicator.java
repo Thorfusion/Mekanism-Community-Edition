@@ -65,6 +65,11 @@ public class GuiFormulaicAssemblicator extends GuiMekanism
 		
 		fontRendererObj.drawString(tileEntity.getInventoryName(), (xSize/2)-(fontRendererObj.getStringWidth(tileEntity.getInventoryName())/2), 6, 0x404040);
 		fontRendererObj.drawString(LangUtils.localize("container.inventory"), 8, (ySize - 96) + 2, 0x404040);
+
+		if(overStockControl(xAxis, yAxis))
+		{
+			drawCreativeTabHoveringText(LangUtils.localize("gui.stockControl") + ": " + LangUtils.transOnOff(tileEntity.stockControl), xAxis, yAxis);
+		}
 		
 		if(xAxis >= 44 && xAxis <= 60 && yAxis >= 75 && yAxis <= 91)
 		{
@@ -105,6 +110,9 @@ public class GuiFormulaicAssemblicator extends GuiMekanism
 		
 		int xAxis = mouseX - guiWidth;
 		int yAxis = mouseY - guiHeight;
+
+		int stockTextureY = tileEntity.formula == null ? 80 : (overStockControl(xAxis, yAxis) ? 48 : 64);
+		drawTexturedModalRect(guiWidth + 26, guiHeight + 75, 238, stockTextureY, 16, 16);
 		
 		if(!tileEntity.autoMode)
 		{
@@ -216,6 +224,11 @@ public class GuiFormulaicAssemblicator extends GuiMekanism
 		return tileEntity.formula == null && tileEntity.inventory[2] != null && tileEntity.inventory[2].getItem() instanceof ItemCraftingFormula &&
 				((ItemCraftingFormula)tileEntity.inventory[2].getItem()).getInventory(tileEntity.inventory[2]) == null;
 	}
+
+	private boolean overStockControl(int x, int y)
+	{
+		return x >= 26 && x < 42 && y >= 75 && y < 91;
+	}
 	
 	@Override
 	protected void mouseClicked(int mouseX, int mouseY, int button)
@@ -278,6 +291,14 @@ public class GuiFormulaicAssemblicator extends GuiMekanism
 			
 			if(tileEntity.formula != null)
 			{
+				if(overStockControl(xAxis, yAxis))
+				{
+					SoundHandler.playSound("gui.button.press");
+					ArrayList data = new ArrayList();
+					data.add(5);
+					Mekanism.packetHandler.sendToServer(new TileEntityMessage(Coord4D.get(tileEntity), data));
+				}
+
 				if(xAxis >= 107 && xAxis <= 123 && yAxis >= 75 && yAxis <= 91)
 				{
 					SoundHandler.playSound("gui.button.press");

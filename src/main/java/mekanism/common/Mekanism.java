@@ -263,6 +263,13 @@ public class Mekanism
 			}));
 		}
 
+		CraftingManager.getInstance().getRecipeList().add(new ShapedMekanismRecipe(new ItemStack(MekanismItems.BronzeNugget, 9), new Object[]{
+				"*", '*', "ingotBronze"
+		}));
+		CraftingManager.getInstance().getRecipeList().add(new ShapedMekanismRecipe(new ItemStack(MekanismItems.Ingot, 1, 2), new Object[]{
+				"***", "***", "***", '*', "nuggetBronze"
+		}));
+
 		if (MekanismConfig.recipes.enableSteelBlock) {
 			CraftingManager.getInstance().getRecipeList().add(new ShapedMekanismRecipe(new ItemStack(MekanismBlocks.BasicBlock, 1, 5), new Object[]{
 					"***", "***", "***", Character.valueOf('*'), "ingotSteel"
@@ -1218,6 +1225,11 @@ public class Mekanism
 		OreDictionary.registerOre("pulpWood", MekanismItems.Sawdust);
 		OreDictionary.registerOre("dustWood", MekanismItems.Sawdust);
 		OreDictionary.registerOre("blockSalt", MekanismBlocks.SaltBlock);
+		ItemStack vanillaChest = new ItemStack(Blocks.chest);
+		int chestWoodId = OreDictionary.getOreID("chestWood");
+		if (Arrays.stream(OreDictionary.getOreIDs(vanillaChest)).noneMatch(id -> id == chestWoodId)) {
+			OreDictionary.registerOre("chestWood", vanillaChest);
+		}
 		OreDictionary.registerOre("rawOsmium", MekanismItems.RawOsmiumOre);
 		if (MekanismConfig.recipes.enableRawOsmiumOreDictOreOsmium){
 			OreDictionary.registerOre("oreOsmium", MekanismItems.RawOsmiumOre);
@@ -1248,6 +1260,7 @@ public class Mekanism
 
 		OreDictionary.registerOre("ingot" + mekanismMaterial, new ItemStack(MekanismItems.Ingot, 1, 1));
 		OreDictionary.registerOre("ingotBronze", new ItemStack(MekanismItems.Ingot, 1, 2));
+		OreDictionary.registerOre("nuggetBronze", MekanismItems.BronzeNugget);
 		OreDictionary.registerOre("ingotRefinedGlowstone", new ItemStack(MekanismItems.Ingot, 1, 3));
 		OreDictionary.registerOre("ingotSteel", new ItemStack(MekanismItems.Ingot, 1, 4));
 		OreDictionary.registerOre("ingotCopper", new ItemStack(MekanismItems.Ingot, 1, 5));
@@ -1371,6 +1384,8 @@ public class Mekanism
 	public void loadComplete(FMLLoadCompleteEvent event)
 	{
 		new IMCHandler().onIMCEvent(FMLInterModComms.fetchRuntimeMessages(this));
+		// Include beetroot from mods that register their crops after our recipes.
+		BiofuelRecipes.registerBeetrootInputs();
 	}
 
 	@EventHandler

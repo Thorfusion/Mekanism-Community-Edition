@@ -61,19 +61,31 @@ public class RecipeFormula
 	
 	public boolean isIngredient(World world, ItemStack stack)
 	{
-		for(int i = 0; i < 9; i++)
+		return getIngredientPositions(world, stack) != 0;
+	}
+
+	/** Bit mask of the encoded grid positions that accept this ingredient. */
+	public int getIngredientPositions(World world, ItemStack stack)
+	{
+		int positions = 0;
+		resetToRecipe();
+		for(int i = 0; i < input.length; i++)
 		{
+			if(input[i] == null)
+			{
+				continue;
+			}
 			dummy.setInventorySlotContents(i, stack);
 			
 			if(recipe.matches(dummy, world))
 			{
-				return true;
+				positions |= 1 << i;
 			}
 			
 			dummy.setInventorySlotContents(i, input[i]);
 		}
 		
-		return false;
+		return positions;
 	}
 	
 	public boolean isValidFormula(World world)

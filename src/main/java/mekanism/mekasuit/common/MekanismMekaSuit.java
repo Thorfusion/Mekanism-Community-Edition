@@ -1,6 +1,7 @@
 package mekanism.mekasuit.common;
 
 import cpw.mods.fml.client.event.ConfigChangedEvent.OnConfigChangedEvent;
+import cpw.mods.fml.common.Loader;
 import cpw.mods.fml.common.Mod;
 import cpw.mods.fml.common.Mod.EventHandler;
 import cpw.mods.fml.common.Mod.Instance;
@@ -50,7 +51,7 @@ import net.minecraftforge.oredict.OreDictionary;
 @Mod(modid = MekanismMekaSuit.MODID,
       name = "Mekanism Community Edition: MekaSuit",
       version = "GRADLE_MODVERSION",
-      dependencies = "required-after:Mekanism@[GRADLE_MODVERSION];required-after:MekanismUltimate@[GRADLE_MODVERSION];required-after:MekanismGenerators@[GRADLE_MODVERSION];required-after:MekanismTools@[GRADLE_MODVERSION];after:etfuturum",
+      dependencies = "required-after:Mekanism@[GRADLE_MODVERSION];required-after:MekanismUltimate@[GRADLE_MODVERSION];after:MekanismGenerators@[GRADLE_MODVERSION];after:etfuturum",
       guiFactory = "mekanism.mekasuit.client.gui.MekaSuitGuiFactory")
 public final class MekanismMekaSuit implements IModule
 {
@@ -78,7 +79,10 @@ public final class MekanismMekaSuit implements IModule
         configuration.load();
         loadConfiguration();
         MekaSuitItems.register();
-        MekaSuitGeneratorsIntegration.registerItems();
+        if (Loader.isModLoaded("MekanismGenerators"))
+        {
+            MekaSuitGeneratorsIntegration.registerItems();
+        }
         MekaSuitBlocks.register();
         proxy.registerPackets(network);
     }
@@ -104,11 +108,14 @@ public final class MekanismMekaSuit implements IModule
         MinecraftForge.EVENT_BUS.register(MekaSuitMobilityHandler.INSTANCE);
         MinecraftForge.EVENT_BUS.register(MekaSuitModuleDropHandler.INSTANCE);
         FMLCommonHandler.instance().bus().register(MekaSuitModuleDropHandler.INSTANCE);
-        MekaSuitGeneratorsIntegration.registerHandlers();
         NetworkRegistry.INSTANCE.registerGuiHandler(this, proxy);
         Mekanism.modulesLoaded.add(this);
         addRecipes();
-        MekaSuitGeneratorsIntegration.addRecipes();
+        if (Loader.isModLoaded("MekanismGenerators"))
+        {
+            MekaSuitGeneratorsIntegration.registerHandlers();
+            MekaSuitGeneratorsIntegration.addRecipes();
+        }
         Mekanism.logger.info("Loaded Mekanism MekaSuit module.");
     }
 

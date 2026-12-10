@@ -9,6 +9,7 @@ import java.util.Set;
 import mekanism.api.gas.GasRegistry;
 import mekanism.api.gas.GasStack;
 import mekanism.api.infuse.InfuseRegistry;
+import mekanism.api.util.StackUtils;
 import mekanism.common.MekanismItems;
 import mekanism.common.recipe.RecipeHandler.Recipe;
 import mekanism.common.recipe.inputs.InfusionInput;
@@ -43,11 +44,15 @@ public final class BiofuelRecipes {
         crop(new ItemStack(Items.pumpkin_seeds), 1, 2);
         crop(new ItemStack(Items.melon_seeds), 1, 2);
         crop(new ItemStack(Items.apple), 2, 4);
+        crop(new ItemStack(Items.bread), 2, 4);
         crop(new ItemStack(Items.potato), 2, 4);
         crop(new ItemStack(Items.carrot), 2, 4);
         crop(new ItemStack(Items.rotten_flesh), 1, 2);
         crop(new ItemStack(Items.melon), 3, 4);
         crop(new ItemStack(Blocks.pumpkin), 4, 6);
+        crop(new ItemStack(Items.baked_potato), 2, 4);
+        crop(new ItemStack(Items.poisonous_potato), 2, 4);
+        crop(new ItemStack(Blocks.cactus), 1, 2);
         saplings.forEach(this::sapling);
 
         if (reworked) {
@@ -59,7 +64,6 @@ public final class BiofuelRecipes {
                   gas("biomass", 150), new ItemStack(MekanismItems.Substrate), gas("bioethanol", 50), 100, 50));
             add(Recipe.THERMAL_EVAPORATION_PLANT, new ThermalEvaporationRecipe(FluidRegistry.getFluidStack("bioethanol", 5), FluidRegistry.getFluidStack("ethene", 1)));
         } else {
-            add(Recipe.CRUSHER, new CrusherRecipe(new ItemStack(Items.bread), new ItemStack(MekanismItems.BioFuel, 4)));
             add(Recipe.PRESSURIZED_REACTION_CHAMBER, new PressurizedRecipe(new ItemStack(MekanismItems.BioFuel, 2), new FluidStack(FluidRegistry.WATER, 10),
                   gas("hydrogen", 100), new ItemStack(MekanismItems.Substrate), gas("ethene", 100), 0, 100));
         }
@@ -97,6 +101,16 @@ public final class BiofuelRecipes {
             active.recipes.forEach((type, entries) -> entries.forEach(recipe -> type.get().remove(recipe.getInput(), recipe)));
         }
         active = new BiofuelRecipes(reworked);
+        registerBeetrootInputs();
+    }
+
+    public static void registerBeetrootInputs() {
+        for (ItemStack beetroot : OreDictionary.getOres("cropBeetroot", false)) {
+            active.crop(StackUtils.size(beetroot, 1), 2, 4);
+        }
+        for (ItemStack seeds : OreDictionary.getOres("seedBeetroot", false)) {
+            active.crop(StackUtils.size(seeds, 1), 1, 2);
+        }
     }
 
     public static void sync(boolean reworked) {
