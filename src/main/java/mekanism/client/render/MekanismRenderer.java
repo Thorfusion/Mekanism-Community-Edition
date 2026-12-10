@@ -55,8 +55,14 @@ public class MekanismRenderer
 	
 	public static Map<TransmissionType, IIcon> overlays = new HashMap<TransmissionType, IIcon>();
 	
-	private static float lightmapLastX;
-    private static float lightmapLastY;
+	private static final ThreadLocal<RenderStateStack> renderStateStacks = new ThreadLocal<RenderStateStack>()
+	{
+		@Override
+		protected RenderStateStack initialValue()
+		{
+			return new RenderStateStack();
+		}
+	};
 	private static boolean optifineBreak = false;
 	
 	public static int[] directionMap = new int[] {3, 0, 1, 2};
@@ -149,6 +155,9 @@ public class MekanismRenderer
 			RenderThermalEvaporationController.resetDisplayInts();
 			RenderFluidTank.resetDisplayInts();
 			RenderThermoelectricBoiler.resetDisplayInts();
+			RenderConfigurableMachine.resetDisplayInts();
+			RenderTeleporter.resetDisplayInts();
+			MinerVisualRenderer.resetDisplayInts();
 		}
 	}
 	
@@ -460,39 +469,67 @@ public class MekanismRenderer
     
     public static void glowOn(int glow)
     {
-        GL11.glPushAttrib(GL11.GL_LIGHTING_BIT);
-        
-        try {
-        	lightmapLastX = OpenGlHelper.lastBrightnessX;
-        	lightmapLastY = OpenGlHelper.lastBrightnessY;
-        } catch(NoSuchFieldError e) {
-        	optifineBreak = true;
-        }
-        
-        RenderHelper.disableStandardItemLighting();
-        
-        float glowRatioX = Math.min((glow/15F)*240F + lightmapLastX, 240);
-        float glowRatioY = Math.min((glow/15F)*240F + lightmapLastY, 240);
-        
-        if(!optifineBreak)
-        {
-            OpenGlHelper.setLightmapTextureCoords(OpenGlHelper.lightmapTexUnit, glowRatioX, glowRatioY);        	
-        }
+		float lightmapLastX = 0;
+		float lightmapLastY = 0;
+		boolean restoreLightmap = !optifineBreak;
+
+		if(restoreLightmap)
+		{
+			try {
+				lightmapLastX = OpenGlHelper.lastBrightnessX;
+				lightmapLastY = OpenGlHelper.lastBrightnessY;
+			} catch(NoSuchFieldError e) {
+				optifineBreak = true;
+				restoreLightmap = false;
+			}
+		}
+
+		RenderStateStack states = renderStateStacks.get();
+		states.pushLightmap(lightmapLastX, lightmapLastY, restoreLightmap);
+		GL11.glPushAttrib(GL11.GL_LIGHTING_BIT);
+
+		try {
+			RenderHelper.disableStandardItemLighting();
+
+			if(restoreLightmap)
+			{
+				float glowRatioX = Math.min((glow/15F)*240F + lightmapLastX, 240);
+				float glowRatioY = Math.min((glow/15F)*240F + lightmapLastY, 240);
+				OpenGlHelper.setLightmapTextureCoords(OpenGlHelper.lightmapTexUnit, glowRatioX, glowRatioY);
+			}
+		} catch(RuntimeException e) {
+			states.popLightmap();
+			GL11.glPopAttrib();
+			throw e;
+		} catch(Error e) {
+			states.popLightmap();
+			GL11.glPopAttrib();
+			throw e;
+		}
     }
 
     public static void glowOff() 
     {
-    	if(!optifineBreak)
-    	{
-    		OpenGlHelper.setLightmapTextureCoords(OpenGlHelper.lightmapTexUnit, lightmapLastX, lightmapLastY);
-    	}
-    	
+		RenderStateStack states = renderStateStacks.get();
+
+		if(!states.hasLightmap())
+		{
+			return;
+		}
+
+		int state = states.popLightmap();
+		if(states.restoreLightmap[state])
+		{
+			OpenGlHelper.setLightmapTextureCoords(OpenGlHelper.lightmapTexUnit, states.lightmapX[state], states.lightmapY[state]);
+		}
+
         GL11.glPopAttrib();
     }
     
     public static void blendOn()
     {
-		GL11.glPushAttrib(GL11.GL_COLOR_BUFFER_BIT | GL11.GL_LIGHTING_BIT);
+		renderStateStacks.get().blendDepth++;
+		GL11.glPushAttrib(GL11.GL_COLOR_BUFFER_BIT | GL11.GL_CURRENT_BIT | GL11.GL_ENABLE_BIT | GL11.GL_LIGHTING_BIT);
 		GL11.glShadeModel(GL11.GL_SMOOTH);
 		GL11.glDisable(GL11.GL_ALPHA_TEST);
 		GL11.glEnable(GL11.GL_BLEND);
@@ -501,7 +538,15 @@ public class MekanismRenderer
     
     public static void blendOff()
     {
-    	GL11.glPopAttrib();
+		RenderStateStack states = renderStateStacks.get();
+
+		if(states.blendDepth == 0)
+		{
+			return;
+		}
+
+		states.blendDepth--;
+		GL11.glPopAttrib();
     }
 
 	/**
@@ -509,14 +554,59 @@ public class MekanismRenderer
 	 */
 	public static void cullFrontFace()
 	{
+		renderStateStacks.get().cullDepth++;
+		GL11.glPushAttrib(GL11.GL_ENABLE_BIT | GL11.GL_POLYGON_BIT);
 		GL11.glEnable(GL11.GL_CULL_FACE);
 		GL11.glCullFace(GL11.GL_FRONT);
 	}
 
 	public static void disableCullFace()
 	{
-		GL11.glCullFace(GL11.GL_BACK);
-		GL11.glDisable(GL11.GL_CULL_FACE);
+		RenderStateStack states = renderStateStacks.get();
+
+		if(states.cullDepth == 0)
+		{
+			return;
+		}
+
+		states.cullDepth--;
+		GL11.glPopAttrib();
+	}
+
+	private static class RenderStateStack
+	{
+		private float[] lightmapX = new float[4];
+		private float[] lightmapY = new float[4];
+		private boolean[] restoreLightmap = new boolean[4];
+		private int lightmapDepth;
+		private int blendDepth;
+		private int cullDepth;
+
+		private void pushLightmap(float x, float y, boolean restore)
+		{
+			if(lightmapDepth == lightmapX.length)
+			{
+				int newLength = lightmapDepth * 2;
+				lightmapX = Arrays.copyOf(lightmapX, newLength);
+				lightmapY = Arrays.copyOf(lightmapY, newLength);
+				restoreLightmap = Arrays.copyOf(restoreLightmap, newLength);
+			}
+
+			lightmapX[lightmapDepth] = x;
+			lightmapY[lightmapDepth] = y;
+			restoreLightmap[lightmapDepth] = restore;
+			lightmapDepth++;
+		}
+
+		private boolean hasLightmap()
+		{
+			return lightmapDepth > 0;
+		}
+
+		private int popLightmap()
+		{
+			return --lightmapDepth;
+		}
 	}
     
     /**
@@ -681,10 +771,54 @@ public class MekanismRenderer
 	    
 	    GL11.glColor3f(cR, cG, cB);
 	}
+
+	public static void colorFluid(net.minecraftforge.fluids.FluidStack stack)
+	{
+		if(stack == null || stack.getFluid() == null)
+		{
+			resetColor();
+			return;
+		}
+
+		int color = stack.getFluid().getColor(stack);
+		float cR = (color >> 16 & 0xFF) / 255.0F;
+		float cG = (color >> 8 & 0xFF) / 255.0F;
+		float cB = (color & 0xFF) / 255.0F;
+		GL11.glColor3f(cR, cG, cB);
+	}
+
+	public static void deleteDisplayLists(Object displays)
+	{
+		if(displays instanceof DisplayInteger)
+		{
+			((DisplayInteger)displays).delete();
+		}
+		else if(displays instanceof DisplayInteger[])
+		{
+			for(DisplayInteger display : (DisplayInteger[])displays)
+			{
+				deleteDisplayLists(display);
+			}
+		}
+		else if(displays instanceof Map)
+		{
+			for(Object value : ((Map)displays).values())
+			{
+				deleteDisplayLists(value);
+			}
+		}
+		else if(displays instanceof Iterable)
+		{
+			for(Object value : (Iterable)displays)
+			{
+				deleteDisplayLists(value);
+			}
+		}
+	}
     
     public static class DisplayInteger
     {
-    	public int display;
+		public int display = -1;
     	
     	@Override
     	public int hashCode()
@@ -713,10 +847,22 @@ public class MekanismRenderer
     		GL11.glEndList();
     	}
     	
-    	public void render()
-    	{
-    		GL11.glCallList(display);
-    	}
+		public void render()
+		{
+			if(display >= 0)
+			{
+				GL11.glCallList(display);
+			}
+		}
+
+		public void delete()
+		{
+			if(display >= 0)
+			{
+				GLAllocation.deleteDisplayLists(display);
+				display = -1;
+			}
+		}
     }
     
     public static TextureMap getTextureMap(int type)

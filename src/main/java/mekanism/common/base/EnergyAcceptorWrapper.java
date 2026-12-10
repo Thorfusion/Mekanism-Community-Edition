@@ -46,6 +46,19 @@ public abstract class EnergyAcceptorWrapper implements IStrictEnergyAcceptor
 
 	public abstract boolean needsEnergy(ForgeDirection side);
 
+	/**
+	 * Calculates how much energy this acceptor can receive without modifying it.
+	 */
+	public double simulateEnergyToAcceptor(ForgeDirection side, double amount)
+	{
+		if(!canReceiveEnergy(side) || amount <= 0)
+		{
+			return 0;
+		}
+
+		return Math.min(amount, Math.max(0, getMaxEnergy() - getEnergy()));
+	}
+
 	public static class MekanismAcceptor extends EnergyAcceptorWrapper
 	{
 		private IStrictEnergyAcceptor acceptor;
@@ -104,9 +117,7 @@ public abstract class EnergyAcceptorWrapper implements IStrictEnergyAcceptor
 		@Override
 		public double transferEnergyToAcceptor(ForgeDirection side, double amount)
 		{
-			int transferred = acceptor.receiveEnergy(side, Math.min(Integer.MAX_VALUE, toRF(amount)), false);
-			
-			return fromRF(transferred);
+			return CableUtils.emitRF(acceptor, side, amount, false);
 		}
 
 		@Override
@@ -126,7 +137,10 @@ public abstract class EnergyAcceptorWrapper implements IStrictEnergyAcceptor
 		{
 			int rfToSet = toRF(energy);
 			int amountToReceive = rfToSet - acceptor.getEnergyStored(ForgeDirection.UNKNOWN);
-			acceptor.receiveEnergy(ForgeDirection.UNKNOWN, amountToReceive, false);
+			if(amountToReceive > 0)
+			{
+				acceptor.receiveEnergy(ForgeDirection.UNKNOWN, amountToReceive, false);
+			}
 		}
 
 		@Override
@@ -141,9 +155,15 @@ public abstract class EnergyAcceptorWrapper implements IStrictEnergyAcceptor
 			return acceptor.receiveEnergy(side, 1, true) > 0 || getEnergyNeeded(side) > 0;
 		}
 
+		@Override
+		public double simulateEnergyToAcceptor(ForgeDirection side, double amount)
+		{
+			return CableUtils.emitRF(acceptor, side, amount, true);
+		}
+
 		public int toRF(double joules)
 		{
-			return (int)Math.round(joules * general.TO_TE);
+			return (int)Math.max(0, joules * general.TO_TE);
 		}
 
 		public double fromRF(int rf)
@@ -203,6 +223,17 @@ public abstract class EnergyAcceptorWrapper implements IStrictEnergyAcceptor
 		public boolean needsEnergy(ForgeDirection side)
 		{
 			return acceptor.getDemandedEnergy() > 0;
+		}
+
+		@Override
+		public double simulateEnergyToAcceptor(ForgeDirection side, double amount)
+		{
+			if(!canReceiveEnergy(side) || amount <= 0)
+			{
+				return 0;
+			}
+
+			return fromEU(Math.min(Math.min(acceptor.getDemandedEnergy(), toEU(amount)), Integer.MAX_VALUE));
 		}
 
 		public double toEU(double joules)

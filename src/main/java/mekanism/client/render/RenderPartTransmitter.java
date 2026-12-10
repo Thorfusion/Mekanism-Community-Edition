@@ -16,6 +16,7 @@ import cpw.mods.fml.relauncher.Side;
 import cpw.mods.fml.relauncher.SideOnly;
 import mekanism.api.Coord4D;
 import mekanism.api.EnumColor;
+import mekanism.api.MekanismConfig.mekce_client;
 import mekanism.client.model.ModelTransporterBox;
 import mekanism.client.render.MekanismRenderer.DisplayInteger;
 import mekanism.client.render.MekanismRenderer.Model3D;
@@ -31,6 +32,7 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.entity.RenderItem;
 import net.minecraft.client.renderer.entity.RenderManager;
 import net.minecraft.client.renderer.texture.IIconRegister;
+import net.minecraft.entity.Entity;
 import net.minecraft.entity.item.EntityItem;
 import net.minecraft.entity.player.EntityPlayer;
 import net.minecraft.init.Blocks;
@@ -60,11 +62,17 @@ public class RenderPartTransmitter implements IIconSelfRegister
 	private static final int stages = 100;
 	private static final double height = 0.45;
 	private static final double offset = 0.015;
+	private static final int ENERGY_STAGES = 16;
+	private static final int MAX_CACHED_ENERGY_MODELS = 512;
 
 	private ModelTransporterBox modelBox = new ModelTransporterBox();
 
 	private HashMap<ForgeDirection, HashMap<Fluid, DisplayInteger[]>> cachedLiquids = new HashMap<ForgeDirection, HashMap<Fluid, DisplayInteger[]>>();
 	private HashMap<ForgeDirection, HashMap<Integer, DisplayInteger>> cachedOverlays = new HashMap<ForgeDirection, HashMap<Integer, DisplayInteger>>();
+	private DisplayInteger[] cachedEnergy = new DisplayInteger[1 << 16];
+	private int[] cachedEnergyKeys = new int[MAX_CACHED_ENERGY_MODELS];
+	private int cachedEnergyCount = 0;
+	private int nextEnergyCacheEviction = 0;
 
 	private Minecraft mc = Minecraft.getMinecraft();
 
@@ -74,6 +82,30 @@ public class RenderPartTransmitter implements IIconSelfRegister
 	public static RenderPartTransmitter getInstance()
 	{
 		return INSTANCE;
+	}
+
+	public boolean shouldRenderDynamicContents(PartSidedPipe part)
+	{
+		if(!mekce_client.dynamicTransmitterDistanceCulling)
+		{
+			return true;
+		}
+
+		Entity camera = mc.renderViewEntity != null ? mc.renderViewEntity : mc.thePlayer;
+
+		if(camera == null || part == null)
+		{
+			return true;
+		}
+
+		double maxDistance = Math.max(1, mekce_client.dynamicTransmitterRenderDistance);
+		double maxDistanceSq = maxDistance * maxDistance;
+
+		double dx = camera.posX - (part.x() + 0.5);
+		double dy = camera.posY - (part.y() + 0.5);
+		double dz = camera.posZ - (part.z() + 0.5);
+
+		return dx * dx + dy * dy + dz * dz <= maxDistanceSq;
 	}
 
 	public static void init()
@@ -211,18 +243,19 @@ public class RenderPartTransmitter implements IIconSelfRegister
 					ForgeDirection side = ForgeDirection.getOrientation(pos.sideHit);
 
 					pushTransporter();
+					try {
+						GL11.glColor4f(1.0F, 1.0F, 1.0F, 0.8F);
 
-					GL11.glColor4f(1.0F, 1.0F, 1.0F, 0.8F);
+						CCRenderState.changeTexture(mode == 0 ? MekanismRenderer.getItemsTexture() : MekanismRenderer.getBlocksTexture());
+						GL11.glTranslatef((float)vec.x, (float)vec.y, (float)vec.z);
+						GL11.glScalef(0.5F, 0.5F, 0.5F);
+						GL11.glTranslatef(0.5F, 0.5F, 0.5F);
 
-					CCRenderState.changeTexture(mode == 0 ? MekanismRenderer.getItemsTexture() : MekanismRenderer.getBlocksTexture());
-					GL11.glTranslatef((float)vec.x, (float)vec.y, (float)vec.z);
-					GL11.glScalef(0.5F, 0.5F, 0.5F);
-					GL11.glTranslatef(0.5F, 0.5F, 0.5F);
-
-					int display = getOverlayDisplay(world, side, mode).display;
-					GL11.glCallList(display);
-
-					popTransporter();
+						int display = getOverlayDisplay(world, side, mode).display;
+						GL11.glCallList(display);
+					} finally {
+						popTransporter();
+					}
 				}
 			}
 		}
@@ -232,26 +265,21 @@ public class RenderPartTransmitter implements IIconSelfRegister
 
 	public void renderContents(PartUniversalCable cable, Vector3 pos)
 	{
-		if(cable.currentPower == 0)
+		double currentPower = cable.getCurrentPower();
+
+		if(currentPower <= 0.01)
 		{
 			return;
 		}
 
 		push();
-		CCRenderState.reset();
-		CCRenderState.useNormals = true;
-		CCRenderState.startDrawing();
 		GL11.glTranslated(pos.x, pos.y, pos.z);
-
-		for(ForgeDirection side : ForgeDirection.VALID_DIRECTIONS)
-		{
-			renderEnergySide(side, cable);
-		}
+		CCRenderState.changeTexture(MekanismRenderer.getBlocksTexture());
 
 		MekanismRenderer.glowOn();
 		MekanismRenderer.cullFrontFace();
 
-		CCRenderState.draw();
+		getEnergyDisplay(cable, currentPower).render();
 
 		MekanismRenderer.disableCullFace();
 		MekanismRenderer.glowOff();
@@ -263,9 +291,10 @@ public class RenderPartTransmitter implements IIconSelfRegister
 	{
 		push();
 		CCRenderState.reset();
-		CCRenderState.useNormals = true;
+		CodeChickenRenderCompat.setUseNormals(true);
 		CCRenderState.startDrawing();
 		GL11.glTranslated(pos.x, pos.y, pos.z);
+		CCRenderState.changeTexture(MekanismRenderer.getBlocksTexture());
 
 		for(ForgeDirection side : ForgeDirection.VALID_DIRECTIONS)
 		{
@@ -509,9 +538,10 @@ public class RenderPartTransmitter implements IIconSelfRegister
 		push();
 		
 		CCRenderState.reset();
-		CCRenderState.useNormals = true;
+		CodeChickenRenderCompat.setUseNormals(true);
 		CCRenderState.startDrawing();
 		GL11.glTranslated(pos.x, pos.y, pos.z);
+		CCRenderState.changeTexture(MekanismRenderer.getBlocksTexture());
 
 		for(ForgeDirection side : ForgeDirection.VALID_DIRECTIONS)
 		{
@@ -532,7 +562,7 @@ public class RenderPartTransmitter implements IIconSelfRegister
 	public void renderStatic(PartSidedPipe transmitter, int pass)
 	{
 		CCRenderState.reset();
-		CCRenderState.hasColour = true;
+		CodeChickenRenderCompat.setHasColour(true);
 		CCRenderState.setBrightness(transmitter.world(), transmitter.x(), transmitter.y(), transmitter.z());
 
 		for(ForgeDirection side : ForgeDirection.VALID_DIRECTIONS)
@@ -586,25 +616,95 @@ public class RenderPartTransmitter implements IIconSelfRegister
 
 	public void renderEnergySide(ForgeDirection side, PartUniversalCable cable)
 	{
-		CCRenderState.changeTexture(MekanismRenderer.getBlocksTexture());
-		renderTransparency(MekanismRenderer.energyIcon, cable.getModelForSide(side, true), new ColourRGBA(1.0, 1.0, 1.0, cable.currentPower));
+		renderEnergySide(side, cable, cable.getCurrentPower());
+	}
+
+	private void renderEnergySide(ForgeDirection side, PartUniversalCable cable, double power)
+	{
+		renderTransparency(MekanismRenderer.energyIcon, cable.getModelForSide(side, true), new ColourRGBA(1.0, 1.0, 1.0, power));
+	}
+
+	private DisplayInteger getEnergyDisplay(PartUniversalCable cable, double power)
+	{
+		int stage = Math.max(1, Math.min(ENERGY_STAGES - 1, (int)Math.round(power * (ENERGY_STAGES - 1))));
+		int cacheKey = stage;
+
+		for(ForgeDirection side : ForgeDirection.VALID_DIRECTIONS)
+		{
+			cacheKey |= cable.getConnectionType(side).ordinal() << (4 + side.ordinal() * 2);
+		}
+
+		DisplayInteger cached = cachedEnergy[cacheKey];
+
+		if(cached != null)
+		{
+			return cached;
+		}
+
+		DisplayInteger display = DisplayInteger.createAndStart();
+		CCRenderState.reset();
+		CodeChickenRenderCompat.setUseNormals(true);
+		CCRenderState.startDrawing();
+		double alpha = (double)stage / (ENERGY_STAGES - 1);
+		ColourRGBA color = new ColourRGBA(1.0, 1.0, 1.0, alpha);
+
+		for(ForgeDirection side : ForgeDirection.VALID_DIRECTIONS)
+		{
+			renderTransparency(MekanismRenderer.energyIcon, cable.getModelForSide(side, true), color);
+		}
+
+		CCRenderState.draw();
+		display.endList();
+		cacheEnergyDisplay(cacheKey, display);
+		return display;
+	}
+
+	private void cacheEnergyDisplay(int cacheKey, DisplayInteger display)
+	{
+		if(cachedEnergyCount < MAX_CACHED_ENERGY_MODELS)
+		{
+			cachedEnergyKeys[cachedEnergyCount++] = cacheKey;
+		}
+		else {
+			int evictedKey = cachedEnergyKeys[nextEnergyCacheEviction];
+			cachedEnergy[evictedKey].delete();
+			cachedEnergy[evictedKey] = null;
+			cachedEnergyKeys[nextEnergyCacheEviction] = cacheKey;
+			nextEnergyCacheEviction = (nextEnergyCacheEviction + 1) % MAX_CACHED_ENERGY_MODELS;
+		}
+
+		cachedEnergy[cacheKey] = display;
+	}
+
+	private void clearEnergyCache()
+	{
+		for(int i = 0; i < cachedEnergyCount; i++)
+		{
+			int cacheKey = cachedEnergyKeys[i];
+
+			if(cachedEnergy[cacheKey] != null)
+			{
+				cachedEnergy[cacheKey].delete();
+				cachedEnergy[cacheKey] = null;
+			}
+		}
+
+		cachedEnergyCount = 0;
+		nextEnergyCacheEviction = 0;
 	}
 
 	public void renderHeatSide(ForgeDirection side, PartThermodynamicConductor cable)
 	{
-		CCRenderState.changeTexture(MekanismRenderer.getBlocksTexture());
 		renderTransparency(MekanismRenderer.heatIcon, cable.getModelForSide(side, true), ColourTemperature.fromTemperature(cable.temperature, cable.getBaseColour()));
 	}
 
 	public void renderFluidInOut(ForgeDirection side, PartMechanicalPipe pipe)
 	{
-		CCRenderState.changeTexture(MekanismRenderer.getBlocksTexture());
 		renderTransparency(pipe.getTransmitter().getTransmitterNetwork().refFluid.getIcon(), pipe.getModelForSide(side, true), new ColourRGBA(1.0, 1.0, 1.0, pipe.currentScale));
 	}
 
 	public void renderGasSide(ForgeDirection side, PartPressurizedTube tube)
 	{
-		CCRenderState.changeTexture(MekanismRenderer.getBlocksTexture());
 		renderTransparency(tube.getTransmitter().getTransmitterNetwork().refGas.getIcon(), tube.getModelForSide(side, true), new ColourRGBA(1.0, 1.0, 1.0, tube.currentScale));
 	}
 
@@ -668,9 +768,9 @@ public class RenderPartTransmitter implements IIconSelfRegister
 
 	private void popTransporter()
 	{
-		GL11.glPopAttrib();
-		MekanismRenderer.glowOff();
 		MekanismRenderer.blendOff();
+		MekanismRenderer.glowOff();
+		GL11.glPopAttrib();
 		GL11.glPopMatrix();
 	}
 
@@ -804,7 +904,10 @@ public class RenderPartTransmitter implements IIconSelfRegister
 
 	public void resetDisplayInts()
 	{
+		MekanismRenderer.deleteDisplayLists(cachedLiquids);
+		MekanismRenderer.deleteDisplayLists(cachedOverlays);
 		cachedLiquids.clear();
 		cachedOverlays.clear();
+		clearEnergyCache();
 	}
 }

@@ -183,7 +183,7 @@ public class RotaryCondensentratorRecipeHandler extends BaseRecipeHandler
 	}
 
 	@Override
-	public List<String> handleTooltip(GuiRecipe gui, List<String> currenttip, int recipe)
+	protected void addRecipeTooltips(GuiRecipe gui, List<String> currenttip, int recipe)
 	{
 		Point point = GuiDraw.getMousePosition();
 
@@ -198,8 +198,6 @@ public class RotaryCondensentratorRecipeHandler extends BaseRecipeHandler
 		{
 			currenttip.add(LangUtils.localizeFluidStack(((CachedIORecipe)arecipes.get(recipe)).fluidStack));
 		}
-
-		return super.handleTooltip(gui, currenttip, recipe);
 	}
 
 	@Override

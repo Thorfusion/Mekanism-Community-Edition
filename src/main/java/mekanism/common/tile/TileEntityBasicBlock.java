@@ -9,6 +9,7 @@ import java.util.List;
 
 import mekanism.api.Coord4D;
 import mekanism.api.MekanismConfig.general;
+import mekanism.api.MekanismConfig.mekce_client;
 import mekanism.api.Range4D;
 import mekanism.common.Mekanism;
 import mekanism.common.base.IChunkLoadHandler;
@@ -28,16 +29,19 @@ import net.minecraft.entity.player.EntityPlayerMP;
 import net.minecraft.item.ItemStack;
 import net.minecraft.nbt.NBTTagCompound;
 import net.minecraft.tileentity.TileEntity;
+import net.minecraftforge.common.util.ForgeDirection;
 import cpw.mods.fml.common.Optional.Interface;
 import cpw.mods.fml.common.Optional.Method;
+import cpw.mods.fml.relauncher.Side;
+import cpw.mods.fml.relauncher.SideOnly;
 
 @Interface(iface = "ic2.api.tile.IWrenchable", modid = "IC2")
 public abstract class TileEntityBasicBlock extends TileEntity implements IWrenchable, ITileNetwork, IChunkLoadHandler, IFrequencyHandler
 {
 	/** The direction this block is facing. */
-	public int facing;
+	public int facing = ForgeDirection.NORTH.ordinal();
 
-	public int clientFacing;
+	public int clientFacing = facing;
 
 	/** The players currently using this block. */
 	public HashSet<EntityPlayer> playersUsing = new HashSet<EntityPlayer>();
@@ -51,6 +55,14 @@ public abstract class TileEntityBasicBlock extends TileEntity implements IWrench
 	public boolean doAutoSync = true;
 
 	public List<ITileComponent> components = new ArrayList<ITileComponent>();
+
+	@Override
+	@SideOnly(Side.CLIENT)
+	public double getMaxRenderDistanceSquared()
+	{
+		double distance = Math.max(1, mekce_client.tesrGlobalRenderDistance);
+		return distance * distance;
+	}
 
 	@Override
 	public void updateEntity()
@@ -173,7 +185,15 @@ public abstract class TileEntityBasicBlock extends TileEntity implements IWrench
 	{
 		super.readFromNBT(nbtTags);
 
-		facing = nbtTags.getInteger("facing");
+		if(nbtTags.hasKey("facing"))
+		{
+			int savedFacing = nbtTags.getInteger("facing");
+			if(savedFacing >= 0 && savedFacing < ForgeDirection.VALID_DIRECTIONS.length)
+			{
+				facing = savedFacing;
+			}
+		}
+
 		redstone = nbtTags.getBoolean("redstone");
 
 		for(ITileComponent component : components)

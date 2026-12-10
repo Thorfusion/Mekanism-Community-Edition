@@ -1,4 +1,5 @@
 import com.gtnewhorizons.retrofuturagradle.mcp.ReobfuscatedJar
+import org.gradle.authentication.http.BasicAuthentication
 
 plugins {
     id 'java-library'
@@ -13,6 +14,11 @@ def baseModVersion = mod_version
 def buildVersion = System.getenv('BUILD_VER')
 if (buildVersion) {
     mod_version = "${baseModVersion}-${buildVersion}"
+}
+
+def codeChickenVariant = (findProperty('codeChickenVariant') ?: 'legacy').toString().trim().toLowerCase()
+if (!['legacy', 'gtnh'].contains(codeChickenVariant)) {
+    throw new GradleException("Unsupported CodeChicken dependency variant '${codeChickenVariant}'. Use 'legacy' or 'gtnh'.")
 }
 
 group = 'mekanism'
@@ -44,6 +50,7 @@ repositories {
         content {
             includeGroup 'com.gtnewhorizons'
             includeGroupByRegex 'com\\.gtnewhorizons\\..+'
+            includeGroup 'com.github.GTNewHorizons'
         }
     }
 
@@ -70,28 +77,61 @@ repositories {
             artifact()
         }
     }
-    // These repositories replace the old Thorfusion proxy named "central".
-    // Keep them last so normal dependencies are resolved from their upstream homes.
+    maven {
+        name = 'CurseMaven'
+        url = uri('https://www.cursemaven.com')
+        content { includeGroup 'curse.maven' }
+    }
+    // Keep these last so normal dependencies are resolved from their upstream homes.
     maven {
         name = 'Thorfusion Releases'
-        url = uri('https://maven.thorfusion.com/artifactory/thorfusion/')
+        url = uri('https://mavenfiles.thorfusion.com/thorfusion/')
         content { includeGroup 'inventorytweaks' }
     }
     maven {
         name = 'Thorfusion Development'
-        url = uri('https://maven.thorfusion.com/artifactory/dev/')
+        url = uri('https://mavenfiles.thorfusion.com/dev/')
         content { includeGroup 'inventorytweaks' }
     }
 }
 
 dependencies {
-    implementation "codechicken:CodeChickenLib:${minecraft_version}-${CCLIB_version}:dev"
-    implementation "codechicken:ForgeMultipart:${minecraft_version}-${FMP_version}:dev"
-    implementation "codechicken:NotEnoughItems:${minecraft_version}-${NEI_version}:dev"
-    implementation "codechicken:CodeChickenCore:${minecraft_version}-${CCC_version}:dev"
+    testImplementation 'junit:junit:4.13.2'
+
+    if (codeChickenVariant == 'gtnh') {
+        // Current GTNH CodeChickenCore contains the codechicken.lib API. Adding
+        // GTNH CodeChickenLib separately would put duplicate classes on the
+        // compile and runtime classpaths.
+        implementation("com.github.GTNewHorizons:CodeChickenCore:${gtnh_CCC_version}:dev") {
+            transitive = false
+        }
+        implementation("com.github.GTNewHorizons:ForgeMultipart:${gtnh_FMP_version}:dev") {
+            transitive = false
+        }
+        implementation("com.github.GTNewHorizons:NotEnoughItems:${gtnh_NEI_version}:dev") {
+            // NEI shades its ANTLR runtime and uses the CodeChickenCore selected above.
+            transitive = false
+        }
+    } else {
+        implementation "codechicken:CodeChickenLib:${minecraft_version}-${CCLIB_version}:dev"
+        implementation "codechicken:ForgeMultipart:${minecraft_version}-${FMP_version}:dev"
+        implementation "codechicken:CodeChickenCore:${minecraft_version}-${CCC_version}:dev"
+        implementation "codechicken:NotEnoughItems:${minecraft_version}-${NEI_version}:dev"
+    }
     implementation "inventorytweaks:inventory-tweaks:1.7.10-1.60.0:api"
     implementation "net.industrial-craft:industrialcraft-2:2.2.828-experimental:api"
     implementation "mcp.mobius.waila:Waila:1.5.10_1.7.10:dev"
+
+    // Optional compile-time API only. Angelica is never bundled or required at runtime.
+    compileOnly("com.github.GTNewHorizons:Angelica:${angelica_version}:api") {
+        transitive = false
+    }
+
+    // Optional at runtime. RFG deobfuscates the public CurseForge jar so the
+    // integration can compile against the same FMUSE build players install.
+    compileOnly(rfg.deobf('curse.maven:flans-mod-ultimate-stability-edition-344089:5644968')) {
+        transitive = false
+    }
 
     // Optional integrations that are intentionally checked into libs/.
     compileOnly fileTree(dir: 'libs', include: ['*.jar'])
@@ -106,20 +146,12 @@ minecraft {
     injectedTags.put('GRADLE_VERSIONMOD', alt_version)
     // RFG 2.0.4 serializes only one replacement-file pattern, so use one
     // brace glob for every module entry point.
-    tagReplacementFiles.add('{Mekanism.java,MekanismGenerators.java,MekanismTools.java,DefenseTech.java,MekanismUltimate.java}')
+    tagReplacementFiles.add('{Mekanism.java,MekanismGenerators.java,MekanismTools.java,DefenseTech.java,MekanismUltimate.java,MekanismNuclear.java,MekanismMekaSuit.java}')
 }
 
 tasks.named('processResources') {
     exclude 'mcmod.info'
     exclude '**/*.blend*'
-}
-
-tasks.named('jar') {
-    manifest {
-        attributes(
-                'FMLCorePlugin': 'mekanism.common.asm.LoadingHook',
-                'FMLCorePluginContainsFMLMod': 'true')
-    }
 }
 
 def artifactOutputDir = layout.projectDirectory.dir('output')
@@ -132,18 +164,17 @@ tasks.register('coreJar', Jar) {
     dependsOn reobfuscatedJar
     archiveClassifier.set('Core')
     destinationDirectory.set(artifactOutputDir)
-    manifest {
-        attributes(
-                'FMLCorePlugin': 'mekanism.common.asm.LoadingHook',
-                'FMLCorePluginContainsFMLMod': 'true')
-    }
     from('etc/core') {
         include '*.info'
         expand 'version': mod_version, 'mc_version': minecraft_version, 'fmp_version': FMP_version
     }
     from(reobfuscatedContents) {
         exclude 'mekanism/tools/**', 'mekanism/generators/**', 'mekanism/defense/**',
-                'defense/**', 'assets/defense/**', 'mcmod.info', 'mekanism/ultimate/**'
+                'defense/**', 'assets/defense/**', 'mcmod.info', 'mekanism/ultimate/**',
+                'assets/mekanismultimate/**',
+                'mekanism/nuclear/**', 'assets/mekanismnuclear/**',
+                'mekanism/mekasuit/**', 'assets/mekanismmekasuit/**',
+                'assets/mekanismgenerators/**'
     }
 }
 
@@ -151,11 +182,6 @@ tasks.register('alltJar', Jar) {
     dependsOn reobfuscatedJar
     archiveClassifier.set('ALL')
     destinationDirectory.set(artifactOutputDir)
-    manifest {
-        attributes(
-                'FMLCorePlugin': 'mekanism.common.asm.LoadingHook',
-                'FMLCorePluginContainsFMLMod': 'true')
-    }
     from('etc/all') {
         include '*.info'
         expand 'version': mod_version, 'mc_version': minecraft_version, 'fmp_version': FMP_version
@@ -188,7 +214,7 @@ tasks.register('generatorsJar', Jar) {
         expand 'version': mod_version, 'mc_version': minecraft_version, 'fmp_version': FMP_version
     }
     from(reobfuscatedContents) {
-        include 'mekanism/generators/**'
+        include 'mekanism/generators/**', 'assets/mekanismgenerators/**'
         exclude 'mcmod.info'
     }
 }
@@ -219,7 +245,35 @@ tasks.register('ultimateJar', Jar) {
         include 'logo.png'
     }
     from(reobfuscatedContents) {
-        include 'mekanism/ultimate/**'
+        include 'mekanism/ultimate/**', 'assets/mekanismultimate/**'
+        exclude 'mcmod.info'
+    }
+}
+
+tasks.register('nuclearJar', Jar) {
+    dependsOn reobfuscatedJar
+    archiveClassifier.set('Nuclear')
+    destinationDirectory.set(artifactOutputDir)
+    from('etc/nuclear') {
+        include '*.info'
+        expand 'version': mod_version, 'mc_version': minecraft_version, 'fmp_version': FMP_version
+    }
+    from(reobfuscatedContents) {
+        include 'mekanism/nuclear/**', 'assets/mekanismnuclear/**'
+        exclude 'mcmod.info'
+    }
+}
+
+tasks.register('mekasuitJar', Jar) {
+    dependsOn reobfuscatedJar
+    archiveClassifier.set('MekaSuit')
+    destinationDirectory.set(artifactOutputDir)
+    from('etc/mekasuit') {
+        include '*.info'
+        expand 'version': mod_version, 'mc_version': minecraft_version, 'fmp_version': FMP_version
+    }
+    from(reobfuscatedContents) {
+        include 'mekanism/mekasuit/**', 'assets/mekanismmekasuit/**'
         exclude 'mcmod.info'
     }
 }
@@ -236,11 +290,6 @@ tasks.register('devJar', Jar) {
     archiveClassifier.set('DEV')
     destinationDirectory.set(artifactOutputDir)
     from sourceSets.main.java.srcDirs
-    manifest {
-        attributes(
-                'FMLCorePlugin': 'mekanism.common.asm.LoadingHook',
-                'FMLCorePluginContainsFMLMod': 'true')
-    }
     from('etc/all') {
         include '*.info'
         expand 'version': mod_version, 'mc_version': minecraft_version, 'fmp_version': FMP_version
@@ -268,7 +317,9 @@ def distributionArtifacts = [
         tasks.named('apiJar'),
         tasks.named('devJar'),
         tasks.named('defensetechJar'),
-        tasks.named('ultimateJar')
+        tasks.named('ultimateJar'),
+        tasks.named('nuclearJar'),
+        tasks.named('mekasuitJar')
 ]
 
 tasks.register('fullBuild') {
@@ -276,10 +327,6 @@ tasks.register('fullBuild') {
     description = 'Builds every distribution artifact.'
     dependsOn distributionArtifacts
 }
-
-def publishBaseUrl = providers.environmentVariable('MAVEN_URL')
-        .orElse('https://maven.thorfusion.com/artifactory')
-def publishRepository = providers.environmentVariable('MAVEN_REPO').orElse('dev')
 
 publishing {
     publications {
@@ -308,18 +355,36 @@ publishing {
     repositories {
         maven {
             name = 'thorfusion'
-            url = uri("${publishBaseUrl.get().replaceAll('/+$', '')}/${publishRepository.get()}")
-            credentials {
-                username = providers.environmentVariable('MAVEN_USERNAME').orElse('').get()
-                password = providers.environmentVariable('MAVEN_PASSWORD').orElse('').get()
+            def remotePublish = 'true'.equalsIgnoreCase(System.getenv('MAVEN_PUBLISH'))
+            if (!remotePublish) {
+                url = layout.buildDirectory.dir('maven-repository')
+            } else {
+                def baseUrl = System.getenv('MAVEN_URL')
+                if (baseUrl == null || baseUrl.trim().isEmpty()) {
+                    throw new GradleException('MAVEN_URL is required when MAVEN_PUBLISH=true')
+                }
+                def normalized = baseUrl.trim().replaceAll('/+$', '')
+                def repositoryName = System.getenv('MAVEN_REPO')
+                if (repositoryName != null && !repositoryName.trim().isEmpty()) {
+                    normalized += '/' + repositoryName.trim().replaceAll('^/+|/+$', '')
+                }
+                def tokenName = System.getenv('MAVEN_USERNAME')
+                def tokenSecret = System.getenv('MAVEN_PASSWORD')
+                if (tokenName == null || tokenName.trim().isEmpty() ||
+                    tokenSecret == null || tokenSecret.isEmpty()) {
+                    throw new GradleException(
+                        'MAVEN_USERNAME and MAVEN_PASSWORD must contain the Reposilite token name and secret'
+                    )
+                }
+                url = uri(normalized)
+                credentials {
+                    username = tokenName
+                    password = tokenSecret
+                }
+                authentication {
+                    basic(BasicAuthentication)
+                }
             }
         }
     }
-}
-
-// Keep the workflow-facing task name while publishing through Gradle's maintained Maven Publish plugin.
-tasks.register('artifactoryPublish') {
-    group = 'publishing'
-    description = 'Publishes the complete artifact set to the configured Maven repository.'
-    dependsOn tasks.named('publishMavenJavaPublicationToThorfusionRepository')
 }

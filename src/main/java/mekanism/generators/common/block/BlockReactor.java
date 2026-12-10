@@ -7,8 +7,10 @@ import mekanism.api.Coord4D;
 import mekanism.common.CTMData;
 import mekanism.common.Mekanism;
 import mekanism.common.base.IBlockCTM;
+import mekanism.common.base.IBlockOcclusion;
 import mekanism.common.tile.TileEntityBasicBlock;
 import mekanism.common.tile.TileEntityElectricBlock;
+import mekanism.common.util.BlockOcclusionUtils;
 import mekanism.common.util.LangUtils;
 import mekanism.common.util.MekanismUtils;
 import mekanism.generators.common.GeneratorsBlocks;
@@ -38,7 +40,7 @@ import buildcraft.api.tools.IToolWrench;
 import cpw.mods.fml.relauncher.Side;
 import cpw.mods.fml.relauncher.SideOnly;
 
-public class BlockReactor extends BlockContainer implements IBlockCTM
+public class BlockReactor extends BlockContainer implements IBlockCTM, IBlockOcclusion
 {
 	public IIcon[][] icons = new IIcon[16][16];
 
@@ -329,11 +331,14 @@ public class BlockReactor extends BlockContainer implements IBlockCTM
 	@SideOnly(Side.CLIENT)
 	public boolean shouldSideBeRendered(IBlockAccess world, int x, int y, int z, int side)
 	{
-		Coord4D obj = new Coord4D(x, y, z).getFromSide(ForgeDirection.getOrientation(side).getOpposite());
+		ForgeDirection offset = ForgeDirection.getOrientation(side).getOpposite();
+		int blockX = x + offset.offsetX;
+		int blockY = y + offset.offsetY;
+		int blockZ = z + offset.offsetZ;
 		
 		if(this == GeneratorsBlocks.ReactorGlass)
 		{
-			int metadata = obj.getMetadata(world);
+			int metadata = world.getBlockMetadata(blockX, blockY, blockZ);
 			
 			switch(metadata)
 			{
@@ -344,9 +349,18 @@ public class BlockReactor extends BlockContainer implements IBlockCTM
 					return super.shouldSideBeRendered(world, x, y, z, side);
 			}
 		}
-		else {
-			return super.shouldSideBeRendered(world, x, y, z, side);
+		else if(isFullOpaqueCube(world, blockX, blockY, blockZ))
+		{
+			return !BlockOcclusionUtils.isFullOpaqueCube(world, x, y, z);
 		}
+
+		return super.shouldSideBeRendered(world, x, y, z, side);
+	}
+
+	@Override
+	public boolean isFullOpaqueCube(IBlockAccess world, int x, int y, int z)
+	{
+		return this == GeneratorsBlocks.Reactor && ReactorBlockType.get(this, world.getBlockMetadata(x, y, z)) != null;
 	}
 	
 	@Override

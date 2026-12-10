@@ -3,6 +3,7 @@ package mekanism.common;
 import io.netty.buffer.ByteBuf;
 
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.List;
 
 import mekanism.api.MekanismConfig.general;
@@ -91,6 +92,11 @@ import cpw.mods.fml.relauncher.Side;
 public class PacketHandler
 {
 	public SimpleNetworkWrapper netHandler = NetworkRegistry.INSTANCE.newSimpleChannel("MEK");
+
+	private long receiverCacheTick = Long.MIN_VALUE;
+	private int receiverCachePlayerCount = -1;
+	private final HashMap<EntityPlayerMP, Range4D> receiverPlayerRanges = new HashMap<>();
+	private final HashMap<Integer, List<EntityPlayerMP>> receiverPlayersByDimension = new HashMap<>();
 	
 	public void initialize()
 	{
@@ -372,15 +378,62 @@ public class PacketHandler
 	{
 		MinecraftServer server = MinecraftServer.getServer();
 
-		if(server != null)
+		if(server == null || range == null)
 		{
-			for(EntityPlayerMP player : (List<EntityPlayerMP>)server.getConfigurationManager().playerEntityList)
+			return;
+		}
+
+		long tick = server.getTickCounter();
+
+		int playerCount = server.getConfigurationManager().playerEntityList.size();
+
+		if(tick != receiverCacheTick || playerCount != receiverCachePlayerCount)
+		{
+			rebuildReceiverCache(server, tick);
+		}
+
+		List<EntityPlayerMP> dimensionPlayers = receiverPlayersByDimension.get(range.dimensionId);
+
+		if(dimensionPlayers == null || dimensionPlayers.isEmpty())
+		{
+			return;
+		}
+
+		for(EntityPlayerMP player : dimensionPlayers)
+		{
+			Range4D playerRange = receiverPlayerRanges.get(player);
+
+			if(playerRange != null && playerRange.intersects(range))
 			{
-				if(player.dimension == range.dimensionId && Range4D.getChunkRange(player).intersects(range))
-				{
-					sendTo(message, player);
-				}
+				sendTo(message, player);
 			}
 		}
 	}
+
+	private void rebuildReceiverCache(MinecraftServer server, long tick)
+	{
+		receiverPlayerRanges.clear();
+		receiverPlayersByDimension.clear();
+
+		List<EntityPlayerMP> players = (List<EntityPlayerMP>)server.getConfigurationManager().playerEntityList;
+		receiverCachePlayerCount = players.size();
+
+		for(EntityPlayerMP player : players)
+		{
+			receiverPlayerRanges.put(player, Range4D.getChunkRange(player));
+
+			List<EntityPlayerMP> playersByDimension = receiverPlayersByDimension.get(player.dimension);
+
+			if(playersByDimension == null)
+			{
+				playersByDimension = new ArrayList<>();
+				receiverPlayersByDimension.put(player.dimension, playersByDimension);
+			}
+
+			playersByDimension.add(player);
+		}
+
+		receiverCacheTick = tick;
+	}
+
 }

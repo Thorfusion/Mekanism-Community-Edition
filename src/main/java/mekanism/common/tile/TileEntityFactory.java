@@ -433,14 +433,20 @@ public class TileEntityFactory extends TileEntityNoisyElectricBlock implements I
 
     public void updateOutputSlots() {
         if (configComponent != null) {
-            int[] outputSlots = new int[tier.processes + (recipeType.isChance() ? 1 : 0)];
+            SideData output = configComponent.getOutputs(TransmissionType.ITEM).get(2);
+            int slotCount = tier.processes + (recipeType.isChance() ? 1 : 0);
+            if (output.availableSlots.length == slotCount) {
+                return;
+            }
+            int[] outputSlots = new int[slotCount];
             for (int process = 0; process < tier.processes; process++) {
                 outputSlots[process] = getOutputSlot(process);
             }
             if (recipeType.isChance()) {
                 outputSlots[outputSlots.length - 1] = 4;
             }
-            configComponent.getOutputs(TransmissionType.ITEM).get(2).availableSlots = outputSlots;
+            output.availableSlots = outputSlots;
+            ejectorComponent.setOutputData(TransmissionType.ITEM, output);
         }
     }
 
@@ -614,6 +620,7 @@ public class TileEntityFactory extends TileEntityNoisyElectricBlock implements I
 
             if (recipeType != oldRecipe) {
                 secondaryEnergyPerTick = getSecondaryEnergyPerTick(recipeType);
+                MekanismUtils.updateBlock(worldObj, xCoord, yCoord, zCoord);
             }
             updateOutputSlots();
 
@@ -651,18 +658,22 @@ public class TileEntityFactory extends TileEntityNoisyElectricBlock implements I
 
     @Override
     public void readFromNBT(NBTTagCompound nbtTags) {
-        super.readFromNBT(nbtTags);
-
-        clientActive = isActive = nbtTags.getBoolean("isActive");
         RecipeType oldRecipe = recipeType;
-        recipeType = RecipeType.values()[nbtTags.getInteger("recipeType")];
+        if (nbtTags.hasKey("recipeType")) {
+            int savedRecipe = nbtTags.getInteger("recipeType");
+            if (savedRecipe >= 0 && savedRecipe < RecipeType.values().length) {
+                recipeType = RecipeType.values()[savedRecipe];
+            }
+        }
+        // Components restore their per-slot state during the superclass read.
+        updateOutputSlots();
         upgradeComponent.setSupported(Upgrade.GAS, recipeType.fuelEnergyUpgrades());
+        super.readFromNBT(nbtTags);
+        clientActive = isActive = nbtTags.getBoolean("isActive");
 
         if (recipeType != oldRecipe) {
             secondaryEnergyPerTick = getSecondaryEnergyPerTick(recipeType);
         }
-        updateOutputSlots();
-
         recipeTicks = nbtTags.getInteger("recipeTicks");
         controlType = RedstoneControl.values()[nbtTags.getInteger("controlType")];
         sorting = nbtTags.getBoolean("sorting");

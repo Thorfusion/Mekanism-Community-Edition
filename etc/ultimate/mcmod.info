@@ -1,8 +1,8 @@
 [
   {
     "modid": "MekanismUltimate",
-    "name": "Mekanism Community Edition: Ultimate (Beta)",
-    "description": "Mekanism Ultimate module of Mekanism CE.",
+    "name": "Mekanism Community Edition: Ultimate",
+    "description": "Mekanism Ultimate module of Mekanism CE, with optional Et Futurum Requiem Elytra integration.",
     "version": "${version}",
     "mcversion": "${mc_version}",
     "updateUrl": "",

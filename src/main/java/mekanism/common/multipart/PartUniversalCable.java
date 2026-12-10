@@ -3,9 +3,8 @@ package mekanism.common.multipart;
 import ic2.api.energy.tile.IEnergySource;
 
 import java.util.Collection;
-import java.util.List;
 
-import mekanism.api.MekanismConfig.client;
+import mekanism.api.MekanismConfig.mekce_client;
 import mekanism.api.MekanismConfig.general;
 import mekanism.api.energy.EnergyStack;
 import mekanism.api.energy.ICableOutputter;
@@ -39,7 +38,7 @@ public class PartUniversalCable extends PartTransmitter<EnergyAcceptorWrapper, E
 
 	public static TransmitterIcons cableIcons = new TransmitterIcons(4, 8);
 
-	public double currentPower = 0;
+	private boolean shareSavePending = false;
 	public double lastWrite = 0;
 
 	public EnergyStack buffer = new EnergyStack(0);
@@ -53,27 +52,31 @@ public class PartUniversalCable extends PartTransmitter<EnergyAcceptorWrapper, E
 	@Override
 	public void update()
 	{
-		if(world().isRemote)
+		if(!world().isRemote)
 		{
-			double targetPower = getTransmitter().hasTransmitterNetwork() ? getTransmitter().getTransmitterNetwork().clientEnergyScale : 0;
+			boolean hasPullConnection = false;
 
-			if(Math.abs(currentPower - targetPower) > 0.01)
+			for(ForgeDirection side : ForgeDirection.VALID_DIRECTIONS)
 			{
-				currentPower = (9 * currentPower + targetPower) / 10;
+				if(getConnectionType(side) == ConnectionType.PULL)
+				{
+					hasPullConnection = true;
+					break;
+				}
 			}
-		} 
-		else {
-			updateShare();
 
-			List<ForgeDirection> sides = getConnections(ConnectionType.PULL);
-
-			if(!sides.isEmpty())
+			if(hasPullConnection)
 			{
 				TileEntity[] connectedOutputters = CableUtils.getConnectedOutputters(tile());
 				double canDraw = tier.cableCapacity/10F;
 
-				for(ForgeDirection side : sides)
+				for(ForgeDirection side : ForgeDirection.VALID_DIRECTIONS)
 				{
+					if(getConnectionType(side) != ConnectionType.PULL)
+					{
+						continue;
+					}
+
 					if(connectedOutputters[side.ordinal()] != null)
 					{
 						TileEntity outputter = connectedOutputters[side.ordinal()];
@@ -95,15 +98,15 @@ public class PartUniversalCable extends PartTransmitter<EnergyAcceptorWrapper, E
 						} 
 						else if(MekanismUtils.useRF() && outputter instanceof IEnergyProvider)
 						{
-							double received = ((IEnergyProvider)outputter).extractEnergy(side.getOpposite(), (int)(canDraw*general.TO_TE), true) * general.FROM_TE;
-							double toDraw = received;
-
-							if(received > 0)
+							int request = Math.min(getRFSpace(), (int)(canDraw / general.FROM_TE));
+							if(request > 0)
 							{
-								toDraw -= takeEnergy(received, true);
+								int drawn = ((IEnergyProvider)outputter).extractEnergy(side.getOpposite(), request, false);
+								if(drawn > 0)
+								{
+									takeEnergy(Math.min(drawn, request) * general.FROM_TE, true);
+								}
 							}
-
-							((IEnergyProvider)outputter).extractEnergy(side.getOpposite(), (int)(toDraw*general.TO_TE), false);
 						}
 						else if(MekanismUtils.useIC2() && CableUtils.getIC2Tile(outputter) instanceof IEnergySource)
 						{
@@ -128,23 +131,31 @@ public class PartUniversalCable extends PartTransmitter<EnergyAcceptorWrapper, E
     @Override
     public void updateShare()
     {
-        if(getTransmitter().hasTransmitterNetwork() && getTransmitter().getTransmitterNetworkSize() > 0)
-        {
-            double last = getSaveShare();
+		double last = getSaveShare();
 
-            if(last != lastWrite)
-            {
-                lastWrite = last;
-                MekanismUtils.saveChunk(tile());
-            }
-        }
+		if(last != lastWrite)
+		{
+			lastWrite = last;
+			shareSavePending = true;
+		}
     }
+
+	public boolean flushShareSave()
+	{
+		if(shareSavePending)
+		{
+			shareSavePending = false;
+			return true;
+		}
+
+		return false;
+	}
 
 	private double getSaveShare()
 	{
-		if(getTransmitter().hasTransmitterNetwork())
+		if(!unloaded && getTransmitter().hasTransmitterNetwork() && getTransmitter().getTransmitterNetworkSize() > 0)
 		{
-			return EnergyNetwork.round(getTransmitter().getTransmitterNetwork().buffer.amount * (1F / getTransmitter().getTransmitterNetwork().transmitters.size()));
+			return getTransmitter().getTransmitterNetwork().buffer.amount / getTransmitter().getTransmitterNetworkSize();
 		}
 		else {
 			return buffer.amount;
@@ -164,6 +175,7 @@ public class PartUniversalCable extends PartTransmitter<EnergyAcceptorWrapper, E
 
 		buffer.amount = nbtTags.getDouble("cacheEnergy");
 		if(buffer.amount < 0) buffer.amount = 0;
+		lastWrite = buffer.amount;
 		tier = Tier.CableTier.values()[nbtTags.getInteger("tier")];
 	}
 
@@ -172,6 +184,7 @@ public class PartUniversalCable extends PartTransmitter<EnergyAcceptorWrapper, E
 	{
 		super.save(nbtTags);
 		
+		lastWrite = getSaveShare();
 		nbtTags.setDouble("cacheEnergy", lastWrite);
 		nbtTags.setInteger("tier", tier.ordinal());
 	}
@@ -193,19 +206,19 @@ public class PartUniversalCable extends PartTransmitter<EnergyAcceptorWrapper, E
 	@Override
 	public IIcon getCenterIcon(boolean opaque)
 	{
-		return cableIcons.getCenterIcon(tier.ordinal());
+		return cableIcons.getCenterIcon(tier.ordinal(), mekce_client.opaqueTransmitters || mekce_client.opaqueUniversalCable);
 	}
 
 	@Override
 	public IIcon getSideIcon(boolean opaque)
 	{
-		return cableIcons.getSideIcon(tier.ordinal());
+		return cableIcons.getSideIcon(tier.ordinal(), mekce_client.opaqueTransmitters || mekce_client.opaqueUniversalCable);
 	}
 
 	@Override
 	public IIcon getSideIconRotated(boolean opaque)
 	{
-		return cableIcons.getSideIcon(4+tier.ordinal());
+		return cableIcons.getSideIcon(4+tier.ordinal(), mekce_client.opaqueTransmitters || mekce_client.opaqueUniversalCable);
 	}
 
 	@Override
@@ -230,10 +243,16 @@ public class PartUniversalCable extends PartTransmitter<EnergyAcceptorWrapper, E
 	@SideOnly(Side.CLIENT)
 	public void renderDynamic(Vector3 pos, float frame, int pass)
 	{
-		if(pass == 0 && !client.opaqueTransmitters)
+		if(pass == 0 && !mekce_client.opaqueTransmitters && !mekce_client.opaqueUniversalCable && RenderPartTransmitter.getInstance().shouldRenderDynamicContents(this))
 		{
 			RenderPartTransmitter.getInstance().renderContents(this, pos);
 		}
+	}
+
+	@SideOnly(Side.CLIENT)
+	public double getCurrentPower()
+	{
+		return getTransmitter().hasTransmitterNetwork() ? getTransmitter().getTransmitterNetwork().currentPower : 0;
 	}
 
 	@Override
@@ -245,8 +264,24 @@ public class PartUniversalCable extends PartTransmitter<EnergyAcceptorWrapper, E
 	@Override
 	public void onChunkUnload()
 	{
-		takeShare();
+		EnergyNetwork network = null;
+		if(!world().isRemote)
+		{
+			network = getTransmitter().getTransmitterNetwork();
+			updateShare();
+
+			if(flushShareSave())
+			{
+				MekanismUtils.saveChunk(tile());
+			}
+		}
+
 		super.onChunkUnload();
+		if(network != null)
+		{
+			// Its energy now belongs to the detached cable. Subsequent unloads share the remainder.
+			network.transmitters.remove(getTransmitter());
+		}
 	}
 
 	@Override
@@ -258,22 +293,37 @@ public class PartUniversalCable extends PartTransmitter<EnergyAcceptorWrapper, E
 	@Override
 	public void takeShare()
 	{
-		if(getTransmitter().hasTransmitterNetwork())
+		if(getTransmitter().hasTransmitterNetwork() && getTransmitter().getTransmitterNetwork().transmitters.contains(getTransmitter()))
 		{
-			getTransmitter().getTransmitterNetwork().buffer.amount -= lastWrite;
-			buffer.amount = lastWrite;
+			EnergyStack networkBuffer = getTransmitter().getTransmitterNetwork().buffer;
+			buffer.amount = Math.min(lastWrite, networkBuffer.amount);
+			networkBuffer.amount -= buffer.amount;
 		}
 	}
 
 	@Override
 	public int receiveEnergy(ForgeDirection from, int maxReceive, boolean simulate)
 	{
-		if(canReceiveEnergy(from))
+		if(maxReceive <= 0 || !canReceiveEnergy(from))
 		{
-			return maxReceive - (int)Math.round(takeEnergy(maxReceive * general.FROM_TE, !simulate) * general.TO_TE);
+			return 0;
 		}
+		int accepted = Math.min(maxReceive, getRFSpace());
+		if(accepted > 0 && !simulate)
+		{
+			takeEnergy(accepted * general.FROM_TE, true);
+		}
+		return accepted;
+	}
 
-		return 0;
+	private int getRFSpace()
+	{
+		if(!(general.FROM_TE > 0))
+		{
+			return 0;
+		}
+		double space = getTransmitter().hasTransmitterNetwork() ? getTransmitter().getTransmitterNetwork().getEnergyNeeded() : getCapacity() - buffer.amount;
+		return (int)(Math.max(0, space) / general.FROM_TE);
 	}
 
 	@Override
@@ -291,13 +341,13 @@ public class PartUniversalCable extends PartTransmitter<EnergyAcceptorWrapper, E
 	@Override
 	public int getEnergyStored(ForgeDirection from)
 	{
-		return (int)Math.round(getEnergy() * general.TO_TE);
+		return (int)Math.round(Math.min(Integer.MAX_VALUE, getEnergy() * general.TO_TE));
 	}
 
 	@Override
 	public int getMaxEnergyStored(ForgeDirection from)
 	{
-		return (int)Math.round(getMaxEnergy() * general.TO_TE);
+		return (int)Math.round(Math.min(Integer.MAX_VALUE, getMaxEnergy() * general.TO_TE));
 	}
 
 	@Override
@@ -314,7 +364,7 @@ public class PartUniversalCable extends PartTransmitter<EnergyAcceptorWrapper, E
 			return 0;
 		}
 
-		double toUse = Math.min(getMaxEnergy() - getEnergy(), amount);
+		double toUse = Math.min(Math.max(0, getMaxEnergy() - getEnergy()), amount);
 		setEnergy(getEnergy() + toUse);
 
 		return toUse;
@@ -331,7 +381,7 @@ public class PartUniversalCable extends PartTransmitter<EnergyAcceptorWrapper, E
 	{
 		if(getTransmitter().hasTransmitterNetwork())
 		{
-			return getTransmitter().getTransmitterNetwork().getCapacity();
+			return getTransmitter().getTransmitterNetwork().getCapacityAsDouble();
 		} 
 		else {
 			return getCapacity();

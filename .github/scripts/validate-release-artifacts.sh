@@ -40,12 +40,12 @@ case "$minecraft_version" in
 esac
 
 has_nuclear=false
-if grep -Fq "tasks.register('nuclearJar'" "$repo_root/build.gradle"; then
+if [[ -f "$repo_root/src/main/java/mekanism/nuclear/common/MekanismNuclear.java" ]]; then
     expected+=(Nuclear:jar)
     has_nuclear=true
 fi
 has_mekasuit=false
-if grep -Fq "tasks.register('mekasuitJar'" "$repo_root/build.gradle"; then
+if [[ -f "$repo_root/src/main/java/mekanism/mekasuit/common/MekanismMekaSuit.java" ]]; then
     expected+=(MekaSuit:jar)
     has_mekasuit=true
 fi

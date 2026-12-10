@@ -210,7 +210,7 @@ public class ElectrolyticSeparatorRecipeHandler extends BaseRecipeHandler
 	}
 
 	@Override
-	public List<String> handleTooltip(GuiRecipe gui, List<String> currenttip, int recipe)
+	protected void addRecipeTooltips(GuiRecipe gui, List<String> currenttip, int recipe)
 	{
 		Point point = GuiDraw.getMousePosition();
 
@@ -229,8 +229,6 @@ public class ElectrolyticSeparatorRecipeHandler extends BaseRecipeHandler
 		{
 			currenttip.add(((CachedIORecipe)arecipes.get(recipe)).outputPair.rightGas.getGas().getLocalizedName());
 		}
-
-		return super.handleTooltip(gui, currenttip, recipe);
 	}
 
 	@Override
