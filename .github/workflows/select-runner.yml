@@ -1,0 +1,52 @@
+name: Select an available runner
+
+on:
+  workflow_call:
+    outputs:
+      runner:
+        description: Runner label for the next job
+        value: ${{ jobs.select.outputs.runner }}
+
+jobs:
+  select:
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    outputs:
+      runner: ${{ steps.probe.outputs.runner || 'ubuntu-latest' }}
+    steps:
+      - name: Check whether the self-hosted runner can accept work
+        id: probe
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+          DEFAULT_BRANCH: ${{ github.event.repository.default_branch }}
+        run: |
+          runs="repos/$GITHUB_REPOSITORY/actions/runs"
+          dispatch="repos/$GITHUB_REPOSITORY/actions/workflows/runner-probe.yml/dispatches"
+          # This API version returns the exact probe run ID, including for concurrent builds.
+          if ! id=$(timeout 10s gh api --method POST "$dispatch" \
+              -H 'X-GitHub-Api-Version: 2026-03-10' -f ref="$DEFAULT_BRANCH" --jq '.workflow_run_id') \
+              || [[ ! "$id" =~ ^[0-9]+$ ]]; then
+            echo 'Could not dispatch the probe. Using ubuntu-latest.'
+            exit 0
+          fi
+
+          # Cancel a queued probe on timeout, API failure or interruption.
+          trap 'timeout 5s gh api --method POST "$runs/$id/cancel" >/dev/null || true' EXIT
+          deadline=$((SECONDS + 45))
+          while (( SECONDS < deadline )); do
+            if ! result=$(timeout 5s gh api "$runs/$id" --jq '.conclusion // "pending"'); then
+              break
+            fi
+            if [[ "$result" != 'pending' ]]; then
+              trap - EXIT
+              if [[ "$result" == 'success' ]]; then
+                echo 'runner=self-hosted' >> "$GITHUB_OUTPUT"
+                echo 'Self-hosted runner is available.'
+                exit 0
+              fi
+              break
+            fi
+            sleep 2
+          done
+          echo 'Self-hosted runner did not complete the probe. Using ubuntu-latest.'

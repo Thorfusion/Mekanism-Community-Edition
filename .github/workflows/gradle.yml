@@ -26,20 +26,26 @@ permissions:
   contents: read
 
 jobs:
-  build:
+  select-runner:
+    # Only trusted events can dispatch a probe using the Actions write permission.
     if: >-
-      ${{ (github.event_name == 'pull_request' &&
+      ${{ github.event_name != 'pull_request' && (github.event_name != 'pull_request_target' ||
+      contains(fromJSON('["OWNER","MEMBER","COLLABORATOR"]'), github.event.pull_request.author_association)) }}
+    permissions:
+      actions: write
+    uses: ./.github/workflows/select-runner.yml
+
+  build:
+    needs: select-runner
+    # External PRs skip the selector and build on GitHub. Only trusted PRs use pull_request_target.
+    if: >-
+      ${{ !cancelled() && ((github.event_name == 'pull_request' &&
       !contains(fromJSON('["OWNER","MEMBER","COLLABORATOR"]'), github.event.pull_request.author_association)) ||
       (github.event_name == 'pull_request_target' &&
       contains(fromJSON('["OWNER","MEMBER","COLLABORATOR"]'), github.event.pull_request.author_association)) ||
-      !contains(fromJSON('["pull_request","pull_request_target"]'), github.event_name) }}
-    name: >-
-      Build (${{ github.event_name == 'pull_request' && 'GitHub-hosted' || 'self-hosted' }})
-    # Pull requests from repository owners, organization members, and explicit
-    # collaborators are trusted on our runner. All other PR code is isolated on
-    # a fresh GitHub-hosted runner. Pushes, schedules, and manual runs are
-    # maintainer-controlled and use the self-hosted runner.
-    runs-on: ${{ github.event_name == 'pull_request' && 'ubuntu-24.04' || 'self-hosted' }}
+      !contains(fromJSON('["pull_request","pull_request_target"]'), github.event_name)) }}
+    name: Build (${{ needs.select-runner.outputs.runner == 'self-hosted' && 'self-hosted' || 'GitHub-hosted' }})
+    runs-on: ${{ needs.select-runner.outputs.runner || 'ubuntu-latest' }}
     timeout-minutes: 90
 
     steps:
@@ -205,5 +211,5 @@ jobs:
           name: mekanism-ce-${{ github.run_id }}-${{ github.run_attempt }}
           path: ${{ steps.artifacts.outputs.artifact_files }}
           if-no-files-found: error
-          retention-days: 14
+          retention-days: 1
           compression-level: 0
