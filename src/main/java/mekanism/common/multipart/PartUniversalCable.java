@@ -280,7 +280,7 @@ public class PartUniversalCable extends PartTransmitter<EnergyAcceptorWrapper, E
 		if(network != null)
 		{
 			// Its energy now belongs to the detached cable. Subsequent unloads share the remainder.
-			network.transmitters.remove(getTransmitter());
+			network.removeTransmitter(getTransmitter());
 		}
 	}
 

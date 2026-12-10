@@ -10,6 +10,7 @@ import mekanism.api.IClientTicker;
 import mekanism.api.Range4D;
 import net.minecraft.entity.player.EntityPlayer;
 import net.minecraft.tileentity.TileEntity;
+import net.minecraft.world.ChunkCoordIntPair;
 import net.minecraft.world.World;
 import net.minecraftforge.common.MinecraftForge;
 import net.minecraftforge.common.util.ForgeDirection;
@@ -30,6 +31,7 @@ public abstract class DynamicNetwork<A, N extends DynamicNetwork<A, N>> implemen
 	private Set<DelayQueue> updateQueue = new LinkedHashSet<DelayQueue>();
 
 	protected Range4D packetRange = null;
+	private Map<ChunkCoordIntPair, IGridTransmitter<A, N>> packetAnchors;
 
 	protected int capacity = 0;
 	protected double meanCapacity = 0;
@@ -49,7 +51,7 @@ public abstract class DynamicNetwork<A, N extends DynamicNetwork<A, N>> implemen
 	{
 		if(!transmittersToAdd.isEmpty())
 		{
-			packetRange = null;
+			invalidatePacketCache();
 
 			for(IGridTransmitter<A, N> transmitter : transmittersToAdd)
 			{
@@ -201,7 +203,7 @@ public abstract class DynamicNetwork<A, N extends DynamicNetwork<A, N>> implemen
 
 	public void adoptTransmittersAndAcceptorsFrom(N net)
 	{
-		packetRange = null;
+		invalidatePacketCache();
 
 		for(IGridTransmitter<A, N> transmitter : net.transmitters)
 		{
@@ -235,6 +237,36 @@ public abstract class DynamicNetwork<A, N extends DynamicNetwork<A, N>> implemen
 		}
 		
 		return packetRange;
+	}
+
+	private void invalidatePacketCache()
+	{
+		packetRange = null;
+		packetAnchors = null;
+	}
+
+	public void removeTransmitter(IGridTransmitter<A, N> transmitter)
+	{
+		if(transmitters.remove(transmitter))
+		{
+			invalidatePacketCache();
+		}
+	}
+
+	public Map<ChunkCoordIntPair, IGridTransmitter<A, N>> getPacketAnchors()
+	{
+		if(packetAnchors == null)
+		{
+			// Power changes frequently. Index one member per chunk only when the network changes.
+			Map<ChunkCoordIntPair, IGridTransmitter<A, N>> members = new LinkedHashMap<>();
+			for(IGridTransmitter<A, N> transmitter : transmitters)
+			{
+				Coord4D pos = transmitter.coord();
+				members.putIfAbsent(new ChunkCoordIntPair(pos.xCoord >> 4, pos.zCoord >> 4), transmitter);
+			}
+			packetAnchors = Collections.unmodifiableMap(members);
+		}
+		return packetAnchors;
 	}
 
 	/**
@@ -292,6 +324,7 @@ public abstract class DynamicNetwork<A, N extends DynamicNetwork<A, N>> implemen
 	public void deregister()
 	{
 		transmitters.clear();
+		invalidatePacketCache();
 
 		if(FMLCommonHandler.instance().getEffectiveSide().isServer())
 		{

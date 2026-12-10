@@ -4,10 +4,16 @@ import io.netty.buffer.ByteBuf;
 
 import java.util.ArrayList;
 import java.util.HashMap;
+import java.util.HashSet;
 import java.util.List;
+import java.util.Map.Entry;
+import java.util.Set;
+import java.util.function.Function;
 
 import mekanism.api.MekanismConfig.general;
 import mekanism.api.Range4D;
+import mekanism.api.transmitters.DynamicNetwork;
+import mekanism.api.transmitters.IGridTransmitter;
 import mekanism.common.network.PacketBoxBlacklist;
 import mekanism.common.network.PacketBoxBlacklist.BoxBlacklistMessage;
 import mekanism.common.network.PacketConfigSync;
@@ -76,8 +82,11 @@ import net.minecraft.nbt.CompressedStreamTools;
 import net.minecraft.nbt.NBTSizeTracker;
 import net.minecraft.nbt.NBTTagCompound;
 import net.minecraft.server.MinecraftServer;
+import net.minecraft.server.management.PlayerManager;
 import net.minecraft.util.AxisAlignedBB;
 import net.minecraft.util.Vec3;
+import net.minecraft.world.ChunkCoordIntPair;
+import net.minecraft.world.WorldServer;
 import cpw.mods.fml.common.network.NetworkRegistry;
 import cpw.mods.fml.common.network.simpleimpl.IMessage;
 import cpw.mods.fml.common.network.simpleimpl.MessageContext;
@@ -374,6 +383,47 @@ public class PacketHandler
 		}
 	}
 	
+	public void sendToNetwork(DynamicNetwork<?, ?> network, Function<IGridTransmitter<?, ?>, IMessage> makeMessage)
+	{
+		if(!(network.getWorld() instanceof WorldServer) || network.getWorld().playerEntities.isEmpty())
+		{
+			return;
+		}
+		WorldServer world = (WorldServer)network.getWorld();
+		PlayerManager tracking = world.getPlayerManager();
+		Set<EntityPlayerMP> sent = new HashSet<>();
+		for(Entry<ChunkCoordIntPair, ? extends IGridTransmitter<?, ?>> entry : network.getPacketAnchors().entrySet())
+		{
+			ChunkCoordIntPair chunk = entry.getKey();
+			// Skip chunks without a vanilla watcher entry before scanning any players.
+			if(!tracking.func_152621_a(chunk.chunkXPos, chunk.chunkZPos))
+			{
+				continue;
+			}
+			IMessage message = null;
+			for(EntityPlayer viewer : (List<EntityPlayer>)world.playerEntities)
+			{
+				if(viewer instanceof EntityPlayerMP && !sent.contains(viewer))
+				{
+					EntityPlayerMP player = (EntityPlayerMP)viewer;
+					if(tracking.isPlayerWatchingChunk(player, chunk.chunkXPos, chunk.chunkZPos))
+					{
+						if(message == null)
+						{
+							message = makeMessage.apply(entry.getValue());
+						}
+						sendTo(message, player);
+						sent.add(player);
+					}
+				}
+			}
+			if(sent.size() == world.playerEntities.size())
+			{
+				break;
+			}
+		}
+	}
+
 	public void sendToReceivers(IMessage message, Range4D range)
 	{
 		MinecraftServer server = MinecraftServer.getServer();

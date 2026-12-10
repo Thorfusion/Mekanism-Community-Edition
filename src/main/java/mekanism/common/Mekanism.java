@@ -1573,33 +1573,32 @@ public class Mekanism
 	@SubscribeEvent
 	public void onEnergyTransferred(EnergyTransferEvent event)
 	{
-		try {
-			packetHandler.sendToReceivers(new TransmitterUpdateMessage(PacketType.ENERGY, event.energyNetwork.transmitters.iterator().next().coord(), event.power), event.energyNetwork.getPacketRange());
-		} catch(Exception e) {}
+		packetHandler.sendToNetwork(event.energyNetwork, anchor ->
+				new TransmitterUpdateMessage(PacketType.ENERGY, anchor.coord(), event.power));
 	}
 
 	@SubscribeEvent
 	public void onGasTransferred(GasTransferEvent event)
 	{
-		try {
-			packetHandler.sendToReceivers(new TransmitterUpdateMessage(PacketType.GAS, event.gasNetwork.transmitters.iterator().next().coord(), event.transferType, event.didTransfer), event.gasNetwork.getPacketRange());
-		} catch(Exception e) {}
+		packetHandler.sendToNetwork(event.gasNetwork, anchor ->
+				new TransmitterUpdateMessage(PacketType.GAS, anchor.coord(), event.transferType, event.didTransfer));
 	}
 
 	@SubscribeEvent
 	public void onLiquidTransferred(FluidTransferEvent event)
 	{
-		try {
-			packetHandler.sendToReceivers(new TransmitterUpdateMessage(PacketType.FLUID, event.fluidNetwork.transmitters.iterator().next().coord(), event.fluidType, event.didTransfer), event.fluidNetwork.getPacketRange());
-		} catch(Exception e) {}
+		packetHandler.sendToNetwork(event.fluidNetwork, anchor ->
+				new TransmitterUpdateMessage(PacketType.FLUID, anchor.coord(), event.fluidType, event.didTransfer));
 	}
 
 	@SubscribeEvent
 	public void onTransmittersAddedEvent(TransmittersAddedEvent event)
 	{
-		try {
-			packetHandler.sendToReceivers(new TransmitterUpdateMessage(PacketType.UPDATE, event.network.transmitters.iterator().next().coord(), event.newNetwork, event.newTransmitters), event.network.getPacketRange());
-		} catch(Exception e) {}
+		packetHandler.sendToNetwork(event.network, anchor -> {
+			// A newly added anchor may not have a client network to attach the other additions to.
+			Collection<?> members = event.newTransmitters.contains(anchor) ? event.network.transmitters : event.newTransmitters;
+			return new TransmitterUpdateMessage(PacketType.UPDATE, anchor.coord(), event.newNetwork, members);
+		});
 	}
 
 	@SubscribeEvent
