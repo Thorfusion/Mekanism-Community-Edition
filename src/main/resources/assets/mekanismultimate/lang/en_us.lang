@@ -40,6 +40,7 @@ tile.PigmentExtractor.name=Pigment Extractor
 tile.PigmentMixer.name=Pigment Mixer
 tile.PaintingMachine.name=Painting Machine
 tile.DimensionalStabilizer.name=Dimensional Stabilizer
+gui.chunks=chunks
 item.StoneGeneratorUpgrade.name=Stone Generator Upgrade
 upgrade.stone_generator=Stone Generator
 upgrade.stone_generator.desc=Supplies Stone and Cobblestone replacement blocks to an installed Digital Miner without consuming stored blocks.

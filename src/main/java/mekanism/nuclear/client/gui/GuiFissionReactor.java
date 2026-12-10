@@ -3,10 +3,12 @@ package mekanism.nuclear.client.gui;
 import java.io.IOException;
 import java.util.Arrays;
 import java.util.Locale;
+import java.util.function.ToLongFunction;
 import mekanism.client.gui.GuiMekanism;
 import mekanism.common.util.LangUtils;
 import mekanism.common.util.MekanismUtils;
 import mekanism.common.util.MekanismUtils.ResourceType;
+import mekanism.common.util.UnitDisplayUtils.TemperatureUnit;
 import mekanism.nuclear.common.MekanismNuclear;
 import mekanism.nuclear.common.content.fission.FissionReactorStatus;
 import mekanism.nuclear.common.inventory.ContainerFissionReactor;
@@ -19,7 +21,6 @@ import net.minecraft.util.ResourceLocation;
 import net.minecraftforge.fml.relauncher.Side;
 import net.minecraftforge.fml.relauncher.SideOnly;
 
-/** Compact 1.12-native controller and stats screen for a formed Fission Reactor. */
 @SideOnly(Side.CLIENT)
 public class GuiFissionReactor extends GuiMekanism {
 
@@ -30,10 +31,11 @@ public class GuiFissionReactor extends GuiMekanism {
     private static final int RATE_PLUS_TENTH = 4;
     private static final int RATE_PLUS_ONE = 5;
     private static final int TOGGLE_STATS = 6;
+    private static final int TEXT_COLOR = 0x404040;
+    private static final int GAUGE_WIDTH = 76;
+    private static final int GAUGE_HEIGHT = 15;
 
     private final TileEntityFissionReactorPort tile;
-    private GuiButton activateButton;
-    private GuiButton scramButton;
     private boolean stats;
 
     public GuiFissionReactor(EntityPlayer player, TileEntityFissionReactorPort tile) {
@@ -44,16 +46,13 @@ public class GuiFissionReactor extends GuiMekanism {
     @Override
     public void initGui() {
         super.initGui();
-        buttonList.add(activateButton = new GuiButton(ACTIVATE, guiLeft + 8, guiTop + 80, 78, 20,
-              LangUtils.localize("fission.mekanismnuclear.gui.activate")));
-        buttonList.add(scramButton = new GuiButton(SCRAM, guiLeft + 90, guiTop + 80, 78, 20,
-              LangUtils.localize("fission.mekanismnuclear.gui.scram")));
-        buttonList.add(new GuiButton(RATE_MINUS_ONE, guiLeft + 8, guiTop + 104, 38, 20, "-1"));
-        buttonList.add(new GuiButton(RATE_MINUS_TENTH, guiLeft + 48, guiTop + 104, 38, 20, "-0.1"));
-        buttonList.add(new GuiButton(RATE_PLUS_TENTH, guiLeft + 90, guiTop + 104, 38, 20, "+0.1"));
-        buttonList.add(new GuiButton(RATE_PLUS_ONE, guiLeft + 130, guiTop + 104, 38, 20, "+1"));
-        buttonList.add(new GuiButton(TOGGLE_STATS, guiLeft + 48, guiTop + 130, 80, 20,
-              LangUtils.localize("fission.mekanismnuclear.gui.stats")));
+        buttonList.add(new GuiButton(ACTIVATE, guiLeft + 8, guiTop + 142, 50, 20, label("activate")));
+        buttonList.add(new GuiButton(SCRAM, guiLeft + 62, guiTop + 142, 50, 20, label("scram")));
+        buttonList.add(new GuiButton(TOGGLE_STATS, guiLeft + 116, guiTop + 142, 52, 20, label("stats")));
+        buttonList.add(new GuiButton(RATE_MINUS_ONE, guiLeft + 69, guiTop + 119, 24, 20, "-1"));
+        buttonList.add(new GuiButton(RATE_MINUS_TENTH, guiLeft + 94, guiTop + 119, 24, 20, "-0.1"));
+        buttonList.add(new GuiButton(RATE_PLUS_TENTH, guiLeft + 119, guiTop + 119, 24, 20, "+0.1"));
+        buttonList.add(new GuiButton(RATE_PLUS_ONE, guiLeft + 144, guiTop + 119, 24, 20, "+1"));
         updateButtons();
     }
 
@@ -65,16 +64,25 @@ public class GuiFissionReactor extends GuiMekanism {
 
     private void updateButtons() {
         FissionReactorStatus status = tile.getStatus();
-        if (activateButton != null) {
-            activateButton.enabled = status.isFormed() && !status.isActive() && !status.isForceDisabled();
-            scramButton.enabled = status.isFormed() && status.isActive();
-            for (GuiButton button : buttonList) {
-                if (button.id >= RATE_MINUS_ONE && button.id <= RATE_PLUS_ONE) {
-                    button.enabled = status.isFormed();
-                } else if (button.id == TOGGLE_STATS) {
-                    button.displayString = LangUtils.localize(stats
-                          ? "fission.mekanismnuclear.gui.status" : "fission.mekanismnuclear.gui.stats");
-                }
+        for (GuiButton button : buttonList) {
+            switch (button.id) {
+                case ACTIVATE:
+                    button.enabled = status.isFormed() && !status.isActive() && !status.isForceDisabled();
+                    break;
+                case SCRAM:
+                    button.enabled = status.isFormed() && status.isActive();
+                    break;
+                case RATE_MINUS_ONE:
+                case RATE_MINUS_TENTH:
+                    button.enabled = status.isFormed() && status.getBurnRate() > 0;
+                    break;
+                case RATE_PLUS_TENTH:
+                case RATE_PLUS_ONE:
+                    button.enabled = status.isFormed() && status.getBurnRate() < status.getMaxBurnRate();
+                    break;
+                case TOGGLE_STATS:
+                    button.displayString = label(stats ? "status" : "stats");
+                    break;
             }
         }
     }
@@ -106,116 +114,134 @@ public class GuiFissionReactor extends GuiMekanism {
                 stats = !stats;
                 updateButtons();
                 break;
-            default:
-                break;
         }
     }
 
     private void setBurnRate(double rate) {
-        MekanismNuclear.network.sendToServer(new PacketFissionReactorControl(Action.SET_BURN_RATE,
-              Math.max(0, rate)));
-    }
-
-    @Override
-    protected void drawGuiContainerBackgroundLayer(int mouseX, int mouseY) {
-        FissionReactorStatus status = tile.getStatus();
-        drawTank(8, 18, status.getFuel(), status.getFuelCapacity(), 0xFF459B45);
-        drawTank(27, 18, status.getCoolant(), status.getCoolantCapacity(), 0xFF45AFC7);
-        drawTank(141, 18, status.getHeatedCoolant(), status.getHeatedCoolantCapacity(), 0xFFD18446);
-        drawTank(160, 18, status.getWaste(), status.getWasteCapacity(), 0xFF574632);
-    }
-
-    private void drawTank(int x, int y, long stored, long capacity, int color) {
-        drawRect(x, y, x + 9, y + 53, 0xFF303030);
-        drawRect(x + 1, y + 1, x + 8, y + 52, 0xFF101010);
-        if (stored > 0 && capacity > 0) {
-            int height = Math.max(1, (int) Math.min(51, 51D * stored / capacity));
-            drawRect(x + 1, y + 52 - height, x + 8, y + 52, color);
-        }
+        MekanismNuclear.network.sendToServer(new PacketFissionReactorControl(Action.SET_BURN_RATE, Math.max(0, rate)));
     }
 
     @Override
     protected void drawGuiContainerForegroundLayer(int mouseX, int mouseY) {
         FissionReactorStatus status = tile.getStatus();
-        renderCenteredText(0, xSize, 5, 0x404040,
-              LangUtils.localize("tile.FissionReactorPort.name"));
-        fontRenderer.drawString("F", 9, 10, 0x404040);
-        fontRenderer.drawString("C", 28, 10, 0x404040);
-        fontRenderer.drawString("H", 142, 10, 0x404040);
-        fontRenderer.drawString("W", 161, 10, 0x404040);
+        renderCenteredText(0, xSize, 6, TEXT_COLOR, label("title"));
+        drawRect(7, 17, xSize - 7, 81, 0xFF888888);
+        drawRect(8, 18, xSize - 8, 80, 0xFFDCDCDC);
         if (!status.isFormed()) {
-            renderCenteredText(38, 100, 38, 0xAA2020,
-                  LangUtils.localize("fission.mekanismnuclear.gui.unformed"));
+            renderCenteredText(8, xSize - 16, 45, 0x992020, label("unformed"));
         } else if (stats) {
             drawStats(status);
         } else {
             drawStatus(status);
         }
+        for (Tank tank : Tank.ALL) {
+            drawTank(tank, status);
+        }
+        renderScaledText(label("target"), 8, 119, TEXT_COLOR, 58);
+        renderScaledText(decimal(status.getBurnRate()) + " mB/t", 8, 130, TEXT_COLOR, 58);
         super.drawGuiContainerForegroundLayer(mouseX, mouseY);
     }
 
     private void drawStatus(FissionReactorStatus status) {
-        int x = 42;
-        int y = 18;
-        drawLine(x, y, LangUtils.localize("fission.mekanismnuclear.gui.state") + ": "
-              + LangUtils.localize(status.isActive() ? "fission.mekanismnuclear.gui.active"
-              : "fission.mekanismnuclear.gui.inactive"));
-        drawLine(x, y + 10, LangUtils.localize("fission.mekanismnuclear.gui.burn") + ": "
-              + decimal(status.getLastBurnRate()) + " / " + decimal(status.getBurnRate()));
-        drawLine(x, y + 20, LangUtils.localize("fission.mekanismnuclear.gui.heating") + ": "
-              + number(status.getLastBoilRate()) + " mB/t");
-        drawLine(x, y + 30, LangUtils.localize("fission.mekanismnuclear.gui.temperature") + ": "
-              + decimal(status.getTemperature()) + " K");
-        drawLine(x, y + 40, LangUtils.localize("fission.mekanismnuclear.gui.damage") + ": "
-              + decimal(status.getDamage()) + "%");
-        drawLine(x, y + 50, LangUtils.localize("fission.mekanismnuclear.gui.rate") + ": 0-"
-              + decimal(status.getMaxBurnRate()) + " mB/t");
+        String state = status.isForceDisabled() ? "locked" : status.isActive() ? "active" : "inactive";
+        drawRow(20, "state", label(state));
+        drawRow(30, "burn", decimal(status.getLastBurnRate()) + " mB/t");
+        drawRow(40, "heating", number(status.getLastBoilRate()) + " mB/t");
+        drawRow(50, "temperature", MekanismUtils.getTemperatureDisplay(status.getTemperature(), TemperatureUnit.KELVIN));
+        drawRow(60, "damage", decimal(status.getDamage()) + "%");
+        drawRow(70, "rate", decimal(status.getMaxBurnRate()) + " mB/t");
     }
 
     private void drawStats(FissionReactorStatus status) {
-        int x = 42;
-        int y = 18;
-        drawLine(x, y, status.getWidth() + " x " + status.getHeight() + " x " + status.getLength());
-        drawLine(x, y + 10, LangUtils.localize("fission.mekanismnuclear.gui.assemblies") + ": "
-              + status.getFuelAssemblies());
-        drawLine(x, y + 20, LangUtils.localize("fission.mekanismnuclear.gui.rods") + ": "
-              + status.getControlRods());
-        drawLine(x, y + 30, LangUtils.localize("fission.mekanismnuclear.gui.efficiency") + ": "
-              + decimal(status.getBoilEfficiency() * 100D) + "%");
-        drawLine(x, y + 40, LangUtils.localize("fission.mekanismnuclear.gui.dissipation") + ": "
-              + decimal(status.getEnvironmentLoss()) + " K/t");
-        drawLine(x, y + 50, LangUtils.localize("fission.mekanismnuclear.gui.coolant") + ": "
-              + coolantName(status));
+        drawRow(20, "dimensions", status.getWidth() + " x " + status.getHeight() + " x " + status.getLength());
+        drawRow(30, "assemblies", number(status.getFuelAssemblies()));
+        drawRow(40, "rods", number(status.getControlRods()));
+        drawRow(50, "efficiency", decimal(status.getBoilEfficiency() * 100D) + "%");
+        drawRow(60, "dissipation", decimal(status.getEnvironmentLoss()) + " K/t");
+        drawRow(70, "coolant", coolantName(status));
     }
 
-    private void drawLine(int x, int y, String text) {
-        renderScaledText(text, x, y, 0x404040, 94);
+    private void drawRow(int y, String key, String value) {
+        int valueWidth = Math.min(fontRenderer.getStringWidth(value), 82);
+        int valueX = xSize - 11 - valueWidth;
+        renderScaledText(label(key), 11, y, TEXT_COLOR, valueX - 15);
+        renderScaledText(value, valueX, y, TEXT_COLOR, valueWidth);
     }
 
     private String coolantName(FissionReactorStatus status) {
-        if (status.getCoolant() > 0) {
-            return status.getCoolantType().name();
+        switch (status.getCoolantType()) {
+            case WATER:
+                return LangUtils.localize("tile.water.name");
+            case SODIUM:
+                return LangUtils.localize("gas.sodium");
+            default:
+                switch (status.getHeatedCoolantType()) {
+                    case STEAM:
+                        return LangUtils.localize("fluid.steam");
+                    case SUPERHEATED_SODIUM:
+                        return LangUtils.localize("gas.superheated_sodium");
+                    default:
+                        return LangUtils.localize("gui.empty");
+                }
         }
-        return status.getHeatedCoolantType().name();
+    }
+
+    private void drawTank(Tank tank, FissionReactorStatus status) {
+        int x = tank.x;
+        int y = tank.y;
+        renderScaledText(LangUtils.localize(tank.key), x, y, TEXT_COLOR, GAUGE_WIDTH);
+        drawRect(x, y + 9, x + GAUGE_WIDTH, y + GAUGE_HEIGHT, 0xFF666666);
+        drawRect(x + 1, y + 10, x + GAUGE_WIDTH - 1, y + GAUGE_HEIGHT - 1, 0xFF282828);
+        long amount = tank.stored.applyAsLong(status);
+        long capacity = tank.capacity.applyAsLong(status);
+        if (amount > 0 && capacity > 0) {
+            int fill = Math.max(1, (int) ((GAUGE_WIDTH - 2) * Math.min(1D, (double) amount / capacity)));
+            drawRect(x + 1, y + 10, x + 1 + fill, y + GAUGE_HEIGHT - 1, tank.color);
+        }
     }
 
     @Override
     public void drawScreen(int mouseX, int mouseY, float partialTicks) {
         super.drawScreen(mouseX, mouseY, partialTicks);
-        FissionReactorStatus status = tile.getStatus();
-        if (isPointInRegion(8, 18, 9, 53, mouseX, mouseY)) {
-            drawHoveringText(Arrays.asList(LangUtils.localize("gas.fissile_fuel"),
-                  number(status.getFuel()) + " / " + number(status.getFuelCapacity()) + " mB"), mouseX, mouseY);
-        } else if (isPointInRegion(27, 18, 9, 53, mouseX, mouseY)) {
-            drawHoveringText(Arrays.asList(LangUtils.localize("fission.mekanismnuclear.gui.coolant"),
-                  number(status.getCoolant()) + " / " + number(status.getCoolantCapacity()) + " mB"), mouseX, mouseY);
-        } else if (isPointInRegion(141, 18, 9, 53, mouseX, mouseY)) {
-            drawHoveringText(Arrays.asList(LangUtils.localize("fission.mekanismnuclear.gui.heated_coolant"),
-                  number(status.getHeatedCoolant()) + " / " + number(status.getHeatedCoolantCapacity()) + " mB"), mouseX, mouseY);
-        } else if (isPointInRegion(160, 18, 9, 53, mouseX, mouseY)) {
-            drawHoveringText(Arrays.asList(LangUtils.localize("gas.nuclear_waste"),
-                  number(status.getWaste()) + " / " + number(status.getWasteCapacity()) + " mB"), mouseX, mouseY);
+        for (Tank tank : Tank.ALL) {
+            int x = mouseX - guiLeft;
+            int y = mouseY - guiTop;
+            if (x >= tank.x && x < tank.x + GAUGE_WIDTH && y >= tank.y && y < tank.y + GAUGE_HEIGHT) {
+                FissionReactorStatus status = tile.getStatus();
+                drawHoveringText(Arrays.asList(LangUtils.localize(tank.key),
+                      number(tank.stored.applyAsLong(status)) + " / " + number(tank.capacity.applyAsLong(status)) + " mB"), mouseX, mouseY);
+                break;
+            }
         }
+    }
+
+    private enum Tank {
+        FUEL(8, 84, "gas.fissile_fuel", 0xFF65B658, FissionReactorStatus::getFuel, FissionReactorStatus::getFuelCapacity),
+        COOLANT(92, 84, "fission.mekanismnuclear.gui.coolant", 0xFF51AEDE, FissionReactorStatus::getCoolant, FissionReactorStatus::getCoolantCapacity),
+        HEATED_COOLANT(8, 101, "fission.mekanismnuclear.gui.heated_coolant", 0xFFE39B53,
+              FissionReactorStatus::getHeatedCoolant, FissionReactorStatus::getHeatedCoolantCapacity),
+        WASTE(92, 101, "gas.nuclear_waste", 0xFFAF9168, FissionReactorStatus::getWaste, FissionReactorStatus::getWasteCapacity);
+
+        private static final Tank[] ALL = values();
+        private final int x;
+        private final int y;
+        private final String key;
+        private final int color;
+        private final ToLongFunction<FissionReactorStatus> stored;
+        private final ToLongFunction<FissionReactorStatus> capacity;
+
+        Tank(int x, int y, String key, int color, ToLongFunction<FissionReactorStatus> stored, ToLongFunction<FissionReactorStatus> capacity) {
+            this.x = x;
+            this.y = y;
+            this.key = key;
+            this.color = color;
+            this.stored = stored;
+            this.capacity = capacity;
+        }
+    }
+
+    private static String label(String name) {
+        return LangUtils.localize("fission.mekanismnuclear.gui." + name);
     }
 
     private static String decimal(double value) {
@@ -228,6 +254,6 @@ public class GuiFissionReactor extends GuiMekanism {
 
     @Override
     protected ResourceLocation getGuiLocation() {
-        return MekanismUtils.getResource(ResourceType.GUI, "GuiBlank.png");
+        return MekanismUtils.getResource(ResourceType.GUI, "GuiTall.png");
     }
 }

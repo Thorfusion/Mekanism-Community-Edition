@@ -59,27 +59,27 @@ public final class GuiModificationStation extends GuiMekanismTile<TileEntityModi
               LangUtils.localize("gui.needed") + ": "
                     + MekanismUtils.getEnergyDisplay(tileEntity.getMaxEnergy() - tileEntity.getEnergy())),
               this, resource));
-        addGuiElement(new GuiSlot(SlotType.INPUT, this, resource, 24, 34));
-        addGuiElement(new GuiSlot(SlotType.NORMAL, this, resource, 64, 34));
-        addGuiElement(new GuiSlot(SlotType.NORMAL, this, resource, 142, 34).with(SlotOverlay.POWER));
+        addGuiElement(new GuiSlot(SlotType.INPUT, this, resource, 20, 19));
+        addGuiElement(new GuiSlot(SlotType.NORMAL, this, resource, 103, 19));
+        addGuiElement(new GuiSlot(SlotType.NORMAL, this, resource, 142, 19).with(SlotOverlay.POWER));
         addGuiElement(new GuiProgress(new GuiProgress.IProgressInfoHandler() {
             @Override
             public double getProgress() {
                 return tileEntity.getScaledProgress();
             }
-        }, ProgressBar.LARGE_RIGHT, this, resource, 96, 39));
+        }, ProgressBar.LARGE_RIGHT, this, resource, 45, 23));
     }
 
     @Override
     public void initGui() {
         super.initGui();
-        buttonList.add(previousButton = new GuiButton(PREVIOUS, guiLeft + 2, guiTop + 62, 18, 18, "<"));
-        buttonList.add(nextButton = new GuiButton(NEXT, guiLeft + 21, guiTop + 62, 18, 18, ">"));
-        buttonList.add(removeButton = new GuiButton(REMOVE, guiLeft + 40, guiTop + 62, 42, 18,
+        buttonList.add(previousButton = new GuiButton(PREVIOUS, guiLeft + 4, guiTop + 52, 15, 18, "<"));
+        buttonList.add(nextButton = new GuiButton(NEXT, guiLeft + 20, guiTop + 52, 15, 18, ">"));
+        buttonList.add(removeButton = new GuiButton(REMOVE, guiLeft + 36, guiTop + 52, 40, 18,
               LangUtils.localize("gui.mekasuit.remove")));
-        buttonList.add(toggleButton = new GuiButton(TOGGLE, guiLeft + 83, guiTop + 62, 32, 18, ""));
-        buttonList.add(modeButton = new GuiButton(MODE, guiLeft + 116, guiTop + 62, 28, 18, ""));
-        buttonList.add(booleanConfigButton = new GuiButton(BOOLEAN_CONFIG, guiLeft + 145, guiTop + 62, 29, 18, ""));
+        buttonList.add(toggleButton = new GuiButton(TOGGLE, guiLeft + 77, guiTop + 52, 23, 18, ""));
+        buttonList.add(modeButton = new GuiButton(MODE, guiLeft + 101, guiTop + 52, 28, 18, ""));
+        buttonList.add(booleanConfigButton = new GuiButton(BOOLEAN_CONFIG, guiLeft + 130, guiTop + 52, 32, 18, ""));
         updateButtons();
     }
 
@@ -147,7 +147,7 @@ public final class GuiModificationStation extends GuiMekanismTile<TileEntityModi
 
     @Override
     protected void drawGuiContainerForegroundLayer(int mouseX, int mouseY) {
-        renderScaledText(tileEntity.getName(), 45, 6, 0x404040, 115);
+        renderScaledText(tileEntity.getName(), 8, 6, 0x404040, 151);
         fontRenderer.drawString(LangUtils.localize("container.inventory"), 8, (ySize - 96) + 2, 0x404040);
         ModuleData selected = selected(installedModules());
         String label = selected == null ? LangUtils.localize("gui.mekasuit.noModules")
@@ -165,7 +165,7 @@ public final class GuiModificationStation extends GuiMekanismTile<TileEntityModi
             label += " {" + LangUtils.localize("module.config." + key) + ": "
                   + LangUtils.localize("module.config.value." + selected.getEnumConfig(key)) + "}";
         }
-        renderScaledText(label, 8, 52, 0x404040, 154);
+        renderScaledText(label, 8, 41, 0x404040, 154);
         super.drawGuiContainerForegroundLayer(mouseX, mouseY);
     }
 

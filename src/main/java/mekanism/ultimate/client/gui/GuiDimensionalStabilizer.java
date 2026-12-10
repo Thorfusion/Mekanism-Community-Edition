@@ -79,7 +79,7 @@ public final class GuiDimensionalStabilizer extends GuiMekanismTile<TileEntityDi
     protected void drawGuiContainerForegroundLayer(int mouseX, int mouseY) {
         fontRenderer.drawString(tileEntity.getName(), 8, 6, 0x404040);
         fontRenderer.drawString("N", 86, 12, 0x404040);
-        fontRenderer.drawString(tileEntity.getChunksLoaded() + " chunks", 66, 76, 0x404040);
+        fontRenderer.drawString(tileEntity.getChunksLoaded() + " " + LangUtils.localize("gui.chunks"), 66, 76, 0x404040);
         fontRenderer.drawString(LangUtils.localize("container.inventory"), 8, (ySize - 96) + 4, 0x404040);
         super.drawGuiContainerForegroundLayer(mouseX, mouseY);
     }

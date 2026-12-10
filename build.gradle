@@ -233,7 +233,7 @@ tasks.register('toolsJar', Jar) {
         expand 'version': mod_version, 'mc_version': minecraft_version, 'mcmp_version': mcmp_version
     }
     from(reobfuscatedContents) {
-        include 'mekanism/tools/**', 'assets/mekanismtools/**'
+        include 'mekanism/tools/**', 'assets/mekanismtools/**', 'pack.mcmeta'
     }
 }
 
@@ -246,7 +246,7 @@ tasks.register('generatorsJar', Jar) {
         expand 'version': mod_version, 'mc_version': minecraft_version, 'mcmp_version': mcmp_version
     }
     from(reobfuscatedContents) {
-        include 'mekanism/generators/**', 'assets/mekanismgenerators/**'
+        include 'mekanism/generators/**', 'assets/mekanismgenerators/**', 'pack.mcmeta'
     }
 }
 
@@ -259,7 +259,7 @@ tasks.register('ultimateJar', Jar) {
         expand 'version': mod_version, 'mc_version': minecraft_version, 'mcmp_version': mcmp_version
     }
     from(reobfuscatedContents) {
-        include 'mekanism/ultimate/**', 'assets/mekanismultimate/**'
+        include 'mekanism/ultimate/**', 'assets/mekanismultimate/**', 'pack.mcmeta'
     }
 }
 
@@ -272,7 +272,7 @@ tasks.register('nuclearJar', Jar) {
         expand 'version': mod_version, 'mc_version': minecraft_version
     }
     from(reobfuscatedContents) {
-        include 'mekanism/nuclear/**', 'assets/mekanismnuclear/**'
+        include 'mekanism/nuclear/**', 'assets/mekanismnuclear/**', 'pack.mcmeta'
     }
 }
 
@@ -285,7 +285,7 @@ tasks.register('mekasuitJar', Jar) {
         expand 'version': mod_version, 'mc_version': minecraft_version
     }
     from(reobfuscatedContents) {
-        include 'mekanism/mekasuit/**', 'assets/mekanismmekasuit/**'
+        include 'mekanism/mekasuit/**', 'assets/mekanismmekasuit/**', 'pack.mcmeta'
     }
 }
 

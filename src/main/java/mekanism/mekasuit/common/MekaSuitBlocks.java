@@ -1,9 +1,9 @@
 package mekanism.mekasuit.common;
 
 import mekanism.mekasuit.common.block.BlockModificationStation;
+import mekanism.mekasuit.common.item.ItemBlockModificationStation;
 import net.minecraft.block.Block;
 import net.minecraft.item.Item;
-import net.minecraft.item.ItemBlock;
 import net.minecraft.util.ResourceLocation;
 import net.minecraftforge.registries.IForgeRegistry;
 
@@ -21,6 +21,6 @@ public final class MekaSuitBlocks {
     }
 
     public static void registerItemBlocks(IForgeRegistry<Item> registry) {
-        registry.register(new ItemBlock(ModificationStation).setRegistryName(ModificationStation.getRegistryName()));
+        registry.register(new ItemBlockModificationStation(ModificationStation).setRegistryName(ModificationStation.getRegistryName()));
     }
 }

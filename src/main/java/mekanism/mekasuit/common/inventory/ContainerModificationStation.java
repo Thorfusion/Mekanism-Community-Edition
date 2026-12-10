@@ -24,9 +24,9 @@ public final class ContainerModificationStation extends ContainerMekanism<TileEn
 
     @Override
     protected void addSlots() {
-        addSlotToContainer(new Slot(tileEntity, TileEntityModificationStation.MODULE_SLOT, 25, 35));
-        addSlotToContainer(new Slot(tileEntity, TileEntityModificationStation.CONTAINER_SLOT, 65, 35));
-        addSlotToContainer(new SlotDischarge(tileEntity, TileEntityModificationStation.ENERGY_SLOT, 143, 35));
+        addSlotToContainer(new Slot(tileEntity, TileEntityModificationStation.MODULE_SLOT, 21, 20));
+        addSlotToContainer(new Slot(tileEntity, TileEntityModificationStation.CONTAINER_SLOT, 104, 20));
+        addSlotToContainer(new SlotDischarge(tileEntity, TileEntityModificationStation.ENERGY_SLOT, 143, 20));
     }
 
     @Nonnull

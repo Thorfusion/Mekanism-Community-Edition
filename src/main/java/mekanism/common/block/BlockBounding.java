@@ -29,8 +29,11 @@ public class BlockBounding extends Block {
     @Nullable
     private static BlockPos getMainBlockPos(IBlockAccess world, BlockPos thisPos) {
         TileEntity te = world.getTileEntity(thisPos);
-        if (te instanceof TileEntityBoundingBlock && !thisPos.equals(((TileEntityBoundingBlock) te).getMainPos())) {
-            return ((TileEntityBoundingBlock) te).getMainPos();
+        if (te instanceof TileEntityBoundingBlock) {
+            TileEntityBoundingBlock bounding = (TileEntityBoundingBlock) te;
+            if (bounding.receivedCoords && !thisPos.equals(bounding.getMainPos())) {
+                return bounding.getMainPos();
+            }
         }
         return null;
     }

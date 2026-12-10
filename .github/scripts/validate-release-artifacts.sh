@@ -103,6 +103,10 @@ for spec in "${expected[@]}"; do
         exit 1
     fi
 
+    if [[ "$minecraft_version" == '1.12.2' && "$classifier" != 'API' ]]; then
+        require_exact_entry 'pack.mcmeta' "$artifact"
+    fi
+
     case "$classifier" in
         Core)
             require_exact_entry 'mekanism/common/Mekanism.class' "$artifact"

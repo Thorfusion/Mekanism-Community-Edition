@@ -75,13 +75,18 @@ public final class BlockModificationStation extends BlockMekanismContainer {
     @Nonnull
     @Override
     @Deprecated
-    public AxisAlignedBB getBoundingBox(IBlockState state, IBlockAccess world, BlockPos pos) {
+    public AxisAlignedBB getSelectedBoundingBox(IBlockState state, World world, BlockPos pos) {
         EnumFacing facing = state.getValue(BlockStateFacing.facingProperty);
         TileEntity tile = world == null ? null : world.getTileEntity(pos);
         if (tile instanceof TileEntityModificationStation) {
             facing = ((TileEntityModificationStation) tile).facing;
         }
-        return boundsForFacing(facing);
+        return boundsForFacing(facing).offset(pos);
+    }
+
+    public static BlockPos[] getBoundingPositions(BlockPos anchor, EnumFacing facing) {
+        BlockPos side = anchor.offset(facing.getAxis().isHorizontal() ? facing.rotateYCCW() : EnumFacing.WEST);
+        return new BlockPos[] {side, anchor.up(), side.up()};
     }
 
     static AxisAlignedBB boundsForFacing(EnumFacing facing) {
@@ -110,9 +115,11 @@ public final class BlockModificationStation extends BlockMekanismContainer {
     @Override
     public void onBlockPlacedBy(World world, BlockPos pos, IBlockState state, EntityLivingBase placer, ItemStack stack) {
         TileEntity tile = world.getTileEntity(pos);
-        if (tile instanceof TileEntityBasicBlock) {
-            ((TileEntityBasicBlock) tile).setFacing(placer.getHorizontalFacing().getOpposite());
-            ((TileEntityBasicBlock) tile).redstone = world.getRedstonePowerFromNeighbors(pos) > 0;
+        if (tile instanceof TileEntityModificationStation) {
+            TileEntityModificationStation station = (TileEntityModificationStation) tile;
+            station.setFacing(placer.getHorizontalFacing().getOpposite());
+            station.redstone = world.getRedstonePowerFromNeighbors(pos) > 0;
+            station.onPlace();
         }
     }
 
@@ -185,6 +192,7 @@ public final class BlockModificationStation extends BlockMekanismContainer {
     public void breakBlock(World world, @Nonnull BlockPos pos, @Nonnull IBlockState state) {
         TileEntity tile = world.getTileEntity(pos);
         if (tile instanceof TileEntityModificationStation) {
+            ((TileEntityModificationStation) tile).onBreak();
             InventoryHelper.dropInventoryItems(world, pos, (TileEntityModificationStation) tile);
         }
         super.breakBlock(world, pos, state);
