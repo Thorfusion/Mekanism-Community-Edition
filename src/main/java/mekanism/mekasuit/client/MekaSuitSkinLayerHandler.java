@@ -14,6 +14,7 @@ import net.minecraft.client.renderer.entity.RenderPlayer;
 import net.minecraft.entity.player.EntityPlayer;
 import net.minecraft.item.ItemStack;
 import net.minecraftforge.client.event.RenderLivingEvent;
+import net.minecraftforge.client.event.RenderPlayerEvent;
 
 /** Hides the vanilla head and hat while a MekaSuit helmet is worn. */
 @SideOnly(Side.CLIENT)
@@ -22,8 +23,8 @@ public final class MekaSuitSkinLayerHandler
     public static final MekaSuitSkinLayerHandler INSTANCE =
           new MekaSuitSkinLayerHandler();
 
-    private final Map<EntityPlayer, Deque<VisibilityState>> previousVisibility =
-          new IdentityHashMap<EntityPlayer, Deque<VisibilityState>>();
+    private final Map<RenderPlayer, Deque<VisibilityState>> previousVisibility =
+          new IdentityHashMap<RenderPlayer, Deque<VisibilityState>>();
 
     private MekaSuitSkinLayerHandler()
     {
@@ -39,55 +40,79 @@ public final class MekaSuitSkinLayerHandler
         }
         EntityPlayer player = (EntityPlayer)event.entity;
         ItemStack helmet = player.getCurrentArmor(3);
-        if (helmet == null
-              || !(helmet.getItem() instanceof ItemMekaSuitArmor))
+        boolean hideHead = helmet != null && helmet.getItem() instanceof ItemMekaSuitArmor;
+        RenderPlayer renderer = (RenderPlayer)event.renderer;
+        Deque<VisibilityState> states = previousVisibility.get(renderer);
+        if (!hideHead && states == null)
         {
             return;
         }
 
-        ModelRenderer head = ((RenderPlayer)event.renderer)
-              .modelBipedMain.bipedHead;
-        ModelRenderer headwear = ((RenderPlayer)event.renderer)
-              .modelBipedMain.bipedHeadwear;
-        Deque<VisibilityState> states = previousVisibility.get(player);
+        ModelRenderer head = renderer.modelBipedMain.bipedHead;
+        ModelRenderer headwear = renderer.modelBipedMain.bipedHeadwear;
         if (states == null)
         {
             states = new ArrayDeque<VisibilityState>();
-            previousVisibility.put(player, states);
+            previousVisibility.put(renderer, states);
         }
-        states.push(new VisibilityState(head, headwear));
-        head.showModel = false;
-        headwear.showModel = false;
+        states.push(new VisibilityState(event, head, headwear));
+        if (hideHead)
+        {
+            head.showModel = false;
+            headwear.showModel = false;
+        }
+        else
+        {
+            // A nested bare player uses the same renderer. Draw its original skin.
+            states.getLast().restore();
+        }
     }
 
     @SubscribeEvent(priority = EventPriority.HIGHEST)
     public void onRenderLivingPost(RenderLivingEvent.Post event)
     {
-        if (!(event.entity instanceof EntityPlayer))
+        if (event.renderer instanceof RenderPlayer)
         {
-            return;
-        }
-        EntityPlayer player = (EntityPlayer)event.entity;
-        Deque<VisibilityState> states = previousVisibility.get(player);
-        if (states != null && !states.isEmpty())
-        {
-            states.pop().restore();
-            if (states.isEmpty())
+            RenderPlayer renderer = (RenderPlayer)event.renderer;
+            Deque<VisibilityState> states = previousVisibility.get(renderer);
+            if (states != null && states.peek().event.entity == event.entity)
             {
-                previousVisibility.remove(player);
+                restore(renderer, states);
             }
+        }
+    }
+
+    @SubscribeEvent(priority = EventPriority.HIGHEST)
+    public void onRenderPlayerPost(RenderPlayerEvent.Post event)
+    {
+        // Forge skips Living.Post if another mod cancels Living.Pre, but still fires Player.Post.
+        Deque<VisibilityState> states = previousVisibility.get(event.renderer);
+        if (states != null && states.peek().event.entity == event.entityPlayer && states.peek().event.isCanceled())
+        {
+            restore(event.renderer, states);
+        }
+    }
+
+    private void restore(RenderPlayer renderer, Deque<VisibilityState> states)
+    {
+        states.pop().restore();
+        if (states.isEmpty())
+        {
+            previousVisibility.remove(renderer);
         }
     }
 
     private static final class VisibilityState
     {
+        private final RenderLivingEvent.Pre event;
         private final ModelRenderer head;
         private final ModelRenderer headwear;
         private final boolean headVisible;
         private final boolean headwearVisible;
 
-        private VisibilityState(ModelRenderer head, ModelRenderer headwear)
+        private VisibilityState(RenderLivingEvent.Pre event, ModelRenderer head, ModelRenderer headwear)
         {
+            this.event = event;
             this.head = head;
             this.headwear = headwear;
             headVisible = head.showModel;

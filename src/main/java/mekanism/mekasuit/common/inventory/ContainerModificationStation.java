@@ -20,11 +20,11 @@ public final class ContainerModificationStation extends Container
     {
         this.tile = tile;
         addSlotToContainer(new Slot(tile,
-              TileEntityModificationStation.MODULE_SLOT, 25, 35));
+              TileEntityModificationStation.MODULE_SLOT, 21, 20));
         addSlotToContainer(new Slot(tile,
-              TileEntityModificationStation.CONTAINER_SLOT, 65, 35));
+              TileEntityModificationStation.CONTAINER_SLOT, 104, 20));
         addSlotToContainer(new SlotDischarge(tile,
-              TileEntityModificationStation.ENERGY_SLOT, 143, 35));
+              TileEntityModificationStation.ENERGY_SLOT, 143, 20));
 
         for (int row = 0; row < 3; row++)
         {

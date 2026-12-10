@@ -78,9 +78,9 @@ public final class GuiModificationStation extends GuiMekanism
                                   - GuiModificationStation.this.tile.getEnergy()));
             }
         }, this, RESOURCE));
-        guiElements.add(new GuiSlot(SlotType.INPUT, this, RESOURCE, 24, 34));
-        guiElements.add(new GuiSlot(SlotType.NORMAL, this, RESOURCE, 64, 34));
-        guiElements.add(new GuiSlot(SlotType.NORMAL, this, RESOURCE, 142, 34)
+        guiElements.add(new GuiSlot(SlotType.INPUT, this, RESOURCE, 20, 19));
+        guiElements.add(new GuiSlot(SlotType.NORMAL, this, RESOURCE, 103, 19));
+        guiElements.add(new GuiSlot(SlotType.NORMAL, this, RESOURCE, 142, 19)
               .with(SlotOverlay.POWER));
         guiElements.add(new GuiProgress(new IProgressInfoHandler()
         {
@@ -89,7 +89,7 @@ public final class GuiModificationStation extends GuiMekanism
             {
                 return GuiModificationStation.this.tile.getScaledProgress();
             }
-        }, ProgressBar.LARGE_RIGHT, this, RESOURCE, 86, 39));
+        }, ProgressBar.LARGE_RIGHT, this, RESOURCE, 45, 23));
     }
 
     @Override
@@ -98,18 +98,18 @@ public final class GuiModificationStation extends GuiMekanism
     {
         super.initGui();
         buttonList.add(previousButton = new GuiButton(PREVIOUS,
-              guiLeft + 2, guiTop + 62, 18, 18, "<"));
+              guiLeft + 4, guiTop + 52, 15, 18, "<"));
         buttonList.add(nextButton = new GuiButton(NEXT,
-              guiLeft + 21, guiTop + 62, 18, 18, ">"));
+              guiLeft + 20, guiTop + 52, 15, 18, ">"));
         buttonList.add(removeButton = new GuiButton(REMOVE,
-              guiLeft + 40, guiTop + 62, 42, 18,
+              guiLeft + 36, guiTop + 52, 40, 18,
               LangUtils.localize("gui.mekasuit.remove")));
         buttonList.add(toggleButton = new GuiButton(TOGGLE,
-              guiLeft + 83, guiTop + 62, 32, 18, ""));
+              guiLeft + 77, guiTop + 52, 23, 18, ""));
         buttonList.add(modeButton = new GuiButton(MODE,
-              guiLeft + 116, guiTop + 62, 28, 18, ""));
+              guiLeft + 101, guiTop + 52, 28, 18, ""));
         buttonList.add(configButton = new GuiButton(CONFIG,
-              guiLeft + 145, guiTop + 62, 29, 18, ""));
+              guiLeft + 130, guiTop + 52, 32, 18, ""));
         updateButtons();
     }
 
@@ -214,7 +214,7 @@ public final class GuiModificationStation extends GuiMekanism
     @Override
     protected void drawGuiContainerForegroundLayer(int mouseX, int mouseY)
     {
-        renderScaledText(tile.getInventoryName(), 45, 6, 0x404040, 115);
+        renderScaledText(tile.getInventoryName(), 8, 6, 0x404040, 151);
         fontRendererObj.drawString(LangUtils.localize("container.inventory"),
               8, ySize - 92, 0x404040);
         ModuleData selected = selected(installedModules());
@@ -222,7 +222,24 @@ public final class GuiModificationStation extends GuiMekanism
               ? LangUtils.localize("gui.mekasuit.noModules")
               : LangUtils.localize(selected.getType().getTranslationKey())
                     + " x" + selected.getInstalledCount();
-        renderScaledText(label, 8, 52, 0x404040, 154);
+        if (selected != null && selected.getType().hasModes())
+        {
+            label += " [" + LangUtils.localize("module.mode." + selected.getMode()) + "]";
+        }
+        if (selected != null && selected.getType().hasBooleanConfigs())
+        {
+            String key = selectedBooleanConfig(selected);
+            label += " {" + LangUtils.localize("module.config." + key) + ": "
+                  + LangUtils.localize(selected.getBooleanConfig(key)
+                        ? "gui.mekasuit.on" : "gui.mekasuit.off") + "}";
+        }
+        if (selected != null && selected.getType().hasEnumConfigs())
+        {
+            String key = selectedEnumConfig(selected);
+            label += " {" + LangUtils.localize("module.config." + key) + ": "
+                  + LangUtils.localize("module.config.value." + selected.getEnumConfig(key)) + "}";
+        }
+        renderScaledText(label, 8, 41, 0x404040, 154);
         super.drawGuiContainerForegroundLayer(mouseX, mouseY);
     }
 
@@ -268,7 +285,22 @@ public final class GuiModificationStation extends GuiMekanism
               && (selected.getType().hasBooleanConfigs()
                     || selected.getType().hasEnumConfigs());
         configButton.enabled = configButton.visible;
-        configButton.displayString = configButton.visible ? "Cfg" : "";
+        if (selected != null && selected.getType().hasEnumConfigs())
+        {
+            String key = selectedEnumConfig(selected);
+            configButton.displayString = LangUtils.localize("module.config.short." + key)
+                  + ":" + LangUtils.localize("module.config.value.short." + selected.getEnumConfig(key));
+        }
+        else if (selected != null && selected.getType().hasBooleanConfigs())
+        {
+            String key = selectedBooleanConfig(selected);
+            configButton.displayString = LangUtils.localize("module.config.short." + key)
+                  + (selected.getBooleanConfig(key) ? "+" : "-");
+        }
+        else
+        {
+            configButton.displayString = "";
+        }
     }
 
     private List<ModuleData> installedModules()
