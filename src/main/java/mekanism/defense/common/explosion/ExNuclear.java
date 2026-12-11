@@ -1,6 +1,8 @@
 package defense.common.explosion;
 
 import mekanism.common.recipe.ShapedMekanismRecipe;
+import mekanism.common.Tier.BaseTier;
+import mekanism.common.util.MekanismUtils;
 import net.minecraft.entity.Entity;
 import net.minecraft.world.World;
 import net.minecraftforge.oredict.OreDictionary;
@@ -31,19 +33,18 @@ public class ExNuclear extends Explosion
     {
         if (this.getTier() == 3)
         {
-            if (!OreDictionary.getOres("pelletPlutonium").isEmpty())
+            Object material = thermobaric.getItemStack();
+            if (!OreDictionary.getOres("pelletPlutonium", false).isEmpty())
             {
-                GameRegistry.addRecipe(new ShapedMekanismRecipe(this.getItemStack(), new Object[] { "PPP", "PEP", "PPP", 'E', thermobaric.getItemStack(), 'P', "pelletPlutonium" }));
+                material = "pelletPlutonium";
             }
-            else if (!OreDictionary.getOres("ingotUranium").isEmpty())
+            else if (!OreDictionary.getOres("ingotUranium", false).isEmpty())
             {
-                GameRegistry.addRecipe(new ShapedMekanismRecipe(this.getItemStack(), new Object[] { "UUU", "UEU", "UUU", 'E', thermobaric.getItemStack(), 'U', "ingotUranium" }));
+                material = "ingotUranium";
             }
-            else
-            {
-                GameRegistry.addRecipe(new ShapedMekanismRecipe(this.getItemStack(), new Object[] { "EEE", "EEE", "EEE", 'E', thermobaric.getItemStack() }));
-
-            }
+            GameRegistry.addRecipe(new ShapedMekanismRecipe(getItemStack(),
+                  "MCM", "MEM", "MMM", 'M', material, 'E', thermobaric.getItemStack(),
+                  'C', MekanismUtils.getControlCircuit(BaseTier.ELITE)));
         }
         else
         {

@@ -38,6 +38,8 @@ Choose files for your Minecraft version and keep the CE version the same across 
 
 - **Nuclear** requires Core, Generators, and Ultimate on both versions.
 - **MekaSuit** requires Core and Ultimate on both versions. Install Generators to add the Solar Recharging Unit for the helmet and the Geothermal Generator Unit for the leggings.
+- **DefenseTech** requires Core on 1.7.10. Adding Nuclear makes radioactive blasts leave fallout that a Geiger Counter can detect. A full Hazmat Suit or a MekaSuit with Radiation Shielding Units enabled in all four pieces protects against exposure. Individual pieces provide partial protection. Set `Pollutive Nuclear=false` in `config/mekanism/DefenseTech.cfg` to disable the contamination, mob, and weather effects.
+- With **DefenseTech and Nuclear** installed together, the Elite Launcher Control Panel uses a Fission Reactor Logic Adapter and the EMP Tower uses a Supercharged Coil. With Core alone, those slots take a Reinforced Alloy and a Basic Universal Cable, respectively.
 - **1.7.10 packs** should include ForgeMultipart and its matching CodeChicken libraries.
 - **Water-cooled fusion reactors** use `FusionReactorSteamTransferEfficiency=0.0025` by default. Set it to `0.1` to keep the previous 1.12.2 steam output.
 
