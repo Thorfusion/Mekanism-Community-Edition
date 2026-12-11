@@ -15,7 +15,7 @@ public abstract class ThreadExplosion extends Thread
     public float explosionEnergy;
     public Entity explosionSource;
 
-    public boolean isComplete = false;
+    public volatile boolean isComplete = false;
 
     public final HashSet<Pos3D> deltaSet = new HashSet<Pos3D>();
     public final HashSet<Pos3D> results = new HashSet<Pos3D>();
