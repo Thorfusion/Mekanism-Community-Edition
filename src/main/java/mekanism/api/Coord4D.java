@@ -288,10 +288,10 @@ public class Coord4D {
      * @return the distance to the defined Coord4D
      */
     public int distanceTo(Coord4D obj) {
-        int subX = x - obj.x;
-        int subY = y - obj.y;
-        int subZ = z - obj.z;
-        return (int) MathHelper.sqrt(subX * subX + subY * subY + subZ * subZ);
+        double subX = (double) x - obj.x;
+        double subY = (double) y - obj.y;
+        double subZ = (double) z - obj.z;
+        return (int) Math.sqrt(subX * subX + subY * subY + subZ * subZ);
     }
 
     /**

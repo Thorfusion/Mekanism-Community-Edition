@@ -5,6 +5,8 @@ import mekanism.common.config.options.BooleanOption;
 import mekanism.common.config.options.DoubleOption;
 import mekanism.common.config.options.EnumOption;
 import mekanism.common.config.options.IntOption;
+import mekanism.common.config.options.IntSetOption;
+import net.minecraftforge.common.config.Configuration;
 import mekanism.common.tier.BaseTier;
 import mekanism.common.tier.GasTankTier;
 import mekanism.common.util.UnitDisplayUtils.EnergyType;
@@ -52,4 +54,27 @@ public class MEKCEConfig extends BaseConfig {
 
     public final IntOption heavyWaterChance = new IntOption(this, "mekce", "AccurateHeavyWaterGen", 5,
           "One in this many water electrolysis operations captures 1 mB of heavy water with a Filter Upgrade.", 1, Integer.MAX_VALUE);
+
+    // The server resolves teleporter routes. Keep these options out of the positional client config packet.
+    private final BaseConfig teleporterOptions = new BaseConfig() {};
+
+    public final BooleanOption allowInterdimensionalTeleportation = new BooleanOption(teleporterOptions, "mekce", "AllowInterdimensionalTeleportation", true,
+          "Allow Teleporters and Portable Teleporters to travel between dimensions.");
+
+    public final BooleanOption enableTeleporterDimensionWhitelist = new BooleanOption(teleporterOptions, "mekce", "EnableTeleporterDimensionWhitelist", false,
+          "Restrict interdimensional Teleporter travel to the listed dimensions. Travel within a dimension is always allowed.");
+
+    public final IntSetOption teleporterDimensionWhitelist = new IntSetOption(teleporterOptions, "mekce", "TeleporterDimensionWhitelist", new int[]{0, -1},
+          "Dimension IDs, one per line. When enabled, both ends of an interdimensional trip must be listed.");
+
+    public boolean canTeleportBetween(int from, int to) {
+        return from == to || allowInterdimensionalTeleportation.val() && (!enableTeleporterDimensionWhitelist.val()
+              || teleporterDimensionWhitelist.val().contains(from) && teleporterDimensionWhitelist.val().contains(to));
+    }
+
+    @Override
+    public void load(Configuration config) {
+        super.load(config);
+        teleporterOptions.load(config);
+    }
 }

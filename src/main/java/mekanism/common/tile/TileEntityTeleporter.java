@@ -20,13 +20,13 @@ import mekanism.common.base.IRedstoneControl;
 import mekanism.common.base.IUpgradeTile;
 import mekanism.common.block.states.BlockStateMachine.MachineType;
 import mekanism.common.chunkloading.IChunkLoader;
-import mekanism.common.config.MekanismConfig;
 import mekanism.common.frequency.Frequency;
 import mekanism.common.frequency.Frequency.AccessMode;
 import mekanism.common.frequency.FrequencyManager;
 import mekanism.common.frequency.IFrequencyHandler;
 import mekanism.common.frequency.TrustedFrequencyUtils;
 import mekanism.common.integration.computer.IComputerIntegration;
+import mekanism.common.item.ItemPortableTeleporter;
 import mekanism.common.network.PacketEntityMove.EntityMoveMessage;
 import mekanism.common.network.PacketPortalFX.PortalFXMessage;
 import mekanism.common.security.ISecurityTile;
@@ -344,12 +344,12 @@ public class TileEntityTeleporter extends TileEntityElectricBlock implements ICo
         if (!hasFrame()) {
             return 2;
         }
-        if (getClosest() == null) {
+        Coord4D closestCoords = getClosest();
+        if (closestCoords == null) {
             return 3;
         }
         List<Entity> entitiesInPortal = getToTeleport();
-        Coord4D closestCoords = getClosest();
-        int electricityNeeded = 0;
+        double electricityNeeded = 0;
         for (Entity entity : entitiesInPortal) {
             electricityNeeded += calculateEnergyCost(entity, closestCoords);
         }
@@ -363,12 +363,15 @@ public class TileEntityTeleporter extends TileEntityElectricBlock implements ICo
         if (world.isRemote) {
             return;
         }
-        List<Entity> entitiesInPortal = getToTeleport();
         Coord4D closestCoords = getClosest();
         if (closestCoords == null) {
             return;
         }
-        for (Entity entity : entitiesInPortal) {
+        for (Entity entity : getToTeleport()) {
+            int energyCost = calculateEnergyCost(entity, closestCoords);
+            if (getEnergy() < energyCost) {
+                continue;
+            }
             World teleWorld = FMLCommonHandler.instance().getMinecraftServerInstance().getWorld(closestCoords.dimensionId);
             TileEntityTeleporter teleporter = (TileEntityTeleporter) closestCoords.getTileEntity(teleWorld);
 
@@ -384,7 +387,7 @@ public class TileEntityTeleporter extends TileEntityElectricBlock implements ICo
                 for (Coord4D coords : frequency.activeCoords) {
                     Mekanism.packetHandler.sendToAllTracking(new PortalFXMessage(coords), coords);
                 }
-                setEnergy(getEnergy() - calculateEnergyCost(entity, closestCoords));
+                setEnergy(getEnergy() - energyCost);
                 world.playSound(entity.posX, entity.posY, entity.posZ, SoundEvents.ENTITY_ENDERMEN_TELEPORT, entity.getSoundCategory(), 1.0F, 1.0F, false);
             }
         }
@@ -412,14 +415,7 @@ public class TileEntityTeleporter extends TileEntityElectricBlock implements ICo
     }
 
     public int calculateEnergyCost(Entity entity, Coord4D coords) {
-        int energyCost = MekanismConfig.current().usage.teleporterBase.val();
-        if (entity.world.provider.getDimension() != coords.dimensionId) {
-            energyCost += MekanismConfig.current().usage.teleporterDimensionPenalty.val();
-        } else {
-            int distance = (int) entity.getDistance(coords.x, coords.y, coords.z);
-            energyCost += distance * MekanismConfig.current().usage.teleporterDistance.val();
-        }
-        return energyCost;
+        return (int) ItemPortableTeleporter.calculateEnergyCost(entity, coords);
     }
 
     public boolean hasFrame() {

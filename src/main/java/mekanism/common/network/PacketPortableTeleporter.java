@@ -90,13 +90,17 @@ public class PacketPortableTeleporter implements IMessageHandler<PortableTelepor
                         }
                         Coord4D coords = found.getClosestCoords(new Coord4D(player));
                         if (coords != null) {
+                            double energyNeeded = ItemPortableTeleporter.calculateEnergyCost(player, coords);
+                            if (item.getEnergy(itemstack) < energyNeeded) {
+                                break;
+                            }
                             World teleWorld = FMLCommonHandler.instance().getMinecraftServerInstance().getWorld(coords.dimensionId);
                             TileEntityTeleporter teleporter = (TileEntityTeleporter) coords.getTileEntity(teleWorld);
                             if (teleporter != null) {
                                 try {
                                     teleporter.didTeleport.add(player.getPersistentID());
                                     teleporter.teleDelay = 5;
-                                    item.setEnergy(itemstack, item.getEnergy(itemstack) - ItemPortableTeleporter.calculateEnergyCost(player, coords));
+                                    item.setEnergy(itemstack, item.getEnergy(itemstack) - energyNeeded);
                                     if (player instanceof EntityPlayerMP) {
                                         ((EntityPlayerMP) player).connection.floatingTickCount = 0;
                                     }
@@ -150,10 +154,8 @@ public class PacketPortableTeleporter implements IMessageHandler<PortableTelepor
         }
 
         if (given != null) {
-            if (given.activeCoords.size() == 0) {
-                status = 3;
-            } else {
-                Coord4D coords = given.getClosestCoords(new Coord4D(player));
+            Coord4D coords = given.getClosestCoords(new Coord4D(player));
+            if (coords != null) {
                 double energyNeeded = ItemPortableTeleporter.calculateEnergyCost(player, coords);
                 if (energyNeeded > item.getEnergy(itemstack)) {
                     status = 4;
