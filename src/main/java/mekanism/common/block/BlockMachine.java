@@ -659,6 +659,8 @@ public class BlockMachine extends BlockContainer implements ISpecialBounds, IBlo
 								if(manageInventory(entityplayer, (TileEntityFluidTank)tileEntity))
 								{
 									entityplayer.inventory.markDirty();
+									// Vanilla suppresses non-held slot updates after block activation.
+									entityplayer.openContainer.detectAndSendChanges();
 									return true;
 								}
 							} 
@@ -888,6 +890,7 @@ public class BlockMachine extends BlockContainer implements ISpecialBounds, IBlo
 								itemStack.stackSize--;
 
 								tileEntity.fluidTank.drain(FluidContainerRegistry.getFluidForFilledItem(filled).amount, true);
+								return true;
 							}
 						}
 						else if(itemStack.stackSize == 1)

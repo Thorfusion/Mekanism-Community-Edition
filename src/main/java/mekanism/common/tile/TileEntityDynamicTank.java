@@ -204,6 +204,7 @@ public class TileEntityDynamicTank extends TileEntityMultiblock<SynchronizedTank
 			}
 			else {
 				player.inventory.markDirty();
+				player.openContainer.detectAndSendChanges();
 				sendPacketToRenderer();
 			}
 
