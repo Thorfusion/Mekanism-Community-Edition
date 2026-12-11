@@ -41,25 +41,17 @@ import net.minecraftforge.fml.common.Mod.EventBusSubscriber;
 import net.minecraftforge.fml.common.Optional.Method;
 import net.minecraftforge.fml.common.eventhandler.EventPriority;
 import net.minecraftforge.fml.common.eventhandler.SubscribeEvent;
+import net.minecraftforge.fml.common.registry.GameRegistry;
 import net.minecraftforge.oredict.OreDictionary;
 
 @EventBusSubscriber(modid = Mekanism.MODID)
 public final class OreDictManager {
 
     private static final List<String> minorCompatIngot = Arrays.asList("Aluminum", "Draconium", "Iridium", "Mithril", "Nickel", "Platinum", "Uranium");
-    private static final List<String> siliconcompat = Arrays.asList("itemSilicon", "silicon");
     private static final List<String> minorCompatGem = Arrays.asList("Amber", "Diamond", "Emerald", "Malachite", "Peridot", "Ruby", "Sapphire", "Tanzanite", "Topaz");
     public static boolean isSiliconLoaded;
     @SubscribeEvent(priority = EventPriority.LOW)
     public static void init(RegistryEvent.Register<IRecipe> event) {
-        //Silicon Module
-        if (MekanismConfig.current().mekce.EnableSiliconCompat.val())
-        {
-            if (Loader.isModLoaded("EnderIO") || Loader.isModLoaded("GalacticraftCore") || Loader.isModLoaded("ProjRed|Core") || Loader.isModLoaded("appliedenergistics2")) {
-                isSiliconLoaded = true;
-            }
-        }
-
         addLogRecipes();
 
         List<ItemStack> oreDict;
@@ -320,21 +312,7 @@ public final class OreDictManager {
         for (ItemStack ingot : OreDictionary.getOres("ingotRefinedObsidian", false)) {
             RecipeHandler.addCrusherRecipe(StackUtils.size(ingot, 1), new ItemStack(MekanismItems.OtherDust, 1, 5));
         }
-        if (isSiliconLoaded) {
-            for (String s : siliconcompat) {
-                InfuseType redstoneInfuseType = InfuseRegistry.get("REDSTONE");
-                for (ItemStack ingot : OreDictionary.getOres(s, false)) {
-                    RecipeHandler.addMetallurgicInfuserRecipe(redstoneInfuseType, 10, StackUtils.size(ingot, 1),
-                            new ItemStack(MekanismItems.ControlCircuit, 1, 0));
-                }
-            }
-        } else {
-            InfuseType redstoneInfuseType = InfuseRegistry.get("REDSTONE");
-            for (ItemStack ingot : OreDictionary.getOres("ingotOsmium", false)) {
-                RecipeHandler.addMetallurgicInfuserRecipe(redstoneInfuseType, 10, StackUtils.size(ingot, 1),
-                        new ItemStack(MekanismItems.ControlCircuit, 1, 0));
-            }
-        }
+        addControlCircuitRecipes();
 
         for (ItemStack ingot : OreDictionary.getOres("ingotRedstone", false)) {
             RecipeHandler.addCrusherRecipe(StackUtils.size(ingot, 1), new ItemStack(Items.REDSTONE));
@@ -453,6 +431,30 @@ public final class OreDictManager {
             RecipeHandler.addEnrichmentChamberRecipe(StackUtils.size(sawdust, 8), new ItemStack(Items.COAL, 1, 1));
             RecipeHandler.addPRCRecipe(StackUtils.size(sawdust, 1), new FluidStack(FluidRegistry.WATER, 20), new GasStack(MekanismFluids.Oxygen, 20),
                   ItemStack.EMPTY, new GasStack(MekanismFluids.Hydrogen, 20), 0, 30);
+        }
+    }
+
+    private static void addControlCircuitRecipes() {
+        List<ItemStack> inputs = NonNullList.create();
+        if (MekanismConfig.current().mekce.EnableSiliconCompat.val()
+              && (Loader.isModLoaded("projectred-core") || Loader.isModLoaded("enderio")
+                    || Loader.isModLoaded("galacticraftcore") || Loader.isModLoaded(MekanismHooks.APPLIED_ENERGISTICS_2_MOD_ID))) {
+            inputs.addAll(OreDictionary.getOres("itemSilicon", false));
+            inputs.addAll(OreDictionary.getOres("silicon", false));
+            // ProjectRed uses one resource item for the boule, plain silicon and treated silicon.
+            ItemStack wafer = GameRegistry.makeItemStack("projectred-core:resource_item", 301, 1, null);
+            if (!wafer.isEmpty() && inputs.stream().noneMatch(input -> OreDictionary.itemMatches(input, wafer, false))) {
+                inputs.add(wafer);
+            }
+        }
+
+        isSiliconLoaded = !inputs.isEmpty();
+        if (!isSiliconLoaded) {
+            inputs = OreDictionary.getOres("ingotOsmium", false);
+        }
+        InfuseType redstone = InfuseRegistry.get("REDSTONE");
+        for (ItemStack input : inputs) {
+            RecipeHandler.addMetallurgicInfuserRecipe(redstone, 10, StackUtils.size(input, 1), new ItemStack(MekanismItems.ControlCircuit));
         }
     }
 

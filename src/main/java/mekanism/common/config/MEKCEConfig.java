@@ -29,7 +29,8 @@ public class MEKCEConfig extends BaseConfig {
             "Allows quartz dust to be enriched into quartz Also allows quartz ore to be enriched into quartz dust");
 
     public final BooleanOption EnableSiliconCompat = new BooleanOption(this, "mekce", "EnableSiliconCompat", true,
-            "When a mod that adds silicon (galacticraft, enderio, projectred and ae2) is detected, recipe for control circuit is changed from using iron to silicon in the metalurgic infuser");
+          "Use silicon instead of osmium for Basic Control Circuits when ProjectRed, Ender IO, Galacticraft or AE2 supplies silicon.")
+          .setRequiresGameRestart(true);
 
     public final BooleanOption EnableNewSortAlgorithm = new BooleanOption(this, "mekce", "EnableNewSortAlgorithm", true,
             "Enables the new sorting algorithm on factories, you might need to replace the placed machine for the new code to work correctly, option is here to resolve any compat issues a modpack might have");
