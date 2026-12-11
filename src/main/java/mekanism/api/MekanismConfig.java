@@ -1,11 +1,13 @@
 package mekanism.api;
 
+import com.google.common.collect.ImmutableSet;
 import mekanism.api.util.UnitDisplayUtils.EnergyType;
 import mekanism.api.util.UnitDisplayUtils.TempType;
 
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 
 public class MekanismConfig
 {
@@ -93,7 +95,10 @@ public class MekanismConfig
         public static int atomicDisassemblerUnpoweredDamage;
         public static int atomicDisassemblerAttackPowerCost;
 		public static int electricBowPowerCost;
-		public static int teleporterBasePowerCost;
+		public static int teleporterBasePowerCost = 1000;
+		public static boolean allowInterdimensionalTeleportation = true;
+		public static boolean enableTeleporterDimensionWhitelist = false;
+		public static Set<Integer> teleporterDimensionWhitelist = ImmutableSet.of(0, -1);
 		public static int robitEnergyPerHP;
 		public static boolean disableUniversalCableServerVisualUpdates = true;
 	}
@@ -166,6 +171,7 @@ public class MekanismConfig
 		public static double heavyWaterElectrolysisUsage;
 		public static double formulaicAssemblicatorUsage;
 		public static double gasCentrifugeUsage;
+		public static int teleporterDimensionPenalty = 10000;
 	}
 
 	public static class generators

@@ -4,13 +4,13 @@ import java.util.List;
 
 import mekanism.api.Coord4D;
 import mekanism.api.EnumColor;
-import mekanism.api.MekanismConfig;
 import mekanism.common.Mekanism;
 import mekanism.common.Tier;
 import mekanism.common.security.IOwnerItem;
 import mekanism.common.security.ISecurityTile;
 import mekanism.common.util.LangUtils;
 import mekanism.common.util.SecurityUtils;
+import mekanism.common.util.TeleporterUtils;
 import net.minecraft.entity.Entity;
 import net.minecraft.entity.player.EntityPlayer;
 import net.minecraft.item.ItemStack;
@@ -20,8 +20,6 @@ import net.minecraft.world.World;
 
 public class ItemPortableTeleporter extends ItemEnergizedTiered implements IOwnerItem
 {
-	static final int baseCost = MekanismConfig.mekce.teleporterBasePowerCost;
-
 	public ItemPortableTeleporter()
 	{
 		super(Tier.EquipmentTier.ELITE);
@@ -82,16 +80,8 @@ public class ItemPortableTeleporter extends ItemEnergizedTiered implements IOwne
 			return 0;
 		}
 
-		int distance = (int)entity.getDistance(coords.xCoord, coords.yCoord, coords.zCoord);
-
-		int cost = distance * baseCost/100;
-
-		if(entity.worldObj.provider.dimensionId != coords.dimensionId)
-		{
-			cost += baseCost * 10;
-		}
-
-		return cost;
+		return TeleporterUtils.calculateEnergyCost(entity.getDistance(coords.xCoord, coords.yCoord, coords.zCoord),
+				entity.worldObj.provider.dimensionId, coords.dimensionId);
 	}
 
 	@Override

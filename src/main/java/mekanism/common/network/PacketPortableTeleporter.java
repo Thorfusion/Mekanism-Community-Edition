@@ -96,6 +96,10 @@ public class PacketPortableTeleporter implements IMessageHandler<PortableTelepor
                     Coord4D coords = found.getClosestCoords(new Coord4D(player));
 
                     if (coords != null) {
+                        double energyNeeded = ItemPortableTeleporter.calculateEnergyCost(player, coords);
+                        if (item.getEnergy(itemstack) < energyNeeded) {
+                            break;
+                        }
                         World teleWorld = FMLCommonHandler.instance().getMinecraftServerInstance().worldServerForDimension(coords.dimensionId);
                         TileEntityTeleporter teleporter = (TileEntityTeleporter) coords.getTileEntity(teleWorld);
 
@@ -104,7 +108,7 @@ public class PacketPortableTeleporter implements IMessageHandler<PortableTelepor
                                 teleporter.didTeleport.add(player.getPersistentID());
                                 teleporter.teleDelay = 5;
 
-                                item.setEnergy(itemstack, item.getEnergy(itemstack) - item.calculateEnergyCost(player, coords));
+                                item.setEnergy(itemstack, item.getEnergy(itemstack) - energyNeeded);
 
                                 if (player instanceof EntityPlayerMP) {
                                     MekanismUtils.setPrivateValue(((EntityPlayerMP) player).playerNetServerHandler, 0, NetHandlerPlayServer.class, ObfuscatedNames.NetHandlerPlayServer_floatingTickCount);
@@ -195,17 +199,10 @@ public class PacketPortableTeleporter implements IMessageHandler<PortableTelepor
         }
 
         if (given != null) {
-            if (given.activeCoords.size() == 0) {
-                status = 3;
-            } else {
-                Coord4D coords = given.getClosestCoords(new Coord4D(player));
-                double energyNeeded = item.calculateEnergyCost(player, coords);
-
-                if (energyNeeded > item.getEnergy(itemstack)) {
-                    status = 4;
-                } else {
-                    status = 1;
-                }
+            Coord4D coords = given.getClosestCoords(new Coord4D(player));
+            if (coords != null) {
+                double energyNeeded = ItemPortableTeleporter.calculateEnergyCost(player, coords);
+                status = (byte) (energyNeeded > item.getEnergy(itemstack) ? 4 : 1);
             }
         }
 

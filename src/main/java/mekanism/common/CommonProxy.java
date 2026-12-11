@@ -3,6 +3,8 @@ package mekanism.common;
 import java.io.File;
 import java.lang.ref.WeakReference;
 
+import com.google.common.collect.ImmutableSet;
+import com.google.common.primitives.Ints;
 import mekanism.api.Coord4D;
 import mekanism.api.MekanismAPI;
 import mekanism.api.MekanismConfig.general;
@@ -341,6 +343,13 @@ public class CommonProxy implements IGuiProvider
 		mekce.electricBowPowerCost = Mekanism.configurationce.get("mekce", "ElectricBowJoulesPerShot", 120, "Base energy cost of shooting arrows with the Electric Bow. Default is 120", 1, Integer.MAX_VALUE).getInt();
 		mekce.robitEnergyPerHP = Mekanism.configurationce.get("mekce", "robitEnergyPerHP", 1000, "Energy equivalency of 1HP of health for Robit", 1, Integer.MAX_VALUE).getInt();
 		mekce.teleporterBasePowerCost = Mekanism.configurationce.get("mekce", "BaseTeleporterCost", 1000, "Base energy cost of using teleporters. Default is 1000", 1, Integer.MAX_VALUE).getInt();
+		mekce.allowInterdimensionalTeleportation = Mekanism.configurationce.get("mekce", "AllowInterdimensionalTeleportation", true,
+				"Allow Teleporters and Portable Teleporters to travel between dimensions. Same-dimension travel is always allowed.").getBoolean();
+		mekce.enableTeleporterDimensionWhitelist = Mekanism.configurationce.get("mekce", "EnableTeleporterDimensionWhitelist", false,
+				"Restrict interdimensional teleports to the dimensions in TeleporterDimensionWhitelist.").getBoolean();
+		int[] teleporterDimensions = Mekanism.configurationce.get("mekce", "TeleporterDimensionWhitelist", new int[] {0, -1},
+				"One dimension ID per line (0 = Overworld, -1 = Nether). When enabled, both the origin and destination must be listed to cross dimensions.").getIntList();
+		mekce.teleporterDimensionWhitelist = ImmutableSet.copyOf(Ints.asList(teleporterDimensions));
 		mekce.disableUniversalCableServerVisualUpdates = Mekanism.configurationce.get("mekce", "disableUniversalCableServerVisualUpdates", true, "Enabled by default. Disables server-side Universal Cable visual energy updates to reduce server tick overhead from cable render sync. Energy transfer logic is unchanged. Clients render Universal Cables as full while this is enabled.").getBoolean();
 
 		mekce.IC2SinkTier = Mekanism.configurationce.get("mekce", "IC2SinkTier", 4, "Tier level for machines, we recommend setting it to tier 2 for ic2 classic", 1, 4).getInt();
@@ -429,6 +438,9 @@ public class CommonProxy implements IGuiProvider
 		usage.gasCentrifugeUsage = Mekanism.configuration.get("usage", "GasCentrifugeUsage", 100D).getDouble();
 		usage.heavyWaterElectrolysisUsage = Mekanism.configuration.get("usage", "HeavyWaterElectrolysisUsage", 800D).getDouble();
 		usage.formulaicAssemblicatorUsage = Mekanism.configuration.get("usage", "FormulaicAssemblicatorUsage", 100D).getDouble();
+		int defaultDimensionPenalty = Ints.saturatedCast(10L * mekce.teleporterBasePowerCost);
+		usage.teleporterDimensionPenalty = Mekanism.configuration.getInt("TeleporterDimensionPenalty", "usage", defaultDimensionPenalty, 0, Integer.MAX_VALUE,
+				"Extra Joules per interdimensional teleport. Initially set to ten times BaseTeleporterCost.");
 
 		Tier.loadConfig();
 
