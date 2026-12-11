@@ -1,0 +1,171 @@
+name: Bug Report
+description: Report unexpected behaviour in a Mekanism CE module.
+type: Bug
+body:
+  - type: markdown
+    attributes:
+      value: "Cross-mod support is provided for official Mekanism CE modpacks. We offer help with other packs and may fix cross-mod issues in public packs distributed outside CurseForge."
+
+  - type: textarea
+    id: Describe-the-bug
+    attributes:
+      label: "Description"
+      placeholder: "What happened, and which machine, item, or interaction was involved?"
+    validations:
+      required: true
+      min_length: 10
+
+  - type: textarea
+    id: To-Reproduce
+    attributes:
+      label: "Reproduction steps"
+      placeholder: "1. Set up the affected machine or world.\n2. Describe the action that triggers the issue."
+    validations:
+      required: true
+      min_length: 10
+
+  - type: textarea
+    id: Expected-behavior
+    attributes:
+      label: "Expected behaviour"
+      placeholder: "What should have happened instead?"
+    validations:
+      required: true
+
+  - type: dropdown
+    id: mcversion
+    attributes:
+      label: "Minecraft Version"
+      options:
+        - "1.7.10"
+        - "1.12.2"
+        - "1.7.10 & 1.12.2"
+    validations:
+      required: true
+
+  - type: dropdown
+    id: modules
+    attributes:
+      label: "Affected modules"
+      description: "Select all that apply. DefenseTech is available only on 1.7.10. Select Unknown / Not sure on its own if you cannot identify a module."
+      multiple: true
+      options:
+        - "Core"
+        - "Generators"
+        - "Tools"
+        - "Ultimate"
+        - "DefenseTech"
+        - "Nuclear"
+        - "MekaSuit"
+        - "Unknown / Not sure"
+    validations:
+      required: true
+
+  - type: input
+    id: mkversion
+    attributes:
+      label: "Mekanism version"
+      description: "Use the full CE version shown in the Mods menu or JAR name."
+      placeholder: "e.g. 9.10.52 or 9.12.17"
+    validations:
+      required: true
+
+  - type: input
+    id: forge-version
+    attributes:
+      label: "Forge version"
+      description: "Enter the Forge build, or the loader build if using Cleanroom."
+    validations:
+      required: true
+
+  - type: input
+    id: java-version
+    attributes:
+      label: "Java version"
+      placeholder: "e.g. 1.8.0_402 or 21.0.5"
+
+  - type: dropdown
+    id: runtime-environment
+    attributes:
+      label: "Runtime environment"
+      options:
+        - "Standard Forge"
+        - "Cleanroom"
+        - "Other"
+        - "Unknown"
+    validations:
+      required: true
+
+  - type: dropdown
+    id: game-environment
+    attributes:
+      label: "Game environment"
+      options:
+        - "Singleplayer"
+        - "Multiplayer / Dedicated server"
+        - "Both"
+        - "Unknown"
+    validations:
+      required: true
+
+  - type: dropdown
+    id: os
+    attributes:
+      label: "Operating system"
+      options:
+        - "Windows"
+        - "Linux"
+        - "macOS"
+        - "BSD"
+        - "Other"
+
+  - type: input
+    id: modpack
+    attributes:
+      label: "Modpack name"
+      placeholder: "If you are playing a modpack, give its name."
+
+  - type: input
+    id: modpackversion
+    attributes:
+      label: "Modpack version"
+      placeholder: "Use the pack release number or build."
+
+  - type: upload
+    id: logs
+    attributes:
+      label: "Log upload"
+      description: "Attach the relevant client or server log from the logs folder. For a large log, compress it or attach an excerpt covering the incident and link the full log in Additional context. Remove private information first."
+    validations:
+      required: true
+      accept: ".log,.txt,.gz,.zip"
+
+  - type: upload
+    id: Screenshots
+    attributes:
+      label: "Screenshots"
+      description: "Attach images here, or share a link in Additional context if an image is too large."
+    validations:
+      accept: ".png,.jpg,.jpeg,.webp,.gif"
+
+  - type: upload
+    id: tlogs
+    attributes:
+      label: "Config or world save"
+      description: "Attach a compressed config or a small reproduction world. For larger saves, share a download link in Additional context. Remove private server or player information first."
+    validations:
+      accept: ".zip,.gz"
+
+  - type: textarea
+    id: cont
+    attributes:
+      label: "Additional context"
+      placeholder: "Related issues, links, or anything else that would help."
+
+  - type: checkboxes
+    id: existing-issues
+    attributes:
+      label: Existing issue search
+      options:
+        - label: "I searched [open and closed issues](https://github.com/Thorfusion/Mekanism-Community-Edition/issues?q=is%3Aissue) for an existing report or request."
+          required: true
