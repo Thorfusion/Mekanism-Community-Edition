@@ -1,0 +1,100 @@
+name: Enhancement Request
+description: Suggest a feature, backport, compatibility change, or other improvement.
+type: Feature
+body:
+  - type: markdown
+    attributes:
+      value: "Cross-mod support is provided for official Mekanism CE modpacks. We offer help with other packs and may fix cross-mod issues in public packs distributed outside CurseForge."
+
+  - type: dropdown
+    id: enhancement-type
+    attributes:
+      label: "Enhancement type"
+      options:
+        - "New feature"
+        - "Backport from newer Mekanism"
+        - "Quality of life"
+        - "Performance improvement"
+        - "Mod compatibility"
+        - "Configuration option"
+        - "Balancing"
+        - "GUI / Rendering"
+        - "API improvement"
+        - "Other"
+    validations:
+      required: true
+
+  - type: textarea
+    id: sol
+    attributes:
+      label: "Description"
+      placeholder: "What would you like Mekanism CE to add or change?"
+    validations:
+      required: true
+      min_length: 10
+
+  - type: textarea
+    id: prob
+    attributes:
+      label: "Reason for enhancement"
+      placeholder: "What problem would this solve, or what would it let players or pack authors do?"
+    validations:
+      required: true
+      min_length: 10
+
+  - type: textarea
+    id: alt
+    attributes:
+      label: "Alternatives considered"
+      placeholder: "What other solutions or workarounds have you tried?"
+
+  - type: dropdown
+    id: mcversion
+    attributes:
+      label: "Minecraft Version"
+      options:
+        - "1.7.10"
+        - "1.12.2"
+        - "1.7.10 & 1.12.2"
+    validations:
+      required: true
+
+  - type: dropdown
+    id: modules
+    attributes:
+      label: "Affected modules"
+      description: "Select all that apply. DefenseTech is available only on 1.7.10. Select Unknown / Not sure on its own if you cannot identify a module."
+      multiple: true
+      options:
+        - "Core"
+        - "Generators"
+        - "Tools"
+        - "Ultimate"
+        - "DefenseTech"
+        - "Nuclear"
+        - "MekaSuit"
+        - "Unknown / Not sure"
+    validations:
+      required: true
+
+  - type: upload
+    id: Screenshots
+    attributes:
+      label: "Screenshots or mockups"
+      description: "Attach images here, or share a link in Additional context if an image is too large."
+    validations:
+      accept: ".png,.jpg,.jpeg,.webp,.gif"
+
+  - type: textarea
+    id: cont
+    attributes:
+      label: "Additional context"
+      placeholder: "Related issues, links, or anything else that would help."
+
+  - type: checkboxes
+    id: existing-issues
+    attributes:
+      label: Existing issue search
+      options:
+        - label: "I searched [open and closed issues](https://github.com/Thorfusion/Mekanism-Community-Edition/issues?q=is%3Aissue) for an existing report or request."
+          required: true

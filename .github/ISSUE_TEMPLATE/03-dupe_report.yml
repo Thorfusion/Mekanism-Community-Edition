@@ -1,0 +1,142 @@
+name: Dupe Report
+description: Report unintended duplication of items, fluids, gases, chemicals, or energy.
+type: Dupe
+body:
+  - type: markdown
+    attributes:
+      value: "Cross-mod support is provided for official Mekanism CE modpacks. We offer help with other packs and may fix cross-mod issues in public packs distributed outside CurseForge."
+
+  - type: dropdown
+    id: duplication-type
+    attributes:
+      label: "Duplication type"
+      options:
+        - "Items"
+        - "Fluids"
+        - "Gases / Chemicals"
+        - "Energy"
+        - "Other"
+    validations:
+      required: true
+
+  - type: textarea
+    id: Describe-the-dupe
+    attributes:
+      label: "Description"
+      placeholder: "Which resource was duplicated, and where did the extra amount appear?"
+    validations:
+      required: true
+      min_length: 10
+
+  - type: textarea
+    id: To-Reproduce
+    attributes:
+      label: "Reproduction steps"
+      placeholder: "1. Set up the affected machine or world.\n2. Describe the action that triggers the issue."
+    validations:
+      required: true
+      min_length: 10
+
+  - type: dropdown
+    id: mcversion
+    attributes:
+      label: "Minecraft Version"
+      options:
+        - "1.7.10"
+        - "1.12.2"
+        - "1.7.10 & 1.12.2"
+    validations:
+      required: true
+
+  - type: dropdown
+    id: modules
+    attributes:
+      label: "Affected modules"
+      description: "Select all that apply. DefenseTech is available only on 1.7.10. Select Unknown / Not sure on its own if you cannot identify a module."
+      multiple: true
+      options:
+        - "Core"
+        - "Generators"
+        - "Tools"
+        - "Ultimate"
+        - "DefenseTech"
+        - "Nuclear"
+        - "MekaSuit"
+        - "Unknown / Not sure"
+    validations:
+      required: true
+
+  - type: input
+    id: mkversion
+    attributes:
+      label: "Mekanism version"
+      description: "Use the full CE version shown in the Mods menu or JAR name."
+      placeholder: "e.g. 9.10.52 or 9.12.17"
+    validations:
+      required: true
+
+  - type: input
+    id: forge-version
+    attributes:
+      label: "Forge version"
+      description: "Enter the Forge build, or the loader build if using Cleanroom."
+    validations:
+      required: true
+
+  - type: dropdown
+    id: runtime-environment
+    attributes:
+      label: "Runtime environment"
+      options:
+        - "Standard Forge"
+        - "Cleanroom"
+        - "Other"
+        - "Unknown"
+    validations:
+      required: true
+
+  - type: dropdown
+    id: game-environment
+    attributes:
+      label: "Game environment"
+      options:
+        - "Singleplayer"
+        - "Multiplayer / Dedicated server"
+        - "Both"
+        - "Unknown"
+    validations:
+      required: true
+
+  - type: input
+    id: modpack
+    attributes:
+      label: "Modpack name"
+      placeholder: "If you are playing a modpack, give its name."
+
+  - type: input
+    id: modpackversion
+    attributes:
+      label: "Modpack version"
+      placeholder: "Use the pack release number or build."
+
+  - type: upload
+    id: video
+    attributes:
+      label: "Video demonstration"
+      description: "Attach a short recording, or link to a larger video in Additional context."
+    validations:
+      accept: ".mp4,.mov,.webm"
+
+  - type: textarea
+    id: cont
+    attributes:
+      label: "Additional context"
+      placeholder: "Related issues, links, or anything else that would help."
+
+  - type: checkboxes
+    id: existing-issues
+    attributes:
+      label: Existing issue search
+      options:
+        - label: "I searched [open and closed issues](https://github.com/Thorfusion/Mekanism-Community-Edition/issues?q=is%3Aissue) for an existing report or request."
+          required: true
