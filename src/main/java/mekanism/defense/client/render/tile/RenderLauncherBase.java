@@ -18,6 +18,7 @@ import defense.client.model.tile.ModelLauncherRailT2;
 import defense.client.model.tile.ModelLauncherRailT3;
 import defense.common.Reference;
 import defense.common.tile.TileLauncherBase;
+import mekanism.common.Tier.BaseTier;
 
 @SideOnly(Side.CLIENT)
 public class RenderLauncherBase extends TileEntitySpecialRenderer
@@ -25,6 +26,7 @@ public class RenderLauncherBase extends TileEntitySpecialRenderer
     public static final ResourceLocation TEXTURE_FILE_0 = new ResourceLocation(Reference.DOMAIN, Reference.MODEL_TEXTURE_PATH + "launcher_0.png");
     public static final ResourceLocation TEXTURE_FILE_1 = new ResourceLocation(Reference.DOMAIN, Reference.MODEL_TEXTURE_PATH + "launcher_1.png");
     public static final ResourceLocation TEXTURE_FILE_2 = new ResourceLocation(Reference.DOMAIN, Reference.MODEL_TEXTURE_PATH + "launcher_2.png");
+    public static final ResourceLocation TEXTURE_FILE_3 = new ResourceLocation(Reference.DOMAIN, Reference.MODEL_TEXTURE_PATH + "launcher_3.png");
 
     public static final ModelLauncherBaseT1 MODEL_BASE = new ModelLauncherBaseT1();
     public static final ModelLauncherRailT1 MODEL_RAIL = new ModelLauncherRailT1();
@@ -43,7 +45,9 @@ public class RenderLauncherBase extends TileEntitySpecialRenderer
         TileLauncherBase tileEntity = (TileLauncherBase) tileentity;
 
         GL11.glPushMatrix();
-        GL11.glTranslatef((float) x + 0.5F, (float) y + 1.5F, (float) z + 0.5F);
+        float scale = tileEntity.getTier() == BaseTier.ULTIMATE.ordinal() ? 2F : 1F;
+        GL11.glTranslated(x + 0.5F * scale, y + 1.5F * scale, z + 0.5F * scale);
+        GL11.glScalef(scale, scale, scale);
         GL11.glDisable(GL11.GL_CULL_FACE);
 
         GL11.glRotatef(180F, 0.0F, 0.0F, 1.0F);
@@ -52,7 +56,7 @@ public class RenderLauncherBase extends TileEntitySpecialRenderer
         
         if (side != ForgeDirection.NORTH && side != ForgeDirection.SOUTH)
         {
-            GL11.glRotatef(90F, 0F, 180F, 1.0F);
+            GL11.glRotatef(90F, 0F, 1F, 0F);
         }
 
         this.bindTexture(getTexture(tileEntity.getTier()));
@@ -93,6 +97,8 @@ public class RenderLauncherBase extends TileEntitySpecialRenderer
                 return TEXTURE_FILE_1;
             case 2:
                 return TEXTURE_FILE_2;
+            case 3:
+                return TEXTURE_FILE_3;
             default:
                 return TEXTURE_FILE_0;
         }

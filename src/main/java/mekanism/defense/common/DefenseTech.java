@@ -82,6 +82,7 @@ import defense.common.potion.PoisonContagion;
 import defense.common.potion.PoisonFrostBite;
 import defense.common.potion.PoisonToxin;
 import defense.common.potion.PotionUtility;
+import defense.common.world.SulfurOreGenerator;
 
 @Mod(modid = Reference.NAME, name = Reference.NAME, version = "GRADLE_MODVERSION", guiFactory = "defense.client.gui.ConfigGuiFactory", dependencies = "required-after:Mekanism;after:flansmod")
 public final class DefenseTech
@@ -121,6 +122,7 @@ public final class DefenseTech
         
         DefenseTechItems.register();
         DefenseTechBlocks.register();
+        GameRegistry.registerWorldGenerator(new SulfurOreGenerator(), 3);
         FlansModIntegration.preInit();
         
         PotionUtility.resizePotionArray();
@@ -279,6 +281,7 @@ public final class DefenseTech
         Object basicCircuit = MekanismUtils.getControlCircuit(BaseTier.BASIC);
         Object advancedCircuit = MekanismUtils.getControlCircuit(BaseTier.ADVANCED);
         Object eliteCircuit = MekanismUtils.getControlCircuit(BaseTier.ELITE);
+        Object ultimateCircuit = MekanismUtils.getControlCircuit(BaseTier.ULTIMATE);
         ItemStack basicCable = new ItemStack(MekanismItems.PartTransmitter, 1, 0);
         ItemStack energyTablet = MekanismItems.EnergyTablet.getUnchargedItem();
         Block logicAdapter = GameRegistry.findBlock(MekanismNuclear.MODID, "fission_reactor_logic_adapter");
@@ -310,16 +313,23 @@ public final class DefenseTech
         CraftingManager.getInstance().getRecipeList().add(new ShapedMekanismRecipe(DefenseUtils.getLauncherBase(BaseTier.BASIC), new Object[] { "S S", "SCS", "SIS", 'S', "ingotSteel", 'C', basicCircuit, 'I', new ItemStack(MekanismBlocks.BasicBlock, 1, 8) }));
         CraftingManager.getInstance().getRecipeList().add(new ShapedMekanismRecipe(DefenseUtils.getLauncherBase(BaseTier.ADVANCED), new Object[] { "SAS", "CBC", "SSS", 'S', "ingotSteel", 'A', "alloyAdvanced", 'C', advancedCircuit, 'B', DefenseUtils.getLauncherBase(BaseTier.BASIC) }));
         CraftingManager.getInstance().getRecipeList().add(new ShapedMekanismRecipe(DefenseUtils.getLauncherBase(BaseTier.ELITE), new Object[] { "SAS", "CBC", "SSS", 'S', "ingotSteel", 'A', "alloyElite", 'C', eliteCircuit, 'B', DefenseUtils.getLauncherBase(BaseTier.ADVANCED) }));
+        GameRegistry.addRecipe(new ShapedMekanismRecipe(DefenseUtils.getLauncherBase(BaseTier.ULTIMATE),
+              "SAS", "CBC", "SSS", 'S', "ingotSteel", 'A', "alloyUltimate", 'C', ultimateCircuit, 'B', DefenseUtils.getLauncherBase(BaseTier.ELITE)));
         // Missile Launcher Panel
         CraftingManager.getInstance().getRecipeList().add(new ShapedMekanismRecipe(DefenseUtils.getLauncherScreen(BaseTier.BASIC), new Object[] { "SGS", "CIC", "STS", 'S', "ingotSteel", 'G', "blockGlass", 'C', basicCircuit, 'I', new ItemStack(MekanismBlocks.BasicBlock, 1, 8), 'T', new ItemStack(MekanismItems.PartTransmitter, 1, 0) }));
         CraftingManager.getInstance().getRecipeList().add(new ShapedMekanismRecipe(DefenseUtils.getLauncherScreen(BaseTier.ADVANCED), new Object[] { "SGS", "CIC", "STS", 'S', "ingotSteel", 'G', "blockGlass", 'C', advancedCircuit, 'I', DefenseUtils.getLauncherScreen(BaseTier.BASIC), 'T', "alloyAdvanced" }));
         GameRegistry.addRecipe(new ShapedMekanismRecipe(DefenseUtils.getLauncherScreen(BaseTier.ELITE),
               "SAS", "CDC", "STS", 'S', "ingotSteel", 'A', logicAdapter != null ? logicAdapter : "alloyElite",
               'C', eliteCircuit, 'D', BasicType.SECURITY_DESK.getStack(), 'T', DefenseUtils.getLauncherScreen(BaseTier.ADVANCED)));
+        GameRegistry.addRecipe(new ShapedMekanismRecipe(DefenseUtils.getLauncherScreen(BaseTier.ULTIMATE),
+              "SAS", "CDC", "STS", 'S', "ingotSteel", 'A', "alloyUltimate", 'C', ultimateCircuit,
+              'D', BasicType.SECURITY_DESK.getStack(), 'T', DefenseUtils.getLauncherScreen(BaseTier.ELITE)));
         // Missile Launcher Support Frame
         CraftingManager.getInstance().getRecipeList().add(new ShapedMekanismRecipe(DefenseUtils.getLauncherFrame(BaseTier.BASIC), new Object[] { "S S", "SCS", "S S", 'S', "ingotSteel", 'C', new ItemStack(MekanismBlocks.BasicBlock, 1, 8) }));
         CraftingManager.getInstance().getRecipeList().add(new ShapedMekanismRecipe(DefenseUtils.getLauncherFrame(BaseTier.ADVANCED), new Object[] { "SAS", "SFS", "SAS", 'S', "ingotSteel", 'A', "alloyAdvanced", 'F', DefenseUtils.getLauncherFrame(BaseTier.BASIC) }));
         CraftingManager.getInstance().getRecipeList().add(new ShapedMekanismRecipe(DefenseUtils.getLauncherFrame(BaseTier.ELITE), new Object[] { "SAS", "SFS", "SAS", 'S', "ingotSteel", 'A', "alloyElite", 'F', DefenseUtils.getLauncherFrame(BaseTier.ADVANCED) }));
+        GameRegistry.addRecipe(new ShapedMekanismRecipe(DefenseUtils.getLauncherFrame(BaseTier.ULTIMATE),
+              "SAS", "SFS", "SAS", 'S', "ingotSteel", 'A', "alloyUltimate", 'F', DefenseUtils.getLauncherFrame(BaseTier.ELITE)));
         // Radar Station
         GameRegistry.addRecipe(new ShapedMekanismRecipe(new ItemStack(DefenseTechBlocks.blockMachine, 1, MachineData.RadarStation.ordinal()),
               "?@?", " ! ", "!#!", '@', ((ItemEnergized)DefenseTechItems.itemRadarGun).getUnchargedItem(),
@@ -353,18 +363,18 @@ public final class DefenseTech
             explosive.init();
             // Missile
             
-            if(explosive.hasBlockForm())
+            if(explosive.hasBlockForm() && explosive.hasMissileForm())
             {
             	CraftingManager.getInstance().getRecipeList().add(new ShapelessOreRecipe(new ItemStack(DefenseTechItems.itemMissile, 1, explosive.getID()), new Object[] { new ItemStack(DefenseTechItems.itemMissile, 1, Explosive.missileModule.getID()), new ItemStack(DefenseTechBlocks.blockExplosive, 1, explosive.getID()) }));
             }
            
-            if(explosive.getTier() < 2)
+            if(explosive.hasBlockForm() && explosive.hasGrenadeForm())
             {
                 // Grenade
             	CraftingManager.getInstance().getRecipeList().add(new ShapedMekanismRecipe(new ItemStack(DefenseTechItems.itemGrenade, 1, explosive.getID()), new Object[] { "?", "@", '@', new ItemStack(DefenseTechBlocks.blockExplosive, 1, explosive.getID()), '?', Items.string }));
             }
             
-            if(explosive.getTier() < 3)
+            if(explosive.hasBlockForm() && explosive.hasMinecartForm())
             {
                 // Minecart
                 CraftingManager.getInstance().getRecipeList().add(new ShapedMekanismRecipe(new ItemStack(DefenseTechItems.itemBombCart, 1, explosive.getID()), new Object[] { "?", "@", '?', new ItemStack(DefenseTechBlocks.blockExplosive, 1, explosive.getID()), '@', Items.minecart }));

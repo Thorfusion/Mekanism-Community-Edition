@@ -47,9 +47,9 @@ public class Settings
     public static int ANTIMATTER_BLOCKS_PER_TICK = 6144;
     public static boolean DESTROY_BEDROCK = true;
     public static int MAX_ROCKET_LAUNCHER_TIER = 1;
-    public static boolean GENERATE_SULFUR = true;
     public static int MAX_REDMATTER_LIFESPAN = 3600;
     public static boolean DO_REDMATTER_DESPAWN = true;
+    public static boolean GENERATE_SULFUR = true;
     public static boolean CREEPER_DROP_SULFUR = true;
     public static boolean CREEPER_BLOW_UP_IN_FIRE = true;
     public static boolean POLLUTIVE_NUCLEAR = true;
@@ -67,7 +67,8 @@ public class Settings
             "Maximum number of positions an antimatter explosion checks per server tick. Lower values reduce tick spikes but make the explosion take longer to finish.", 1, 1000000).getInt();
         DESTROY_BEDROCK = Settings.CONFIGURATION.get(Configuration.CATEGORY_GENERAL, "Antimatter Destroy Bedrock", true).getBoolean(true);
         MAX_ROCKET_LAUNCHER_TIER = Settings.CONFIGURATION.get(Configuration.CATEGORY_GENERAL, "Rocket Launcher Max Missile Tier", 1).getInt(1);
-        GENERATE_SULFUR = Settings.CONFIGURATION.get(Configuration.CATEGORY_GENERAL, "Generate Sulfur Ore", true).getBoolean(true);
+        GENERATE_SULFUR = CONFIGURATION.get(Configuration.CATEGORY_GENERAL, "Generate Sulfur Ore", true,
+            "Generate DefenseTech sulfur ore in newly generated Overworld chunks.").getBoolean(true);
         MAX_REDMATTER_LIFESPAN = Settings.CONFIGURATION.get(Configuration.CATEGORY_GENERAL, "RedMatter Life Span in ticks", 3600).getInt(3600);
         DO_REDMATTER_DESPAWN = Settings.CONFIGURATION.get(Configuration.CATEGORY_GENERAL, "RedMatter despawn", true).getBoolean(true);
         CREEPER_DROP_SULFUR = Settings.CONFIGURATION.get(Configuration.CATEGORY_GENERAL, "Creepers Drop Sulfur", true).getBoolean(true);

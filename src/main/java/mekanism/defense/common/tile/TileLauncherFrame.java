@@ -5,13 +5,12 @@ import io.netty.buffer.ByteBuf;
 import java.util.ArrayList;
 
 import defense.api.ITier;
-import mekanism.api.Coord4D;
+import defense.common.block.BlockMachine.MachineData;
+import defense.common.block.LauncherStructure;
 import mekanism.common.base.IBoundingBlock;
 import mekanism.common.tile.TileEntityBasicBlock;
-import mekanism.common.util.MekanismUtils;
 import net.minecraft.nbt.NBTTagCompound;
 import net.minecraft.util.AxisAlignedBB;
-import net.minecraftforge.common.util.ForgeDirection;
 
 /** This tile entity is for the screen of the missile launcher
  * 
@@ -52,6 +51,7 @@ public class TileLauncherFrame extends TileEntityBasicBlock implements ITier, IB
             case 1:
                 return 7;
             case 2:
+            case 3:
                 return 0;
         }
     }
@@ -93,18 +93,13 @@ public class TileLauncherFrame extends TileEntityBasicBlock implements ITier, IB
     @Override
 	public void onPlace()
 	{
-		Coord4D pos = Coord4D.get(this);
-		MekanismUtils.makeBoundingBlock(worldObj, pos.getFromSide(ForgeDirection.UP, 1), pos);
-		MekanismUtils.makeBoundingBlock(worldObj, pos.getFromSide(ForgeDirection.UP, 2), pos);
+        LauncherStructure.of(MachineData.LauncherFrame, tier, facing).place(this);
 	}
 
 	@Override
 	public void onBreak()
 	{
-		worldObj.setBlockToAir(xCoord, yCoord+1, zCoord);
-		worldObj.setBlockToAir(xCoord, yCoord+2, zCoord);
-
-		worldObj.setBlockToAir(xCoord, yCoord, zCoord);
+        LauncherStructure.of(MachineData.LauncherFrame, tier, facing).remove(this);
 	}
 
     @Override

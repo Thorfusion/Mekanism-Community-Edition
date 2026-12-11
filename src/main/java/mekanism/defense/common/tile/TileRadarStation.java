@@ -42,6 +42,7 @@ import defense.common.entity.EntityMissile;
 public class TileRadarStation extends TileEntityElectricBlock implements IChunkLoadHandler, IRedstoneProvider, IComputerIntegration, IBlockActivate, IBlockFrequency
 {
     public final static int MAX_DETECTION_RANGE = 500;
+    private static final int SCAN_INTERVAL = 5;
 
     public float rotation = 0;
     public int alarmRange = 100;
@@ -64,14 +65,17 @@ public class TileRadarStation extends TileEntityElectricBlock implements IChunkL
     public TileRadarStation()
     {
     	super("RadarStation", 1000000);
-        RadarRegistry.register(this);
     }
 
     public void initiate()
     {
+        RadarRegistry.register(this);
     	FrequencyGrid.instance().register(this);
         worldObj.notifyBlocksOfNeighborChange(xCoord, yCoord, zCoord, worldObj.getBlock(xCoord, yCoord, zCoord));
-        chunkLoaderInit(ForgeChunkManager.requestTicket(DefenseTech.INSTANCE, worldObj, Type.NORMAL));
+        if (!worldObj.isRemote && ticket == null)
+        {
+            chunkLoaderInit(ForgeChunkManager.requestTicket(DefenseTech.INSTANCE, worldObj, Type.NORMAL));
+        }
     }
     
     @Override
@@ -129,17 +133,17 @@ public class TileRadarStation extends TileEntityElectricBlock implements IChunkL
             	setEnergy(getEnergy() - ENERGY_USAGE);
             }
 
-            int prevDetectedEntities = detectedEntities.size();
-
-            // Do a radar scan
-            doScan();
-
-            if(prevDetectedEntities != detectedEntities.size())
+            if (ticker % SCAN_INTERVAL == 0)
             {
-                worldObj.notifyBlocksOfNeighborChange(xCoord, yCoord, zCoord, getBlockType());
+                int previousCount = detectedEntities.size();
+                doScan();
+                if (!worldObj.isRemote && previousCount != detectedEntities.size())
+                {
+                    worldObj.notifyBlocksOfNeighborChange(xCoord, yCoord, zCoord, getBlockType());
+                }
             }
             //Check for incoming and launch anti-missiles if
-            if(ticker % 20 == 0 && incomingMissiles.size() > 0)
+            if(!worldObj.isRemote && ticker % 20 == 0 && incomingMissiles.size() > 0)
             {
                 for(IBlockFrequency blockFrequency : FrequencyGrid.instance().get())
                 {
@@ -147,7 +151,7 @@ public class TileRadarStation extends TileEntityElectricBlock implements IChunkL
                     {
                         TileLauncherPrefab launcher = (TileLauncherPrefab)blockFrequency;
 
-                        if(new Pos3D(this).distance(new Pos3D(launcher)) < alarmRange && launcher.getFrequency() == getFrequency())
+                        if(launcher.getWorldObj() == worldObj && new Pos3D(this).distance(new Pos3D(launcher)) < alarmRange && launcher.getFrequency() == getFrequency())
                         {
                             if(launcher instanceof TileLauncherScreen)
                             {
@@ -198,15 +202,10 @@ public class TileRadarStation extends TileEntityElectricBlock implements IChunkL
         detectedEntities.clear();
         detectedTiles.clear();
 
-        List<Entity> entities = RadarRegistry.getEntitiesWithinRadius(new Vector2(new Pos3D(this)), MAX_DETECTION_RANGE);
+        List<Entity> entities = RadarRegistry.getEntitiesWithinRadius(worldObj, new Vector2(new Pos3D(this)), MAX_DETECTION_RANGE);
 
         for(Entity entity : entities)
         {
-            if(entity.worldObj != worldObj)
-            {
-                continue;
-            }
-
             if(entity instanceof EntityMissile)
             {
                 if(((EntityMissile) entity).airborneTicks > -1)
@@ -251,11 +250,12 @@ public class TileRadarStation extends TileEntityElectricBlock implements IChunkL
             }
         }
 
-        List<EntityPlayer> players = worldObj.getEntitiesWithinAABB(EntityPlayer.class, AxisAlignedBB.getBoundingBox(xCoord - MAX_DETECTION_RANGE, yCoord - MAX_DETECTION_RANGE, zCoord - MAX_DETECTION_RANGE, xCoord + MAX_DETECTION_RANGE, yCoord + MAX_DETECTION_RANGE, zCoord + MAX_DETECTION_RANGE));
-
-        for(EntityPlayer player : players)
+        AxisAlignedBB bounds = AxisAlignedBB.getBoundingBox(xCoord - MAX_DETECTION_RANGE, yCoord - MAX_DETECTION_RANGE, zCoord - MAX_DETECTION_RANGE,
+              xCoord + MAX_DETECTION_RANGE, yCoord + MAX_DETECTION_RANGE, zCoord + MAX_DETECTION_RANGE);
+        for (Object entry : worldObj.playerEntities)
         {
-            if(player != null)
+            EntityPlayer player = (EntityPlayer)entry;
+            if(!player.isDead && player.boundingBox.intersectsWith(bounds))
             {
                 boolean youHuoLuan = false;
 
@@ -280,30 +280,22 @@ public class TileRadarStation extends TileEntityElectricBlock implements IChunkL
             }
         }
 
-        for(TileEntity jiQi : RadarRegistry.getTileEntitiesInArea(new Vector2(xCoord - TileRadarStation.MAX_DETECTION_RANGE, zCoord - TileRadarStation.MAX_DETECTION_RANGE), new Vector2(xCoord + TileRadarStation.MAX_DETECTION_RANGE, zCoord + TileRadarStation.MAX_DETECTION_RANGE)))
+        for (TileEntity tile : getDetectableTiles())
         {
-            if(jiQi instanceof TileRadarStation)
+            if (!(tile instanceof TileRadarStation) || ((TileRadarStation)tile).getEnergy() > 0)
             {
-                if(((TileRadarStation) jiQi).getEnergy() > 0)
-                {
-                    detectedTiles.add(jiQi);
-                }
-            }
-            else
-            {
-                if(detectedTiles instanceof IRadarDetectable)
-                {
-                    if(((IRadarDetectable) detectedTiles).canDetect(this))
-                    {
-                        detectedTiles.add(jiQi);
-                    }
-                }
-                else
-                {
-                    detectedTiles.add(jiQi);
-                }
+                detectedTiles.add(tile);
             }
         }
+    }
+
+    private List<TileEntity> getDetectableTiles()
+    {
+        List<TileEntity> tiles = RadarRegistry.getTileEntitiesInArea(worldObj,
+              new Vector2(xCoord - MAX_DETECTION_RANGE, zCoord - MAX_DETECTION_RANGE),
+              new Vector2(xCoord + MAX_DETECTION_RANGE, zCoord + MAX_DETECTION_RANGE));
+        tiles.removeIf(tile -> tile instanceof IRadarDetectable && !((IRadarDetectable)tile).canDetect(this));
+        return tiles;
     }
 
     /** Checks to see if the missile will hit within the range of the radar station
@@ -476,15 +468,10 @@ public class TileRadarStation extends TileEntityElectricBlock implements IChunkL
         switch (method)
         {
             case 0:
-                List<Entity> entities = RadarRegistry.getEntitiesWithinRadius(new Vector2(new Pos3D(this)), alarmRange);
+                List<Entity> entities = RadarRegistry.getEntitiesWithinRadius(worldObj, new Vector2(new Pos3D(this)), alarmRange);
 
                 for(Entity entity : entities)
                 {
-                    if(entity.worldObj != worldObj)
-                    {
-                        continue;
-                    }
-
                     returnArray.put("x_" + count, entity.posX);
                     returnArray.put("y_" + count, entity.posY);
                     returnArray.put("z_" + count, entity.posZ);
@@ -493,7 +480,7 @@ public class TileRadarStation extends TileEntityElectricBlock implements IChunkL
 
                 return new Object[] { returnArray };
             case 1:
-                for(TileEntity jiQi : RadarRegistry.getTileEntitiesInArea(new Vector2(xCoord - TileRadarStation.MAX_DETECTION_RANGE, zCoord - TileRadarStation.MAX_DETECTION_RANGE), new Vector2(xCoord + TileRadarStation.MAX_DETECTION_RANGE, zCoord + TileRadarStation.MAX_DETECTION_RANGE)))
+                for(TileEntity jiQi : getDetectableTiles())
                 {
                     returnArray.put("x_" + count, (double) jiQi.xCoord);
                     returnArray.put("y_" + count, (double) jiQi.yCoord);
@@ -504,6 +491,15 @@ public class TileRadarStation extends TileEntityElectricBlock implements IChunkL
         }
 
         throw new Exception("Invalid Radar Function.");
+    }
+
+    @Override
+    public void onChunkUnload()
+    {
+        FrequencyGrid.instance().unregister(this);
+        RadarRegistry.unregister(this);
+        initiated = false;
+        super.onChunkUnload();
     }
 
     @Override

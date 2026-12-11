@@ -6,7 +6,6 @@ import java.util.Random;
 import mekanism.common.Tier.BaseTier;
 import mekanism.common.base.IBoundingBlock;
 import mekanism.common.tile.TileEntityBasicBlock;
-import mekanism.common.util.MekanismUtils;
 import net.minecraft.block.Block;
 import net.minecraft.block.material.Material;
 import net.minecraft.creativetab.CreativeTabs;
@@ -19,7 +18,6 @@ import net.minecraft.tileentity.TileEntity;
 import net.minecraft.util.MathHelper;
 import net.minecraft.util.MovingObjectPosition;
 import net.minecraft.world.World;
-import net.minecraftforge.common.util.ForgeDirection;
 import cpw.mods.fml.relauncher.Side;
 import cpw.mods.fml.relauncher.SideOnly;
 import defense.api.ITier;
@@ -106,6 +104,11 @@ public class BlockMachine extends BlockBase
 			return;
 		}
 
+        if (tileEntity instanceof ITier && itemStack.getItem() instanceof ItemBlockMachine)
+        {
+            ((ITier)tileEntity).setTier(((ItemBlockMachine)itemStack.getItem()).getBaseTier(itemStack).ordinal());
+        }
+
 		if(tileEntity.canSetFacing(0) && tileEntity.canSetFacing(1))
 		{
 			if(height >= 65)
@@ -139,25 +142,16 @@ public class BlockMachine extends BlockBase
 
     public static boolean canBePlacedAt(World world, int x, int y, int z, int m, int side)
     {
-        ForgeDirection d = MekanismUtils.getRight(side);
+        return canBePlacedAt(world, x, y, z, m, side, BaseTier.BASIC.ordinal(), null);
+    }
 
-        if(m == MachineData.LauncherBase.ordinal())
+    public static boolean canBePlacedAt(World world, int x, int y, int z, int m, int side, int tier, TileEntity existing)
+    {
+        MachineData type = MachineData.get(m);
+        if (type == MachineData.LauncherBase || type == MachineData.LauncherFrame)
         {
-            for(int yp = 0; yp <= 2; yp++)
-            {
-            	Block b = world.getBlock(x + d.offsetX, y + yp, z + d.offsetZ);
-            	
-                if(!b.isReplaceable(world, x + d.offsetX, y + yp, z + d.offsetZ))
-                    return false;
-                if(!b.isReplaceable(world, x - d.offsetX, y + yp, z - d.offsetZ))
-                    return false;
-            }
-            
-            return world.getBlock(x, y, z).isReplaceable(world, x, y, z);
-        }
-        else if(m == MachineData.LauncherFrame.ordinal())
-        {
-            return world.getBlock(x, y - 1, z).getMaterial().isSolid() && world.isAirBlock(x, y, z) && world.isAirBlock(x, y + 1, z) && world.isAirBlock(x, y + 2, z);
+            return (type != MachineData.LauncherFrame || world.getBlock(x, y - 1, z).getMaterial().isSolid())
+                  && LauncherStructure.of(type, tier, side).hasSpace(world, x, y, z, existing);
         }
         else if(m == MachineData.EmpTower.ordinal())
         {
@@ -178,7 +172,8 @@ public class BlockMachine extends BlockBase
             direction = ((TileEntityBasicBlock) tileEntity).facing;
         }
 
-        return canBePlacedAt(world, x, y, z, world.getBlockMetadata(x, y, z), direction);
+        int tier = tileEntity instanceof ITier ? ((ITier)tileEntity).getTier() : 0;
+        return canBePlacedAt(world, x, y, z, world.getBlockMetadata(x, y, z), direction, tier, tileEntity);
     }
 
     @Override
@@ -314,13 +309,15 @@ public class BlockMachine extends BlockBase
         	
         	if(data.hasTier)
         	{
-        		ItemStack tier2 = stack.copy();
-        		((ItemBlockMachine)tier2.getItem()).setBaseTier(tier2, BaseTier.ADVANCED);
-        		par3List.add(tier2);
-        		
-        		ItemStack tier3 = stack.copy();
-        		((ItemBlockMachine)tier3.getItem()).setBaseTier(tier3, BaseTier.ELITE);
-        		par3List.add(tier3);
+                for (BaseTier tier : BaseTier.values())
+                {
+                    if (tier != BaseTier.BASIC && tier.isObtainable())
+                    {
+                        ItemStack upgraded = stack.copy();
+                        ((ItemBlockMachine)upgraded.getItem()).setBaseTier(upgraded, tier);
+                        par3List.add(upgraded);
+                    }
+                }
         	}
         }
     }

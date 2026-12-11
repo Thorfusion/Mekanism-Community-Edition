@@ -35,6 +35,6 @@ public class ExRejuvenation extends Explosion
     @Override
     public void doCreateExplosion(World world, double x, double y, double z, Entity entity)
     {
-        new BlastRegen(world, entity, x, y, z, 16).doExplode();
+        new BlastRegen(world, entity, x, y, z, 16).explode();
     }
 }

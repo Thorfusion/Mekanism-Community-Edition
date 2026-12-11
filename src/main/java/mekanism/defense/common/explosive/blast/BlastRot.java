@@ -27,7 +27,6 @@ import defense.common.explosive.thread.ThreadLargeExplosion;
  * @author Calclavia */
 public class BlastRot extends Blast
 {
-    private ThreadLargeExplosion thread;
     private float explosionEnergy;
 
     public BlastRot(World world, Entity entity, double x, double y, double z, float size)
@@ -47,7 +46,7 @@ public class BlastRot extends Blast
         if (!worldObj.isRemote && Settings.POLLUTIVE_NUCLEAR)
         {
             this.thread = new ThreadLargeExplosion(worldObj, this.position, (int) this.getRadius(), explosionEnergy, this.exploder);
-            this.thread.start();
+
         }
     }
 

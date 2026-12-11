@@ -12,9 +12,11 @@ import mekanism.common.util.MekanismUtils;
 import net.minecraft.block.Block;
 import net.minecraft.entity.Entity;
 import net.minecraft.entity.EntityLivingBase;
+import net.minecraft.entity.item.EntityItem;
 import net.minecraft.entity.monster.EntityCreeper;
 import net.minecraft.entity.player.EntityPlayer;
 import net.minecraft.inventory.IInventory;
+import net.minecraft.item.Item;
 import net.minecraft.item.ItemStack;
 import net.minecraft.tileentity.TileEntity;
 import net.minecraft.util.AxisAlignedBB;
@@ -35,11 +37,26 @@ import defense.common.entity.EntityExplosive;
 public class BlastEMP extends Blast
 {
     private boolean effectEntities = false;
+    private boolean effectMissiles = false;
     private boolean effectBlocks = false;
+    private boolean effectEquipment = false;
+    private TileEntity emitter;
 
     public BlastEMP(World world, Entity entity, double x, double y, double z, float size)
     {
         super(world, entity, x, y, z, size);
+    }
+
+    public BlastEMP(TileEntity emitter, float size)
+    {
+        this(emitter.getWorldObj(), null, emitter.xCoord, emitter.yCoord, emitter.zCoord, size);
+        this.emitter = emitter;
+    }
+
+    public BlastEMP setEffectEquipment()
+    {
+        effectEquipment = true;
+        return this;
     }
 
     public BlastEMP setEffectBlocks()
@@ -51,6 +68,12 @@ public class BlastEMP extends Blast
     public BlastEMP setEffectEntities()
     {
         effectEntities = true;
+        return setEffectEquipment().setEffectMissiles();
+    }
+
+    public BlastEMP setEffectMissiles()
+    {
+        effectMissiles = true;
         return this;
     }
 
@@ -59,63 +82,47 @@ public class BlastEMP extends Blast
     {
         if(effectBlocks)
         {
-            for(int x = (int)-getRadius(); x < (int)getRadius(); x++)
+            int centerX = MathHelper.floor_double(position.xPos);
+            int centerY = MathHelper.floor_double(position.yPos);
+            int centerZ = MathHelper.floor_double(position.zPos);
+            int range = MathHelper.floor_float(getRadius());
+            int smokeSpacing = Math.max(1, range / 6);
+            double radiusSquared = getRadius() * getRadius();
+            for (int dx = -range; dx <= range; dx++)
             {
-                for(int y = (int)-getRadius(); y < (int)getRadius(); y++)
+                for (int dy = -range; dy <= range; dy++)
                 {
-                    for(int z = (int)-getRadius(); z < (int)getRadius(); z++)
+                    for (int dz = -range; dz <= range; dz++)
                     {
-                        double dist = MathHelper.sqrt_double((x * x + y * y + z * z));
-
-                        Pos3D searchPosition = position.clone().translate(new Pos3D(x, y, z));
-                        
-                        if(dist > getRadius())
+                        int x = centerX + dx, y = centerY + dy, z = centerZ + dz;
+                        if (dx * dx + dy * dy + dz * dz > radiusSquared || !worldObj.blockExists(x, y, z))
                         {
                             continue;
                         }
-
-                        if(Math.round(position.xPos + y) == (int)position.yPos)
+                        if (worldObj.isRemote && dy == 0 && dx % smokeSpacing == 0 && dz % smokeSpacing == 0)
                         {
-                            worldObj.spawnParticle("largesmoke", searchPosition.xPos, searchPosition.yPos, searchPosition.zPos, 0, 0, 0);
+                            worldObj.spawnParticle("largesmoke", x, y, z, 0, 0, 0);
                         }
-
-                        Block block = searchPosition.getCoord(worldObj.provider.dimensionId).getBlock(worldObj);
-                        TileEntity tileEntity = searchPosition.getCoord(worldObj.provider.dimensionId).getTileEntity(worldObj);
-
-                        if(!worldObj.isAirBlock((int)searchPosition.xPos, (int)searchPosition.yPos, (int)searchPosition.zPos))
+                        Block block = worldObj.getBlock(x, y, z);
+                        if (block instanceof IEMPBlock)
                         {
-                            if(block instanceof IEMPBlock)
+                            ((IEMPBlock) block).onEMP(worldObj, x, y, z, this);
+                        }
+                        if (!worldObj.isRemote && block.hasTileEntity(worldObj.getBlockMetadata(x, y, z)))
+                        {
+                            TileEntity tile = worldObj.getTileEntity(x, y, z);
+                            if (tile != null && tile != emitter)
                             {
-                                ((IEMPBlock)block).onEMP(worldObj, (int)searchPosition.xPos, (int)searchPosition.yPos, (int)searchPosition.zPos, this);
+                                dischargeTile(tile);
                             }
-                        }
-
-                        if(tileEntity != null)
-                        {
-                        	try {
-	                            if(tileEntity instanceof IStrictEnergyStorage)
-	                            {
-	                            	((IStrictEnergyStorage)tileEntity).setEnergy(0);
-	                            }
-	                            if(MekanismUtils.useIC2() && tileEntity instanceof IEnergyStorage)
-	                            {
-	                                ((IEnergyStorage)tileEntity).setStored(0);
-	                            }
-	                            else if(MekanismUtils.useRF() && tileEntity instanceof IEnergyHandler)
-	                            {
-	                            	((IEnergyHandler)tileEntity).extractEnergy(ForgeDirection.UNKNOWN, Integer.MAX_VALUE, false);
-	                            }
-                        	} catch(Exception e) {}
                         }
                     }
                 }
             }
         }
-
-        if (effectEntities)
+        if (effectMissiles && !worldObj.isRemote)
         {
-            // Drop all missiles
-            List<Entity> entitiesNearby = RadarRegistry.getEntitiesWithinRadius(new Vector2(position), (int) getRadius());
+            List<Entity> entitiesNearby = RadarRegistry.getEntitiesWithinRadius(worldObj, new Vector2(position), (int) getRadius());
 
             for(Entity entity : entitiesNearby)
             {
@@ -127,74 +134,140 @@ public class BlastEMP extends Blast
                     }
                 }
             }
+        }
 
+        if (effectEquipment)
+        {
             int maxFx = 10;
-            AxisAlignedBB bounds = AxisAlignedBB.getBoundingBox(position.xPos - getRadius(), position.yPos - getRadius(), position.zPos - getRadius(), position.xPos + getRadius(), position.yPos + getRadius(), position.zPos + getRadius());
+            double radius = getRadius();
+            AxisAlignedBB bounds = AxisAlignedBB.getBoundingBox(position.xPos - radius, position.yPos - radius, position.zPos - radius, position.xPos + radius, position.yPos + radius, position.zPos + radius);
             List<Entity> entities = worldObj.getEntitiesWithinAABB(Entity.class, bounds);
-
-            for(Entity entity : entities)
+            for (Entity entity : entities)
             {
-                if(entity instanceof EntityLivingBase)
+                if (entity.getDistanceSq(position.xPos, position.yPos, position.zPos) > radius * radius)
                 {
-                    if(worldObj.isRemote && maxFx > 0)
+                    continue;
+                }
+                if (worldObj.isRemote)
+                {
+                    if (entity instanceof EntityLivingBase && maxFx > 0)
                     {
                         DefenseTech.proxy.spawnShock(worldObj, position, new Pos3D(entity), 20);
                         maxFx--;
                     }
-
-                    if(entity instanceof EntityCreeper)
-                    {
-                        if(!worldObj.isRemote)
-                        {
-                            try {
-                                ((EntityCreeper)entity).getDataWatcher().updateObject(17, (byte)1);
-                            } catch (Exception e) {
-                                e.printStackTrace();
-                            }
-                        }
-                    }
-                    
-                    if(entity instanceof EntityPlayer)
-                    {
-                        IInventory inventory = ((EntityPlayer) entity).inventory;
-
-                        for(int i = 0; i < inventory.getSizeInventory(); i++)
-                        {
-                            ItemStack itemStack = inventory.getStackInSlot(i);
-
-                            if(itemStack != null)
-                            {
-                            	try {
-	                                if(itemStack.getItem() instanceof IEMPItem)
-	                                {
-	                                    ((IEMPItem)itemStack.getItem()).onEMP(itemStack, entity, this);
-	                                }
-	                                else if(itemStack.getItem() instanceof IEnergizedItem)
-	                                {
-	                                    ((IEnergizedItem)itemStack.getItem()).setEnergy(itemStack, 0);
-	                                }
-	                                else if(MekanismUtils.useRF() && itemStack.getItem() instanceof IEnergyContainerItem)
-	                                {
-	                                	((IEnergyContainerItem)itemStack.getItem()).extractEnergy(itemStack, ((IEnergyContainerItem)itemStack.getItem()).getEnergyStored(itemStack), false);
-	                                }
-	                                else if(MekanismUtils.useIC2() && itemStack.getItem() instanceof ISpecialElectricItem)
-	                                {
-	                                    ((ISpecialElectricItem)itemStack.getItem()).getManager(itemStack).discharge(itemStack, ((ISpecialElectricItem)itemStack.getItem()).getMaxCharge(itemStack), 0, true, false, false);
-	                                }
-                            	} catch(Exception e) {}
-                            }
-                        }
-                    }
+                    continue;
                 }
-                else if(entity instanceof EntityExplosive)
+                dischargeEquipment(entity);
+                if (effectEntities && entity instanceof EntityCreeper)
+                {
+                    entity.getDataWatcher().updateObject(17, (byte) 1);
+                }
+                else if (effectEntities && entity instanceof EntityExplosive)
                 {
                     entity.setDead();
                 }
             }
         }
-
         DefenseTech.proxy.spawnParticle("shockwave", worldObj, position, 0, 0, 0, 0, 0, 255, 10, 3);
         worldObj.playSoundEffect(position.xPos, position.yPos, position.zPos, Reference.PREFIX + "emp", 4.0F, (1.0F + (worldObj.rand.nextFloat() - worldObj.rand.nextFloat()) * 0.2F) * 0.7F);
+    }
+
+    private void dischargeEquipment(Entity entity)
+    {
+        if (entity instanceof EntityPlayer)
+        {
+            IInventory inventory = ((EntityPlayer) entity).inventory;
+            // The player inventory includes the four equipped armor slots.
+            for (int i = 0; i < inventory.getSizeInventory(); i++)
+            {
+                dischargeItem(inventory.getStackInSlot(i), entity);
+            }
+        }
+        else if (entity instanceof EntityLivingBase)
+        {
+            EntityLivingBase living = (EntityLivingBase) entity;
+            for (int slot = 0; slot <= 4; slot++)
+            {
+                dischargeItem(living.getEquipmentInSlot(slot), entity);
+            }
+        }
+        else if (entity instanceof EntityItem)
+        {
+            EntityItem dropped = (EntityItem) entity;
+            ItemStack stack = dropped.getEntityItem();
+            if (dischargeItem(stack, entity))
+            {
+                dropped.setEntityItemStack(stack);
+            }
+        }
+    }
+
+    private boolean dischargeItem(ItemStack stack, Entity owner)
+    {
+        if (stack == null)
+        {
+            return false;
+        }
+        Item item = stack.getItem();
+        try
+        {
+            if (item instanceof IEMPItem)
+            {
+                ((IEMPItem) item).onEMP(stack, owner, this);
+            }
+            else if (item instanceof IEnergizedItem)
+            {
+                IEnergizedItem energized = (IEnergizedItem) item;
+                if (energized.getEnergy(stack) <= 0)
+                {
+                    return false;
+                }
+                energized.setEnergy(stack, 0);
+            }
+            else if (MekanismUtils.useRF() && item instanceof IEnergyContainerItem)
+            {
+                IEnergyContainerItem container = (IEnergyContainerItem) item;
+                container.extractEnergy(stack, container.getEnergyStored(stack), false);
+            }
+            else if (MekanismUtils.useIC2() && item instanceof ISpecialElectricItem)
+            {
+                ISpecialElectricItem electric = (ISpecialElectricItem) item;
+                electric.getManager(stack).discharge(stack, electric.getMaxCharge(stack), 0, true, false, false);
+            }
+            else
+            {
+                return false;
+            }
+            return true;
+        }
+        catch (Exception ignored)
+        {
+            // A third-party item's discharge hook must not interrupt the rest of the pulse.
+            return false;
+        }
+    }
+
+    private void dischargeTile(TileEntity tile)
+    {
+        try
+        {
+            if (tile instanceof IStrictEnergyStorage)
+            {
+                ((IStrictEnergyStorage) tile).setEnergy(0);
+            }
+            else if (MekanismUtils.useIC2() && tile instanceof IEnergyStorage)
+            {
+                ((IEnergyStorage) tile).setStored(0);
+            }
+            else if (MekanismUtils.useRF() && tile instanceof IEnergyHandler)
+            {
+                ((IEnergyHandler) tile).extractEnergy(ForgeDirection.UNKNOWN, Integer.MAX_VALUE, false);
+            }
+        }
+        catch (Exception ignored)
+        {
+            // Some third-party energy handlers only accept requests on specific sides.
+        }
     }
 
     @Override

@@ -51,6 +51,11 @@ public class RenderMissile extends Render
             }
 
             float tierScale = getTierScale(missile.getTier());
+            if (missile.getTier() < 4)
+            {
+                // Scale the body about its nozzle so each model meets the same deck.
+                GL11.glTranslated(0, EntityMissile.NOZZLE_OFFSET * (1 - tierScale), 0);
+            }
             GL11.glScalef(tierScale, tierScale, tierScale);
 
             FMLClientHandler.instance().getClient().renderEngine.bindTexture(missile.getMissileResource());
@@ -63,11 +68,15 @@ public class RenderMissile extends Render
 
     public static float getTierScale(int tier)
     {
+        if (tier == 4)
+        {
+            return 2.0F;
+        }
         if (ClientProxy.legacyModels)
         {
             return 1.0F;
         }
-        int clampedTier = Math.max(1, Math.min(4, tier));
+        int clampedTier = Math.max(1, Math.min(3, tier));
         return 1.0F + (clampedTier - 1) * 0.06F;
     }
 

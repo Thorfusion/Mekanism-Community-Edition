@@ -71,7 +71,7 @@ public class RenderItemMachine implements IItemRenderer
                 GL11.glRotatef(180F, 1.0F, 0.0F, 0.0F);
                 GL11.glScalef(0.8F, 0.8F, 0.8F);
                 GL11.glTranslatef(0.0F, -0.8F, 0.0F);
-                FMLClientHandler.instance().getClient().renderEngine.bindTexture(RenderLauncherScreen.TEXTURE_FILE_2);
+                FMLClientHandler.instance().getClient().renderEngine.bindTexture(RenderLauncherScreen.getTexture(tier.ordinal()));
                 RenderLauncherScreen.renderT3(FMLClientHandler.instance().getClient().renderEngine);
             }
             else
@@ -90,7 +90,7 @@ public class RenderItemMachine implements IItemRenderer
             GL11.glRotatef(180f, 0f, 0f, 1f);
             GL11.glScalef(0.8f, 0.4f, 0.8f);
 
-            FMLClientHandler.instance().getClient().renderEngine.bindTexture(RenderLauncherFrame.TEXTURE_FILE);
+            FMLClientHandler.instance().getClient().renderEngine.bindTexture(RenderLauncherFrame.getTexture(tier.ordinal()));
 
             RenderLauncherFrame.MODEL.render(0.0625F);
         }

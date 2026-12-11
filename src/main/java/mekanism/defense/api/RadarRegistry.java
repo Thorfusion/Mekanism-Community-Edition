@@ -1,29 +1,26 @@
 package defense.api;
 
 import java.util.ArrayList;
-import java.util.HashSet;
-import java.util.Iterator;
+import java.util.Collections;
 import java.util.List;
 import java.util.Set;
+import java.util.concurrent.ConcurrentHashMap;
 
 import defense.common.Vector2;
 import mekanism.api.Pos3D;
 import net.minecraft.entity.Entity;
 import net.minecraft.tileentity.TileEntity;
+import net.minecraft.world.World;
 
-/** This class allows you to register TileEntities and Entities to be detectable by radar machinery.
- * 
- * Make sure you unregister your object when it invalidates!
- * 
- * @author Calclavia */
+/** Register a tile or entity to make it visible to radar. Unregister it when it leaves the world. */
 public class RadarRegistry
 {
-    private static Set<TileEntity> detectableTileEntities = new HashSet<TileEntity>();
-    private static Set<Entity> detectableEntities = new HashSet<Entity>();
+    private static final Set<TileEntity> detectableTileEntities = Collections.newSetFromMap(new ConcurrentHashMap<TileEntity, Boolean>());
+    private static final Set<Entity> detectableEntities = Collections.newSetFromMap(new ConcurrentHashMap<Entity, Boolean>());
 
     public static void register(TileEntity tileEntity)
     {
-        if (!detectableTileEntities.contains(tileEntity))
+        if (tileEntity != null && tileEntity.getWorldObj() != null)
         {
             detectableTileEntities.add(tileEntity);
         }
@@ -31,7 +28,7 @@ public class RadarRegistry
 
     public static void unregister(TileEntity tileEntity)
     {
-        if (detectableTileEntities.contains(tileEntity))
+        if (tileEntity != null)
         {
             detectableTileEntities.remove(tileEntity);
         }
@@ -39,7 +36,7 @@ public class RadarRegistry
 
     public static void register(Entity entity)
     {
-        if (!detectableEntities.contains(entity))
+        if (entity != null)
         {
             detectableEntities.add(entity);
         }
@@ -47,7 +44,7 @@ public class RadarRegistry
 
     public static void unregister(Entity entity)
     {
-        if (detectableEntities.contains(entity))
+        if (entity != null)
         {
             detectableEntities.remove(entity);
         }
@@ -55,94 +52,64 @@ public class RadarRegistry
 
     public static List<TileEntity> getTileEntitiesInArea(Vector2 minVector, Vector2 maxVector)
     {
-        cleanUpArray();
-        List<TileEntity> returnArray = new ArrayList<TileEntity>();
+        return getTileEntitiesInArea(null, minVector, maxVector);
+    }
 
-        for (TileEntity tileEntity : detectableTileEntities)
+    public static List<TileEntity> getTileEntitiesInArea(World world, Vector2 minVector, Vector2 maxVector)
+    {
+        List<TileEntity> result = new ArrayList<TileEntity>();
+        for (TileEntity tile : getTileEntities())
         {
-            Vector2 point = new Vector2(new Pos3D(tileEntity));
-
-            if ((point.x > minVector.x && point.x < maxVector.x) && (point.y > minVector.y && point.y < maxVector.y))
+            if ((world == null || tile.getWorldObj() == world)
+                  && tile.xCoord > minVector.x && tile.xCoord < maxVector.x
+                  && tile.zCoord > minVector.y && tile.zCoord < maxVector.y)
             {
-                returnArray.add(tileEntity);
+                result.add(tile);
             }
         }
-
-        return returnArray;
+        return result;
     }
 
     public static List<Entity> getEntitiesWithinRadius(Vector2 vector, int radius)
     {
-        cleanUpArray();
-        List<Entity> returnArray = new ArrayList<Entity>();
+        return getEntitiesWithinRadius(null, vector, radius);
+    }
 
-        for (Entity entity : detectableEntities)
+    public static List<Entity> getEntitiesWithinRadius(World world, Vector2 vector, int radius)
+    {
+        List<Entity> result = new ArrayList<Entity>();
+        for (Entity entity : getEntities())
         {
-            if (Vector2.distance(vector, new Vector2(new Pos3D(entity))) <= radius)
+            if ((world == null || entity.worldObj == world)
+                  && Vector2.distance(vector, new Vector2(new Pos3D(entity))) <= radius)
             {
-                returnArray.add(entity);
+                result.add(entity);
             }
         }
-
-        return returnArray;
+        return result;
     }
 
     public static Set<TileEntity> getTileEntities()
     {
-        cleanUpArray();
+        detectableTileEntities.removeIf(tile -> tile.isInvalid() || tile.getWorldObj() == null);
         return detectableTileEntities;
     }
 
     public static Set<Entity> getEntities()
     {
-        cleanUpArray();
+        detectableEntities.removeIf(entity -> entity.isDead);
         return detectableEntities;
     }
 
     public static void cleanUpArray()
     {
-        try
-        {
-            Iterator<TileEntity> it = detectableTileEntities.iterator();
+        getTileEntities();
+        getEntities();
+    }
 
-            while (it.hasNext())
-            {
-                TileEntity tileEntity = it.next();
-
-                if (tileEntity == null)
-                {
-                    it.remove();
-                }
-                else if (tileEntity.isInvalid())
-                {
-                    it.remove();
-                }
-                else if (tileEntity.getWorldObj().getTileEntity(tileEntity.xCoord, tileEntity.yCoord, tileEntity.zCoord) != tileEntity)
-                {
-                    it.remove();
-                }
-            }
-
-            Iterator<Entity> it2 = detectableEntities.iterator();
-
-            while (it2.hasNext())
-            {
-                Entity entity = it2.next();
-
-                if (entity == null)
-                {
-                    it2.remove();
-                }
-                else if (entity.isDead)
-                {
-                    it2.remove();
-                }
-            }
-        }
-        catch (Exception e)
-        {
-            System.out.println("Failed to clean up radar list properly.");
-            e.printStackTrace();
-        }
+    public static void onWorldUnload(World world)
+    {
+        detectableTileEntities.removeIf(tile -> tile.getWorldObj() == world);
+        detectableEntities.removeIf(entity -> entity.worldObj == world);
     }
 }

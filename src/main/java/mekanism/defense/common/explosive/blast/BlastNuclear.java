@@ -14,7 +14,6 @@ import defense.common.explosive.thread.ThreadLargeExplosion;
 
 public class BlastNuclear extends Blast
 {
-    private ThreadLargeExplosion thread;
     private float explosionEnergy;
     private boolean isRadioactive = false;
     private boolean openingDamageApplied;
@@ -44,7 +43,6 @@ public class BlastNuclear extends Blast
         {
             thread = new ThreadLargeExplosion(worldObj, position, (int)getRadius(), explosionEnergy, exploder);
 
-            thread.start();
             // The worker is rebuilt on load, but entities should only receive the opening hit once.
             if(!openingDamageApplied)
             {

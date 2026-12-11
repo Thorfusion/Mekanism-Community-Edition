@@ -343,7 +343,7 @@ public class TileEntityAdvancedBoundingBlock extends TileEntityBoundingBlock imp
 
 	public IAdvancedBoundingBlock getInv()
 	{
-		if(!receivedCoords)
+		if(!receivedCoords || !worldObj.blockExists(mainX, mainY, mainZ))
 		{
 			return null;
 		}
@@ -352,11 +352,14 @@ public class TileEntityAdvancedBoundingBlock extends TileEntityBoundingBlock imp
 
 		if(!(tile instanceof IAdvancedBoundingBlock))
 		{
-			worldObj.setBlockToAir(xCoord, yCoord, zCoord);
+			if(!worldObj.isRemote)
+			{
+				worldObj.setBlockToAir(xCoord, yCoord, zCoord);
+			}
 			return null;
 		}
 
-		return (IAdvancedBoundingBlock)new Coord4D(mainX, mainY, mainZ, worldObj.provider.dimensionId).getTileEntity(worldObj);
+		return (IAdvancedBoundingBlock)tile;
 	}
 
 	@Override

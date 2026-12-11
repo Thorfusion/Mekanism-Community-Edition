@@ -75,7 +75,11 @@ public class RenderItemMissile implements IItemRenderer
 				scale = scale / 1.5f;
 			}
 
-			scale = scale * RenderMissile.getTierScale(missile.getTier());
+			// Inventory and hand icons use a fitted preview; dropped items keep the world scale.
+			float tierScale = missile.getTier() == 4 && type != ItemRenderType.ENTITY
+					? (ClientProxy.legacyModels ? 1.0F : 1.18F)
+					: RenderMissile.getTierScale(missile.getTier());
+			scale *= tierScale;
 
 			GL11.glScalef(scale, scale, scale);
 

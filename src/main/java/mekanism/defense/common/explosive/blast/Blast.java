@@ -22,6 +22,7 @@ import defense.api.ExplosionEvent.PostExplosionEvent;
 import defense.api.ExplosionEvent.PreExplosionEvent;
 import defense.api.IExplosion;
 import defense.client.model.missile.ModelMissileBase;
+import defense.common.explosive.thread.ThreadExplosion;
 import defense.common.entity.EntityExplosion;
 import defense.common.entity.EntityMissile;
 
@@ -35,6 +36,8 @@ public abstract class Blast extends Explosion implements IExplosion
 
     /** The amount of times the explosion has been called */
     protected int callCount = 0;
+
+    protected ThreadExplosion thread;
 
     public Blast(World world, Entity entity, double x, double y, double z, float size)
     {
@@ -65,13 +68,21 @@ public abstract class Blast extends Explosion implements IExplosion
     /** Called before an explosion happens. */
     public final void preExplode()
     {
-        PreExplosionEvent evt = new PreExplosionEvent(worldObj, this);
-        MinecraftForge.EVENT_BUS.post(evt);
-
-        if(!evt.isCanceled())
+        if (!beginExplosion() && controller != null)
         {
-            doPreExplode();
+            // Later phases require the state initialized by doPreExplode.
+            controller.setDead();
         }
+    }
+
+    private boolean beginExplosion()
+    {
+        if (MinecraftForge.EVENT_BUS.post(new PreExplosionEvent(worldObj, this)))
+        {
+            return false;
+        }
+        doPreExplode();
+        return true;
     }
 
     /** Called every tick when this explosive is being progressed. */
@@ -79,14 +90,26 @@ public abstract class Blast extends Explosion implements IExplosion
 
     public final void onExplode()
     {
-        DoExplosionEvent evt = new DoExplosionEvent(worldObj, this);
-        MinecraftForge.EVENT_BUS.post(evt);
-        
-        if(!evt.isCanceled())
+        runExplosionStep();
+    }
+
+    private boolean runExplosionStep()
+    {
+        if (MinecraftForge.EVENT_BUS.post(new DoExplosionEvent(worldObj, this)))
         {
-            doExplode();
-            callCount++;
+            return false;
         }
+        if (thread != null && !thread.isComplete)
+        {
+            thread.advance();
+            if (!thread.isComplete)
+            {
+                return false;
+            }
+        }
+        doExplode();
+        callCount++;
+        return true;
     }
 
     protected void doPostExplode() {}
@@ -126,10 +149,8 @@ public abstract class Blast extends Explosion implements IExplosion
                     worldObj.spawnEntityInWorld(new EntityExplosion(this));
                 }
             }
-            else {
-                doPreExplode();
-                doExplode();
-                doPostExplode();
+            else if (beginExplosion() && runExplosionStep()) {
+                postExplode();
             }
         }
     }

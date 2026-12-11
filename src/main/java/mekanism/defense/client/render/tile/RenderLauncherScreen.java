@@ -23,6 +23,7 @@ public class RenderLauncherScreen extends TileEntitySpecialRenderer
     public static final ResourceLocation TEXTURE_FILE_0 = new ResourceLocation(Reference.DOMAIN, Reference.MODEL_TEXTURE_PATH + "launcher_screen_0.png");
     public static final ResourceLocation TEXTURE_FILE_1 = new ResourceLocation(Reference.DOMAIN, Reference.MODEL_TEXTURE_PATH + "launcher_screen_1.png");
     public static final ResourceLocation TEXTURE_FILE_2 = new ResourceLocation(Reference.DOMAIN, Reference.MODEL_TEXTURE_PATH + "launcher_screen_2.png");
+    public static final ResourceLocation TEXTURE_FILE_3 = new ResourceLocation(Reference.DOMAIN, Reference.MODEL_TEXTURE_PATH + "launcher_screen_3.png");
     public static final ResourceLocation TEXTURE_FILE_2_OVERLAY = new ResourceLocation(Reference.DOMAIN, Reference.MODEL_TEXTURE_PATH + "launcher_screen_2_overlay.png");
 
     public static final ModelLauncherScreenT1 MODEL_T1 = new ModelLauncherScreenT1();
@@ -58,7 +59,7 @@ public class RenderLauncherScreen extends TileEntitySpecialRenderer
             }
 
             GL11.glRotatef(180F, 0.0F, 0.0F, 1.0F);
-            this.bindTexture(TEXTURE_FILE_2);
+            this.bindTexture(getTexture(tileEntity.getTier()));
             renderT3(field_147501_a.field_147553_e);
         }
         else
@@ -87,6 +88,10 @@ public class RenderLauncherScreen extends TileEntitySpecialRenderer
 
     public static ResourceLocation getTexture(int tier)
     {
+        if (usesDeskModel(tier))
+        {
+            return tier == 3 ? TEXTURE_FILE_3 : TEXTURE_FILE_2;
+        }
         if (ClientProxy.legacyModels)
         {
             return RenderLauncherBase.getTexture(tier);
@@ -96,7 +101,7 @@ public class RenderLauncherScreen extends TileEntitySpecialRenderer
 
     public static boolean usesDeskModel(int tier)
     {
-        return tier == 2 && !ClientProxy.legacyModels;
+        return tier == 3 || (tier == 2 && !ClientProxy.legacyModels);
     }
 
     public static void renderPanel(int tier)

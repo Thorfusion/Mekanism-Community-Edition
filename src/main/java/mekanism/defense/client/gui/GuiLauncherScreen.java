@@ -56,7 +56,7 @@ public class GuiLauncherScreen extends GuiBase
         target_height_field.setMaxStringLength(3);
 
         target_freq_field.setText(tileEntity.getFrequency() + "");
-        target_height_field.setText(tileEntity.facing + "");
+        target_height_field.setText(tileEntity.launchHeight + "");
 
         if(tileEntity.getTarget() == null)
         {

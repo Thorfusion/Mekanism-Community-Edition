@@ -94,6 +94,7 @@ public class TileEntityBoundingBlock extends TileEntity implements ITileNetwork
 			mainY = dataStream.readInt();
 			mainZ = dataStream.readInt();
 			prevPower = dataStream.readBoolean();
+			receivedCoords = dataStream.readBoolean();
 		}
 	}
 
@@ -128,6 +129,7 @@ public class TileEntityBoundingBlock extends TileEntity implements ITileNetwork
 		data.add(mainY);
 		data.add(mainZ);
 		data.add(prevPower);
+		data.add(receivedCoords);
 
 		return data;
 	}

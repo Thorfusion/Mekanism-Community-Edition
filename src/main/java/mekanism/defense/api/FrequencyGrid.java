@@ -48,7 +48,8 @@ public class FrequencyGrid
 						continue;
 					}
 
-					if(new Pos3D((TileEntity)frequency).equals(new Pos3D((TileEntity)tileEntity)))
+					if(((TileEntity)frequency).getWorldObj() == ((TileEntity)tileEntity).getWorldObj()
+							&& new Pos3D((TileEntity)frequency).equals(new Pos3D((TileEntity)tileEntity)))
 					{
 						it.remove();
 						continue;
