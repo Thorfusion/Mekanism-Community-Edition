@@ -44,9 +44,8 @@ public final class MekaToolMiningHelper {
         }
         long primaryCost = MekaToolModuleHelper.getMiningEnergyCost(stack, originHardness);
         long available = (long) Math.floor(tool.getEnergy(stack));
-        // Match stable Mekanism: reserve the primary break and require enough
-        // charge for at least one more normal break before starting AOE work.
-        if (available - primaryCost <= primaryCost) {
+        // Reserve the primary break; each neighboring block has its own cost.
+        if (available <= primaryCost) {
             return;
         }
 
@@ -189,7 +188,7 @@ public final class MekaToolMiningHelper {
             long destroyEnergy = target.distance == 0
                   ? MekaToolModuleHelper.getMiningEnergyCost(stack, hardness)
                   : MekaToolModuleHelper.getVeinMiningEnergyCost(stack, hardness, target.distance, target.ore);
-            if (destroyEnergy <= 0 || destroyEnergy >= budget - energyUsed) {
+            if (destroyEnergy <= 0 || destroyEnergy > budget - energyUsed) {
                 continue;
             }
             int experience = ForgeHooks.onBlockBreakEvent(world, playerMP.interactionManager.getGameType(), playerMP, pos);

@@ -39,6 +39,9 @@ public class MekanismConfig {
             newConfig.client = LOCAL.client;
         }
         SERVER = newConfig;
+        if (current().generators != null) {
+            current().generators.applyFusionEfficiencies();
+        }
     }
 
     public GeneralConfig general = new GeneralConfig();

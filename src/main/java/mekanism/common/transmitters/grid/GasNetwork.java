@@ -9,7 +9,7 @@ import mekanism.api.Coord4D;
 import mekanism.api.gas.Gas;
 import mekanism.api.gas.GasStack;
 import mekanism.api.gas.IGasHandler;
-import mekanism.api.transmitters.DynamicNetwork;
+import mekanism.api.transmitters.IntegerBufferNetwork;
 import mekanism.api.transmitters.IGridTransmitter;
 import mekanism.common.base.target.GasHandlerTarget;
 import mekanism.common.capabilities.Capabilities;
@@ -27,7 +27,7 @@ import net.minecraftforge.fml.common.eventhandler.Event;
  *
  * @author aidancbrady
  */
-public class GasNetwork extends DynamicNetwork<IGasHandler, GasNetwork, GasStack> {
+public class GasNetwork extends IntegerBufferNetwork<IGasHandler, GasNetwork, GasStack> {
 
     public int transferDelay = 0;
 

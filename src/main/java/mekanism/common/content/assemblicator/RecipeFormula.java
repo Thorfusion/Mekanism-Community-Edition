@@ -49,26 +49,34 @@ public class RecipeFormula {
     }
 
     public boolean isIngredient(World world, ItemStack stack) {
-        for (int i = 0; i < 9; i++) {
+        return getIngredientPositions(world, stack) != 0;
+    }
+
+    public int getIngredientPositions(World world, ItemStack stack) {
+        int positions = 0;
+        resetToRecipe();
+        for (int i = 0; i < input.size(); i++) {
+            if (input.get(i).isEmpty()) {
+                continue;
+            }
             dummy.setInventorySlotContents(i, stack);
             if (recipe.matches(dummy, world)) {
-                return true;
+                positions |= 1 << i;
             }
             dummy.setInventorySlotContents(i, input.get(i));
         }
-        return false;
+        return positions;
     }
 
     public List<Integer> getIngredientIndices(World world, ItemStack stack) {
-        List<Integer> ret = new ArrayList<>();
-        for (int i = 0; i < 9; i++) {
-            dummy.setInventorySlotContents(i, stack);
-            if (recipe.matches(dummy, world)) {
-                ret.add(i);
+        List<Integer> indices = new ArrayList<>();
+        int positions = getIngredientPositions(world, stack);
+        for (int i = 0; i < input.size(); i++) {
+            if ((positions & (1 << i)) != 0) {
+                indices.add(i);
             }
-            dummy.setInventorySlotContents(i, input.get(i));
         }
-        return ret;
+        return indices;
     }
 
     public boolean isValidFormula(World world) {

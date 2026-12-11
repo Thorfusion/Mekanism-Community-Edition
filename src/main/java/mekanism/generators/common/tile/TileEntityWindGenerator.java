@@ -33,10 +33,7 @@ public class TileEntityWindGenerator extends TileEntityGenerator implements IBou
     public void onLoad() {
         super.onLoad();
 
-        // Check the blacklist and force an update if we're in the blacklist. Otherwise, we'll never send
-        // an initial activity status and the client (in MP) will show the windmills turning while not
-        // generating any power
-        isBlacklistDimension = MekanismConfig.current().generators.windGenerationDimBlacklist.val().contains(world.provider.getDimension());
+        updateDimensionRule();
         if (isBlacklistDimension) {
             setActive(false);
         }
@@ -48,12 +45,8 @@ public class TileEntityWindGenerator extends TileEntityGenerator implements IBou
 
         if (!world.isRemote) {
             ChargeUtils.charge(0, this);
-            // If we're in a blacklisted dimension, there's nothing more to do
-            if (isBlacklistDimension) {
-                return;
-            }
             if (ticker % 20 == 0) {
-                // Recalculate the current multiplier once a second
+                updateDimensionRule();
                 currentMultiplier = getMultiplier();
                 setActive(currentMultiplier > 0);
             }
@@ -87,7 +80,7 @@ public class TileEntityWindGenerator extends TileEntityGenerator implements IBou
      * Determines the current output multiplier, taking sky visibility and height into account.
      **/
     public float getMultiplier() {
-        if (world.canSeeSky(getPos().add(0, 4, 0))) {
+        if (!isBlacklistDimension && world.canSeeSky(getPos().add(0, 4, 0))) {
             final float minY = (float) MekanismConfig.current().generators.windGenerationMinY.val();
             final float maxY = (float) MekanismConfig.current().generators.windGenerationMaxY.val();
             final float minG = (float) MekanismConfig.current().generators.windGenerationMin.val();
@@ -112,7 +105,7 @@ public class TileEntityWindGenerator extends TileEntityGenerator implements IBou
             case 0:
                 return new Object[]{electricityStored};
             case 1:
-                return new Object[]{output};
+                return new Object[]{isBlacklistDimension ? 0D : output};
             case 2:
                 return new Object[]{BASE_MAX_ENERGY};
             case 3:
@@ -136,8 +129,11 @@ public class TileEntityWindGenerator extends TileEntityGenerator implements IBou
         MekanismUtils.makeBoundingBlock(world, getPos().offset(EnumFacing.UP, 2), current);
         MekanismUtils.makeBoundingBlock(world, getPos().offset(EnumFacing.UP, 3), current);
         MekanismUtils.makeBoundingBlock(world, getPos().offset(EnumFacing.UP, 4), current);
-        // Check to see if the placement is happening in a blacklisted dimension
-        isBlacklistDimension = MekanismConfig.current().generators.windGenerationDimBlacklist.val().contains(world.provider.getDimension());
+        updateDimensionRule();
+    }
+
+    private void updateDimensionRule() {
+        isBlacklistDimension = !MekanismConfig.current().generators.canGenerateWind(world.provider.getDimension());
     }
 
     @Override

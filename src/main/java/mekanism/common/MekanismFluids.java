@@ -26,6 +26,9 @@ public class MekanismFluids {
 
     //Internal gases
     public static final Gas LiquidOsmium = new Gas("liquidosmium", 0x52bdca);
+    public static Gas Biomass;
+    public static Gas Bioethanol;
+    public static Gas Molasse;
     public static final Gas Ethene = new Gas("ethene", 0xEACCF9);
     public static final Gas Sodium = new Gas("sodium", 0xE9FEF4);
     public static final Gas Brine = new Gas("brine", 0xFEEF9C);
@@ -33,6 +36,11 @@ public class MekanismFluids {
     public static final Gas Tritium = new Gas("tritium", 0x64FF70);
     public static final Gas FusionFuel = new Gas("fusionfuel", 0x7E007D);
     public static final Gas Lithium = new Gas("lithium", 0xEBA400);
+
+    private static Gas registerBiofuelGas(String name, String texture) {
+        Gas existing = GasRegistry.getGas(name);
+        return existing != null ? existing : GasRegistry.register(new Gas(name, "mekanism:blocks/liquid/" + texture));
+    }
 
     public static void register() {
         GasRegistry.register(Hydrogen).registerFluid("liquidhydrogen");
@@ -50,6 +58,10 @@ public class MekanismFluids {
         GasRegistry.register(Tritium).registerFluid("liquidtritium");
         GasRegistry.register(FusionFuel).registerFluid("liquidfusionfuel");
         GasRegistry.register(Lithium).registerFluid("liquidlithium");
+
+        Biomass = registerBiofuelGas("biomass", "liquidbiomass").registerFluid();
+        Bioethanol = registerBiofuelGas("bioethanol", "liquidethanol").registerFluid();
+        Molasse = registerBiofuelGas("molasse", "liquidmolasse").setVisible(false);
 
         GasRegistry.register(LiquidOsmium).setVisible(false);
 

@@ -8,6 +8,7 @@ import javax.annotation.Nullable;
 import mekanism.api.Coord4D;
 import mekanism.api.TileNetworkList;
 import mekanism.common.PacketHandler;
+import mekanism.common.config.MekanismConfig;
 import mekanism.common.util.MekanismUtils;
 import net.minecraft.nbt.NBTTagCompound;
 
@@ -71,7 +72,7 @@ public class Frequency {
     public Coord4D getClosestCoords(Coord4D coord) {
         Coord4D closest = null;
         for (Coord4D iterCoord : activeCoords) {
-            if (iterCoord.equals(coord)) {
+            if (iterCoord.equals(coord) || !MekanismConfig.local().mekce.canTeleportBetween(coord.dimensionId, iterCoord.dimensionId)) {
                 continue;
             }
             if (closest == null) {

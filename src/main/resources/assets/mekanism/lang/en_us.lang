@@ -50,6 +50,7 @@ item.Substrate.name=Substrate
 item.Flamethrower.name=Flamethrower
 item.GaugeDropper.name=Gauge Dropper
 item.BioFuel.name=Bio Fuel
+item.Yeast.name=Yeast
 item.CraftingFormula.name=Crafting Formula
 
 # Control Circuits
@@ -308,6 +309,9 @@ gas.sulfuricacid=Sulfuric Acid
 gas.hydrogenchloride=Hydrogen Chloride
 gas.liquidosmium=Liquid Osmium
 gas.ethene=Ethylene
+gas.biomass=BioGas
+gas.bioethanol=Ethanol Vapor
+gas.molasse=Molasse
 gas.sodium=Sodium
 gas.brine=Gaseous Brine
 gas.deuterium=Deuterium
@@ -347,6 +351,8 @@ fluid.sulfuricacid=Sulfuric Acid
 fluid.liquidhydrogenchloride=Liquid Hydrogen Chloride
 fluid.brine=Brine
 fluid.liquidethene=Liquid Ethylene
+fluid.biomass=Biomatter
+fluid.bioethanol=Ethanol
 fluid.liquidsodium=Liquid Sodium
 fluid.heavywater=Heavy Water
 fluid.liquidlithium=Liquid Lithium

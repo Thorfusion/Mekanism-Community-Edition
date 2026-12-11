@@ -3,10 +3,15 @@ package mekanism.common;
 import io.netty.buffer.ByteBuf;
 import java.util.ArrayList;
 import java.util.Arrays;
+import java.util.HashSet;
+import java.util.Set;
 import java.util.UUID;
+import java.util.function.Function;
 import javax.annotation.Nonnull;
 import mekanism.api.Coord4D;
 import mekanism.api.Range4D;
+import mekanism.api.transmitters.DynamicNetwork;
+import mekanism.api.transmitters.IGridTransmitter;
 import mekanism.common.base.ITileNetwork;
 import mekanism.common.config.MekanismConfig;
 import mekanism.common.network.PacketBoxBlacklist;
@@ -70,12 +75,18 @@ import net.minecraft.entity.player.EntityPlayerMP;
 import net.minecraft.item.ItemStack;
 import net.minecraft.nbt.NBTTagCompound;
 import net.minecraft.server.MinecraftServer;
+import net.minecraft.server.management.PlayerChunkMap;
+import net.minecraft.server.management.PlayerChunkMapEntry;
 import net.minecraft.tileentity.TileEntity;
 import net.minecraft.util.EnumFacing;
 import net.minecraft.util.NonNullList;
 import net.minecraft.util.math.AxisAlignedBB;
 import net.minecraft.util.math.BlockPos;
+import net.minecraft.util.math.ChunkPos;
+import net.minecraft.world.World;
+import net.minecraft.world.WorldServer;
 import net.minecraft.util.math.Vec3d;
+import net.minecraftforge.common.DimensionManager;
 import net.minecraftforge.fml.common.FMLCommonHandler;
 import net.minecraftforge.fml.common.network.ByteBufUtils;
 import net.minecraftforge.fml.common.network.NetworkRegistry;
@@ -313,7 +324,45 @@ public class PacketHandler {
         netHandler.sendToAllTracking(message, point);
     }
 
-    //TODO: change Network stuff over to using this
+    public void sendToNetwork(DynamicNetwork<?, ?, ?> network, Function<IGridTransmitter<?, ?, ?>, IMessage> makeMessage) {
+        World networkWorld = network.getWorld();
+        if (networkWorld == null || networkWorld.isRemote) {
+            return;
+        }
+        // Multipart transmitters can belong to a world wrapper. The dimension tracks their viewers.
+        WorldServer world = networkWorld instanceof WorldServer ? (WorldServer) networkWorld : DimensionManager.getWorld(networkWorld.provider.getDimension());
+        if (world == null || world.playerEntities.isEmpty()) {
+            return;
+        }
+        PlayerChunkMap tracking = world.getPlayerChunkMap();
+        Set<Long> checkedChunks = new HashSet<>();
+        Set<EntityPlayerMP> sent = new HashSet<>();
+        for (IGridTransmitter<?, ?, ?> transmitter : network.getTransmitters()) {
+            Coord4D pos = transmitter.coord();
+            int chunkX = pos.x >> 4;
+            int chunkZ = pos.z >> 4;
+            if (!checkedChunks.add(ChunkPos.asLong(chunkX, chunkZ))) {
+                continue;
+            }
+            PlayerChunkMapEntry entry = tracking.getEntry(chunkX, chunkZ);
+            if (entry != null) {
+                // Each viewer needs an address in a chunk they actually received.
+                IMessage message = null;
+                for (EntityPlayerMP player : entry.getWatchingPlayers()) {
+                    if (sent.add(player)) {
+                        if (message == null) {
+                            message = makeMessage.apply(transmitter);
+                        }
+                        sendTo(message, player);
+                    }
+                }
+                if (sent.size() == world.playerEntities.size()) {
+                    break;
+                }
+            }
+        }
+    }
+
     public void sendToReceivers(IMessage message, Range4D range) {
         MinecraftServer server = FMLCommonHandler.instance().getMinecraftServerInstance();
         if (server != null) {

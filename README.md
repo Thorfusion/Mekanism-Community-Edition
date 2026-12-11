@@ -1,103 +1,56 @@
-![](https://files.thorfusion.com/mekanism/MEKBANNERWHITE1122.png)
+<p align="center">
+  <img src="https://files.thorfusion.com/mekanism/MEKBANNERWHITENEW.png" alt="Mekanism Community Edition banner" />
+</p>
 
-Originally made for Terralization Modpack with fixes from several different forks. Now with new features, bugfixes and performance enhancement.
+Mekanism Community Edition (Mek:CE) is a community-maintained fork of Mekanism for Minecraft **1.7.10** and **1.12.2** on Forge. It began as a collection of fixes for the Terralization modpack. Today we support both versions long term, backport machines and equipment from newer Mekanism, and develop new ways to process resources and generate power. We also fix crashes, item duplication bugs, and performance problems. Our goal is to keep the two versions close in gameplay.
 
-#### Download at [curseforge](https://www.curseforge.com/minecraft/mc-mods/mekanism-ce)
+## What CE adds and fixes on both versions
 
-#### Maven downloads
+These are just a few highlights. Mekanism CE does a lot more.
 
-Use `https://mavenfiles.thorfusion.com/thorfusion/` for releases and `https://mavenfiles.thorfusion.com/dev/` for development builds. Select the Minecraft and mod version together and specify the module as the classifier, for example `mekanism:Mekanism-Community-Edition:1.12.2-9.12.16:Core`. [Release versions](https://mavenfiles.thorfusion.com/thorfusion/mekanism/Mekanism-Community-Edition/maven-metadata.xml) · [Download the example Core JAR](https://mavenfiles.thorfusion.com/thorfusion/mekanism/Mekanism-Community-Edition/1.12.2-9.12.16/Mekanism-Community-Edition-1.12.2-9.12.16-Core.jar)
+- **Ultimate Factories.** Upgrade from an Elite Factory’s seven processing slots to nine and run more jobs in parallel.
+- **Nuclear fission.** Build a multiblock fission reactor and process the radioactive waste it produces.
+- **Modular equipment.** Use the Modification Station to install upgrades in your MekaSuit armor and Meka-Tool.
+- **Reworked biofuel.** Ferment BioGas with yeast to make ethanol for a Bio-Generator. Modpacks can also enable the legacy recipes to use Bio Fuel directly.
+- **Immersive Deuterium.** A Filter Upgrade lets the Electrolytic Separator collect heavy water during electrolysis. Process it into deuterium for fusion fuel.
+- **Bug and duplication fixes.** CE fixes longstanding crashes and inventory bugs, including duplication issues with Personal Chests and Chemical Washers.
+- **Improved modpack compatibility.** Mekanism machines process raw ores from other mods and poor ores from Railcraft. Control circuit recipes can also use silicon supplied by other tech mods.
+- **Performance fixes.** CE reduces the work the server does each tick to run factories and distribute power through cable networks.
+- **More control for pack authors.** Choose which dimensions allow Wind Generators and set the IndustrialCraft 2 power tiers for Mekanism machines and generators.
 
-### Building Mekanism 1.12.2 Community Edition
+## Modules and downloads
 
-Use JDK 25 to run Gradle. RetroFuturaGradle automatically provisions a Java 8 toolchain for Minecraft-compatible bytecode.
+Choose your Minecraft version on the module’s file list. The combined `ALL` jar and changelogs are available from [GitHub Releases](https://github.com/Thorfusion/Mekanism-Community-Edition/releases).
 
-```bash
-./gradlew fullBuild
-```
-You will find the files inside ./output/
-
-### Release channels
-
-Before tagging a release, set each project's `*_release_type` in `gradle.properties` to `stable`, `beta`, or `alpha`. For example, `core_release_type=stable` and `nuclear_release_type=alpha` publish Core as stable and Nuclear as alpha on both Modrinth and CurseForge. These settings apply to GitHub releases and prereleases alike.
-
-
+| Module | What it adds | CurseForge | Modrinth |
+| --- | --- | --- | --- |
+| Core | Ore processing, factories, storage, and networks for moving items, fluids, gases, and energy. | [Files](https://www.curseforge.com/minecraft/mc-mods/mekanism-ce/files/all) | [Versions](https://modrinth.com/mod/mekanism-community-edition/versions) |
+| Generators | Heat, solar, wind, and biofuel generators, plus industrial turbines and fusion reactors. | [Files](https://www.curseforge.com/minecraft/mc-mods/mekanism-ce-generators/files/all) | [Versions](https://modrinth.com/mod/mekanism-community-edition-generators/versions) |
+| Tools | Armor and tools made from materials such as bronze and osmium, including paxels that combine a pickaxe, axe, and shovel. | [Files](https://www.curseforge.com/minecraft/mc-mods/mekanism-ce-tools/files/all) | [Versions](https://modrinth.com/mod/mekanism-community-edition-tools/versions) |
+| Ultimate | Ultimate-tier factories, chemical tanks, pigment processing, the Painting Machine, and the Nutritional Liquifier. | [Files](https://www.curseforge.com/minecraft/mc-mods/mekanism-ce-ultimate/files/all) | [Versions](https://modrinth.com/mod/mekanism-community-edition-ultimate/versions) |
+| Nuclear | Fission reactors, radioactive waste processing, and antimatter production in the Supercritical Phase Shifter. | [Files](https://www.curseforge.com/minecraft/mc-mods/mekanism-ce-nuclear/files/all) | [Versions](https://modrinth.com/mod/mekanism-community-edition-nuclear/versions) |
+| MekaSuit | Modular powered armor, the Meka-Tool, and the Modification Station for installing upgrades. | [Files](https://www.curseforge.com/minecraft/mc-mods/mekanism-ce-mekasuit/files/all) | [Versions](https://modrinth.com/mod/mekanism-community-edition-mekasuit/versions) |
+| DefenseTech **(1.7.10 only)** | Missiles, launchers, and radar systems. | [Files](https://www.curseforge.com/minecraft/mc-mods/mekanism-ce-defensetech/files/all) | [Versions](https://modrinth.com/mod/mekanism-community-edition-defensetech/versions) |
 
 ## For modpacks
-You need to include the [LICENSE](https://raw.githubusercontent.com/Thorfusion/Mekanism-1.7.10-Community-Edition/1.12.2/LICENSE.md) for Mekanism 1.12.2 Community Edition and Aidanbrady as author, if your system supports it indicate that this is an custom version and give appreciable credits
 
-Mekanism CE has continued the use of the update notifier but changed the config name to v2. This is to notify people making the switch to CE of this feature. It is recommended for modpacks to disable this.
+Choose files for your Minecraft version and keep the CE version the same across modules. Install the combined `ALL` jar from GitHub Releases or Maven, or install Core with your chosen add-ons from CurseForge or Modrinth.
 
-## Changes
+- **Nuclear** requires Core, Generators, and Ultimate on both versions.
+- **MekaSuit** requires Core and Ultimate on both versions. Install Generators to add the Solar Recharging Unit for the helmet and the Geothermal Generator Unit for the leggings.
+- **1.7.10 packs** should include ForgeMultipart and its matching CodeChicken libraries.
+- **Water-cooled fusion reactors** use `FusionReactorSteamTransferEfficiency=0.0025` by default. Set it to `0.1` to keep the previous 1.12.2 steam output.
 
-### Featured changes
+List the mod as **Mekanism Community Edition** in your pack credits. When distributing it, include the license and its copyright notices for the version you ship. [1.7.10 license](https://github.com/Thorfusion/Mekanism-Community-Edition/blob/1.7.10/LICENSE.md) · [1.12.2 license](https://github.com/Thorfusion/Mekanism-Community-Edition/blob/1.12.2/LICENSE.md)
 
-| MEK:CE 1.12.2 Featured Changes                                                                                              | MK                 | MK:[CE](https://www.curseforge.com/minecraft/mc-mods/mekanism-ce) |
-|-----------------------------------------------------------------------------------------------------------------------------|--------------------|-------------------------------------------------------------------|
-| Open Source                                                                                                                 | :heavy_check_mark: | :heavy_check_mark:                                                |
-| DUPE: [Personal chest dupe](https://github.com/Thorfusion/Mekanism-Community-Edition/issues/130)                            | :x:                | :heavy_check_mark:                                                |
-| DUPE: [Wood dupe with Precision Sawmill and trapdoors](https://github.com/Thorfusion/Mekanism-Community-Edition/issues/124) | :x:                | :heavy_check_mark:                                                |
-| BUG: limit crystallizer to receive gas mutiples of recipe input                                                             | :x:                | :heavy_check_mark:                                                |
-| CRASH: [fixes an npe crash for cables](https://github.com/Thorfusion/Mekanism-Community-Edition/issues/103)                 | :x:                | :heavy_check_mark:                                                |
-| CRASH: Fix Tier installer NullPointerException onItemUse                                                                    | :x:                | :heavy_check_mark:                                                |
-| PERFORMANCE: Optimize cable emitting                                                                                        | :x:                | :heavy_check_mark:                                                |
-| PERFORMANCE: [New factory sort algorithm](https://github.com/Thorfusion/Mekanism-Community-Edition/issues/107)              | :x:                | :heavy_check_mark:                                                |
+Official modpacks include [Terralization](https://www.technicpack.net/modpack/terralization.654195) and [The Lost Era](https://modrinth.com/modpack/the-lost-era).
 
-### Full changelog
+## Building and Maven
 
-Note that changes not by the mekanism ce team has been added by us from their respective forks. any issues with these changes should be directed to us.
+Check out the branch for your Minecraft version and run `./gradlew fullBuild` (`gradlew.bat fullBuild` on Windows) with JDK 25. Gradle uses a Java 8 toolchain for Minecraft and writes the artifacts to `output/`.
 
-#### thedeadferryman
-+ Update auto-sorting in factories, replaced by Thorfusion#107
+For Maven, use `https://mavenfiles.thorfusion.com/thorfusion/` for releases or `https://mavenfiles.thorfusion.com/dev/` for development builds. The coordinates are `mekanism:Mekanism-Community-Edition:<minecraft-version>-<ce-version>:<classifier>`, with classifiers such as `Core`, `Generators`, or `ALL`. [Release versions](https://mavenfiles.thorfusion.com/thorfusion/mekanism/Mekanism-Community-Edition/maven-metadata.xml) · [Development versions](https://mavenfiles.thorfusion.com/dev/mekanism/Mekanism-Community-Edition/maven-metadata.xml)
 
-#### Clem-Fern
-+ Fix Tier installer NullPointerException onItemUse [crash fix]
-  + "I've had crashes from using tier installers in e2e, so I'm assuming this is what the fix is" - [SteaSteaStea](https://github.com/Krutoy242/Enigmatica2Expert-Extended/issues/176#issuecomment-1452396981)
+Before tagging a release, set each module’s `*_release_type` to `stable`, `beta`, or `alpha` in the branch’s `gradle.properties`.
 
-#### Addalyn
-+ Check and make sure toolsItem is not a empty stack [bug fix]
-+ Fix DigitalMiner to use getDiameter() instead of radius was issue with
-
-#### Gurkonier
-+ Add implementation for dynamic tank [feature]
-v
-#### fs-vault
-+ Optimize cable emitting [Performance improvement on server tick]
-+ Use O(1) operations where possible in FrequencyManager [Performance improvement]
-+ Rework FrequencyManager [Performance improvement]
-
-#### sapphi-red
-+ limit crystallizer to receive gas mutiples of receipe input [bug fix]
-  + "this should fix gases getting stuck in machines and blocking your whole ore processing setup" - [SteaSteaStea](https://github.com/Krutoy242/Enigmatica2Expert-Extended/issues/176#issuecomment-1452396981)
-
-#### [maggi373](https://github.com/maggi373) - Mekanism CE Team
-+ Ported config file structure from mek:ce 1.7.10
-+ updates gradle to 5.6.4 Thorfusion#83
-+ ported mek:ce 1.7.10 config file structure Thorfusion#83
-+ fixed versioning
-+ add publish to maven for 1.12.2 Thorfusion#93
-+ port some changes done in mek:ce 1.7.10 Thorfusion#95
-  + ports terralizationcompat
-    + adds quartzcompat
-    + adds diamondcompat
-    + adds poororescompat
-  + port siliconcompat
-  + port recipechange for rubber in sawmill
-  + ports the recipe change for enriched alloy from iron to steel
-  + also adds a new configfile for mek:ce configs
-  + fixes gui settings for mek generators and mek tools
-+ fixes an npe crash for cables Thorfusion#103
-+ fixes wood dupe with sawmill and trapdoors Thorfusion#124
-+ port new dump button design from 1.7.10
-
-#### KasumiNova
-+ New factory sort algorithm for MekCE by KasumiNova Thorfusion#107 [Performance improvement]
-
-#### sddsd2332
-+ Fix personal chest dupe
-
-# License
-
-[LICENSE](https://raw.githubusercontent.com/Thorfusion/Mekanism-1.7.10-Community-Edition/1.12.2/LICENSE.md)
-
-[ORIGINAL MOD](https://github.com/mekanism/Mekanism)
+[Project wiki](https://github.com/Thorfusion/Mekanism-Community-Edition/wiki) · [Report an issue](https://github.com/Thorfusion/Mekanism-Community-Edition/issues) · [Discord](https://discord.gg/ykaB7EnYQj)

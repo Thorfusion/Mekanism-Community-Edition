@@ -119,7 +119,9 @@ public abstract class DynamicNetwork<ACCEPTOR, NETWORK extends DynamicNetwork<AC
 
     public void invalidate() {
         //Remove invalid transmitters first for share calculations
-        transmitters.removeIf(transmitter -> !transmitter.isValid());
+        if (transmitters.removeIf(transmitter -> !transmitter.isValid())) {
+            updateCapacity();
+        }
 
         //Clamp the new buffer
         clampBuffer();
@@ -210,7 +212,7 @@ public abstract class DynamicNetwork<ACCEPTOR, NETWORK extends DynamicNetwork<AC
             }
             if (coord.z < minZ) {
                 minZ = coord.z;
-            } else if (coord.x > maxZ) {
+            } else if (coord.z > maxZ) {
                 maxZ = coord.z;
             }
         }

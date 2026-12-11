@@ -44,6 +44,11 @@ public class PacketConfigSync implements IMessageHandler<ConfigSyncMessage, IMes
                 for (IModule module : Mekanism.modulesLoaded) {
                     module.writeConfig(dataStream, config);
                 }
+                // The published 9.12.17 packet ends after the module configs.
+                config.mekce.write(dataStream);
+                if (config.generators != null) {
+                    config.generators.writeAdditionalOptions(dataStream);
+                }
             } catch (Exception e) {
                 LOGGER.fatal("Something went wrong", e);
             }
@@ -57,6 +62,16 @@ public class PacketConfigSync implements IMessageHandler<ConfigSyncMessage, IMes
             try {
                 for (IModule module : Mekanism.modulesLoaded) {
                     module.readConfig(dataStream, config);
+                }
+                if (dataStream.isReadable()) {
+                    config.mekce.read(dataStream);
+                } else {
+                    config.mekce.reworkedBiofuel.set(false);
+                    config.mekce.accurateHeavyWater.set(false);
+                    config.mekce.singleUseCardboardBoxes.set(false);
+                }
+                if (config.generators != null) {
+                    config.generators.readAdditionalOptions(dataStream);
                 }
             } catch (Exception e) {
                 LOGGER.fatal("Something went wrong", e);

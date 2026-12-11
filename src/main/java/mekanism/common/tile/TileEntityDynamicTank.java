@@ -37,7 +37,7 @@ public class TileEntityDynamicTank extends TileEntityMultiblock<SynchronizedTank
 
     protected static final int[] SLOTS = {0, 1};
 
-    public static final String[] methods = new String[]{"getAmount", "getCapacity", "getLiquidType"};
+    public static final String[] methods = new String[]{"getAmount", "getCapacity", "getLiquidType", "getCapacityInMillibuckets"};
 
     /**
      * A client-sided set of valves on this tank's structure that are currently active, used on the client for rendering fluids.
@@ -311,6 +311,12 @@ public class TileEntityDynamicTank extends TileEntityMultiblock<SynchronizedTank
                 return new Object[]{structure != null ? structure.chemicalStored != null
                       ? DynamicTankChemicalHooks.getDisplayName(structure.chemicalStored)
                       : structure.fluidStored != null ? structure.fluidStored.getLocalizedName() : null : null};
+            case 3:
+                if (structure == null) {
+                    return new Object[]{0L};
+                }
+                return new Object[]{structure.chemicalStored == null ? (long) structure.volume * TankUpdateProtocol.FLUID_PER_TANK
+                      : DynamicTankChemicalHooks.getCapacity(structure.volume)};
             default:
                 throw new NoSuchMethodException();
         }

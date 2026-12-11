@@ -435,6 +435,15 @@ public class ModelEnergyCube extends ModelBase {
             cube.mirror = true;
         }
 
+        public void renderInsideCube(float ticks) {
+            GlStateManager.scale(0.4F, 0.4F, 0.4F);
+            // Keep the bobbing core inside the connectors, even when a corner points up.
+            GlStateManager.translate(0, (float) Math.sin(Math.toRadians(3 * ticks)) / 16, 0);
+            GlStateManager.rotate(4 * ticks, 0, 1, 0);
+            GlStateManager.rotate(36F + 4 * ticks, 0, 1, 1);
+            render(0.0625F);
+        }
+
         public void render(float size) {
             cube.render(size);
         }

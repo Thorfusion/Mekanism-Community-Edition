@@ -144,6 +144,7 @@ import mekanism.common.item.ItemPortableTeleporter;
 import mekanism.common.item.ItemSeismicReader;
 import mekanism.common.item.ItemWalkieTalkie;
 import mekanism.common.network.PacketPortableTeleporter.PortableTeleporterMessage;
+import mekanism.common.recipe.BiofuelRecipes;
 import mekanism.common.recipe.machines.CombinerRecipe;
 import mekanism.common.recipe.machines.CrusherRecipe;
 import mekanism.common.recipe.machines.EnrichmentRecipe;
@@ -246,6 +247,7 @@ import net.minecraftforge.fml.client.FMLClientHandler;
 import net.minecraftforge.fml.client.registry.ClientRegistry;
 import net.minecraftforge.fml.client.registry.RenderingRegistry;
 import net.minecraftforge.fml.common.FMLCommonHandler;
+import net.minecraftforge.fml.common.Loader;
 import net.minecraftforge.fml.common.eventhandler.SubscribeEvent;
 import net.minecraftforge.fml.common.network.simpleimpl.MessageContext;
 import net.minecraftforge.fml.relauncher.Side;
@@ -370,6 +372,7 @@ public class ClientProxy extends CommonProxy {
         registerItemRender(MekanismItems.Substrate);
         registerItemRender(MekanismItems.Polyethene);
         registerItemRender(MekanismItems.BioFuel);
+        registerItemRender(MekanismItems.Yeast);
         registerItemRender(MekanismItems.Flamethrower);
         registerItemRender(MekanismItems.GaugeDropper);
         registerItemRender(MekanismItems.TierInstaller);
@@ -951,6 +954,11 @@ public class ClientProxy extends CommonProxy {
     @Override
     public void onConfigSync(boolean fromPacket) {
         super.onConfigSync(fromPacket);
+        Minecraft.getMinecraft().addScheduledTask(() -> {
+            if (BiofuelRecipes.syncClientMode() && Loader.isModLoaded("jei")) {
+                mekanism.client.jei.RecipeRegistryHelper.refreshBiofuelRecipes();
+            }
+        });
         if (fromPacket && MekanismConfig.current().general.voiceServerEnabled.val() && MekanismClient.voiceClient != null) {
             MekanismClient.voiceClient.start();
         }

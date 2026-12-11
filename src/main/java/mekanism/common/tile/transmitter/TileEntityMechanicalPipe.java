@@ -79,29 +79,11 @@ public class TileEntityMechanicalPipe extends TileEntityTransmitter<IFluidHandle
     }
 
     private FluidStack getSaveShare() {
-        FluidNetwork transmitterNetwork = getTransmitter().getTransmitterNetwork();
-        if (getTransmitter().hasTransmitterNetwork() && transmitterNetwork.buffer != null) {
-            int remain = transmitterNetwork.buffer.amount % transmitterNetwork.transmittersSize();
-            int toSave = transmitterNetwork.buffer.amount / transmitterNetwork.transmittersSize();
-            if (transmitterNetwork.firstTransmitter().equals(getTransmitter())) {
-                toSave += remain;
-            }
-            return PipeUtils.copy(transmitterNetwork.buffer, toSave);
+        FluidNetwork network = getTransmitter().getTransmitterNetwork();
+        if (unloaded || network == null || !network.getTransmitters().contains(getTransmitter())) {
+            return buffer.getFluid();
         }
-        return null;
-    }
-
-    @Override
-    public void onChunkUnload() {
-        if (!getWorld().isRemote && getTransmitter().hasTransmitterNetwork()) {
-            if (lastWrite != null && getTransmitter().getTransmitterNetwork().buffer != null) {
-                getTransmitter().getTransmitterNetwork().buffer.amount -= lastWrite.amount;
-                if (getTransmitter().getTransmitterNetwork().buffer.amount <= 0) {
-                    getTransmitter().getTransmitterNetwork().buffer = null;
-                }
-            }
-        }
-        super.onChunkUnload();
+        return network.buffer == null ? null : PipeUtils.copy(network.buffer, network.getSaveShare(getTransmitter(), network.buffer.amount));
     }
 
     @Override
@@ -122,6 +104,8 @@ public class TileEntityMechanicalPipe extends TileEntityTransmitter<IFluidHandle
     @Override
     public NBTTagCompound writeToNBT(NBTTagCompound nbtTags) {
         super.writeToNBT(nbtTags);
+        // Forge saves the chunk before its deferred tile unload callback withdraws this share.
+        lastWrite = getSaveShare();
         if (lastWrite != null && lastWrite.amount > 0) {
             nbtTags.setTag("cacheFluid", lastWrite.writeToNBT(new NBTTagCompound()));
         } else {

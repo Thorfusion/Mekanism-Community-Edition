@@ -1,6 +1,7 @@
 package mekanism.common.network;
 
 import io.netty.buffer.ByteBuf;
+import java.util.ArrayList;
 import java.util.Collection;
 import java.util.HashSet;
 import mekanism.api.Coord4D;
@@ -131,7 +132,7 @@ public class PacketTransmitterUpdate implements IMessageHandler<TransmitterUpdat
             switch (packetType) {
                 case UPDATE:
                     newNetwork = (Boolean) data[0];
-                    transmittersAdded = (Collection<IGridTransmitter>) data[1];
+                    transmittersAdded = new ArrayList<>((Collection<IGridTransmitter>) data[1]);
                     break;
                 case ENERGY:
                     power = (Double) data[0];

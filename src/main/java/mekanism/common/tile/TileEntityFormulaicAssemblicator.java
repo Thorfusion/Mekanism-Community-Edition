@@ -1,7 +1,6 @@
 package mekanism.common.tile;
 
 import io.netty.buffer.ByteBuf;
-import java.util.List;
 import javax.annotation.Nonnull;
 import mekanism.api.EnumColor;
 import mekanism.api.IConfigCardAccess;
@@ -462,24 +461,44 @@ public class TileEntityFormulaicAssemblicator extends TileEntityElectricBlock im
             if (formula == null) {
                 return true;
             }
-            List<Integer> indices = formula.getIngredientIndices(world, itemstack);
-            if (indices.size() > 0) {
-                if (stockControl) {
-                    int filled = 0;
-                    for (int i = SLOT_INPUT_FIRST; i < SLOT_INPUT_LAST; i++) {
-                        ItemStack slotStack = inventory.get(i);
-                        if (!slotStack.isEmpty()) {
-                            if (formula.isIngredientInPos(world, slotStack, indices.get(0))) {
-                                filled++;
-                            }
-                        }
-                    }
-                    return filled < indices.size() * 2;
-                }
+            if (!stockControl) {
+                return formula.isIngredient(world, itemstack);
+            }
+            int positions = formula.getIngredientPositions(world, itemstack);
+            if (positions == 0) {
+                return false;
+            }
+            ItemStack existing = inventory.get(slotID);
+            if (!existing.isEmpty() && InventoryUtils.areItemsStackable(itemstack, existing)) {
                 return true;
             }
+            int[] reservations = new int[SLOT_INPUT_LAST - SLOT_INPUT_FIRST + 1];
+            int[] visited = new int[reservations.length];
+            for (int i = SLOT_INPUT_FIRST; i <= SLOT_INPUT_LAST; i++) {
+                ItemStack stock = inventory.get(i);
+                if (i != slotID && !stock.isEmpty()) {
+                    int matches = InventoryUtils.areItemsStackable(stock, itemstack) ? positions : formula.getIngredientPositions(world, stock);
+                    reserveStockSlot(matches, reservations, visited, i);
+                }
+            }
+            return reserveStockSlot(positions, reservations, visited, SLOT_INPUT_LAST + 1);
         } else if (slotID == SLOT_ENERGY) {
             return ChargeUtils.canBeDischarged(itemstack);
+        }
+        return false;
+    }
+
+    /** Each crafting position has two supply slots. Interchangeable ingredients may share any matching position. */
+    private static boolean reserveStockSlot(int positions, int[] reservations, int[] visited, int attempt) {
+        for (int slot = 0; slot < reservations.length; slot++) {
+            if ((positions & (1 << (slot / 2))) == 0 || visited[slot] == attempt) {
+                continue;
+            }
+            visited[slot] = attempt;
+            if (reservations[slot] == 0 || reserveStockSlot(reservations[slot], reservations, visited, attempt)) {
+                reservations[slot] = positions;
+                return true;
+            }
         }
         return false;
     }

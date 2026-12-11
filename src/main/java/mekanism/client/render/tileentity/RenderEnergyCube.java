@@ -54,14 +54,16 @@ public class RenderEnergyCube extends TileEntitySpecialRenderer<TileEntityEnergy
         }
 
         GlStateManager.rotate(180, 0, 0, 1);
+        // Some render passes leave depth writes disabled. The ports must occlude the core.
+        boolean depthWrite = GL11.glGetBoolean(GL11.GL_DEPTH_WRITEMASK);
+        GlStateManager.depthMask(true);
         model.render(0.0625F, tileEntity.tier, rendererDispatcher.renderEngine, false);
 
-        setLightmapDisabled(true);
         for (EnumFacing side : EnumFacing.VALUES) {
             bindTexture(baseTexture);
             model.renderSide(0.0625F, side, tileEntity.configComponent.getOutput(TransmissionType.ENERGY, side).ioState, tileEntity.tier, rendererDispatcher.renderEngine);
         }
-        setLightmapDisabled(false);
+        GlStateManager.depthMask(depthWrite);
         GlStateManager.popMatrix();
 
         double energyPercentage = tileEntity.getEnergy() / tileEntity.getMaxEnergy();
@@ -69,13 +71,8 @@ public class RenderEnergyCube extends TileEntitySpecialRenderer<TileEntityEnergy
             GlStateManager.translate(0, -1.0F, 0);
             bindTexture(coreTexture);
             GlowInfo glowInfo = MekanismRenderer.enableGlow();
-            float ticks = MekanismClient.ticksPassed + partialTick;
-            GlStateManager.scale(0.4F, 0.4F, 0.4F);
             MekanismRenderer.color(tileEntity.tier.getBaseTier().getColor(), (float) energyPercentage);
-            GlStateManager.translate(0, (float) Math.sin(Math.toRadians(3 * ticks)) / 7, 0);
-            GlStateManager.rotate(4 * ticks, 0, 1, 0);
-            GlStateManager.rotate(36F + 4 * ticks, 0, 1, 1);
-            core.render(0.0625F);
+            core.renderInsideCube(MekanismClient.ticksPassed + partialTick);
             MekanismRenderer.resetColor();
             MekanismRenderer.disableGlow(glowInfo);
         }

@@ -34,6 +34,7 @@ import mekanism.common.item.ItemBlockEnergyCube;
 import mekanism.common.item.ItemBlockGasTank;
 import mekanism.common.recipe.RecipeHandler.Recipe;
 import mezz.jei.api.IGuiHelper;
+import mezz.jei.api.IJeiRuntime;
 import mezz.jei.api.IModPlugin;
 import mezz.jei.api.IModRegistry;
 import mezz.jei.api.ISubtypeRegistry;
@@ -149,7 +150,13 @@ public class MekanismJEI implements IModPlugin {
     }
 
     @Override
+    public void onRuntimeAvailable(IJeiRuntime runtime) {
+        RecipeRegistryHelper.setRuntimeRegistry(runtime.getRecipeRegistry());
+    }
+
+    @Override
     public void register(IModRegistry registry) {
+        RecipeRegistryHelper.beginRegistration();
         registry.addAdvancedGuiHandlers(new GuiElementHandler());
 
         //Blacklist

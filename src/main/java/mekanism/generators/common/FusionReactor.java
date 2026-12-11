@@ -10,6 +10,7 @@ import mekanism.api.gas.GasTank;
 import mekanism.common.LaserManager;
 import mekanism.common.Mekanism;
 import mekanism.common.MekanismFluids;
+import mekanism.common.config.GeneratorsConfig;
 import mekanism.common.config.MekanismConfig;
 import mekanism.common.network.PacketTileEntity.TileEntityMessage;
 import mekanism.common.util.UnitDisplayUtils.TemperatureUnit;
@@ -39,8 +40,8 @@ public class FusionReactor {
     public static double plasmaHeatCapacity = 100;
     public static double caseHeatCapacity = 1;
     public static double enthalpyOfVaporization = 10;
-    public static double thermocoupleEfficiency = 0.05;
-    public static double steamTransferEfficiency = 0.1;
+    public static double thermocoupleEfficiency = 0.00125D;
+    public static double steamTransferEfficiency = GeneratorsConfig.DEFAULT_FUSION_STEAM_EFFICIENCY;
     //Heat transfer metrics
     public static double plasmaCaseConductivity = 0.2;
     public static double caseWaterConductivity = 0.3;
@@ -68,7 +69,7 @@ public class FusionReactor {
     }
 
     public void addTemperatureFromEnergyInput(double energyAdded) {
-        plasmaTemperature += energyAdded / plasmaHeatCapacity * (isBurning() ? 1 : 10);
+        plasmaTemperature += MekanismConfig.current().generators.laserHeatCoefficient.val() * energyAdded / plasmaHeatCapacity * (isBurning() ? 1 : 10);
     }
 
     public boolean hasHohlraum() {
