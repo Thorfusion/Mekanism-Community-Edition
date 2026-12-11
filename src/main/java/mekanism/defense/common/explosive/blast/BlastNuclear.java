@@ -9,14 +9,14 @@ import net.minecraft.world.World;
 import defense.common.DefenseTech;
 import defense.common.DefenseUtils;
 import defense.common.Reference;
+import defense.common.Settings;
 import defense.common.explosive.thread.ThreadLargeExplosion;
 
 public class BlastNuclear extends Blast
 {
-    private ThreadLargeExplosion thread;
     private float explosionEnergy;
-    private boolean spawnMoreParticles = false;
     private boolean isRadioactive = false;
+    private boolean openingDamageApplied;
 
     public BlastNuclear(World world, Entity entity, double x, double y, double z, float size)
     {
@@ -31,7 +31,6 @@ public class BlastNuclear extends Blast
 
     public BlastNuclear setNuclear()
     {
-        spawnMoreParticles = true;
         isRadioactive = true;
         
         return this;
@@ -44,10 +43,14 @@ public class BlastNuclear extends Blast
         {
             thread = new ThreadLargeExplosion(worldObj, position, (int)getRadius(), explosionEnergy, exploder);
 
-            thread.start();
-
+            // The worker is rebuilt on load, but entities should only receive the opening hit once.
+            if(!openingDamageApplied)
+            {
+                openingDamageApplied = true;
+                doDamageEntities(getRadius(), explosionEnergy * 1000);
+            }
         }
-        else if(spawnMoreParticles && DefenseTech.proxy.isFancyGraphicsEnabled())
+        else if(isRadioactive && DefenseTech.proxy.isFancyGraphicsEnabled())
         {
             // Spawn nuclear cloud.
             for(int y = 0; y < 26; y++)
@@ -80,8 +83,6 @@ public class BlastNuclear extends Blast
                 }
             }
         }
-
-        doDamageEntities(getRadius(), explosionEnergy * 1000);
 
         worldObj.playSoundEffect(position.xPos, position.yPos, position.zPos, Reference.PREFIX + "explosion", 7.0F, (1.0F + (worldObj.rand.nextFloat() - worldObj.rand.nextFloat()) * 0.2F) * 0.7F);
     }
@@ -124,8 +125,8 @@ public class BlastNuclear extends Blast
                 }
             }
             else {
+                // The pre-explosion event can be cancelled before the worker starts.
                 controller.endExplosion();
-                DefenseTech.LOGGER.severe("Something went wrong with multi-threading while detonating the nuclear explosive.");
             }
         }
     }
@@ -133,8 +134,12 @@ public class BlastNuclear extends Blast
     @Override
     public void doPostExplode()
     {
+        if(!worldObj.isRemote && (thread == null || !thread.isComplete))
+        {
+            return;
+        }
         try {
-            if(!worldObj.isRemote && thread.isComplete)
+            if(!worldObj.isRemote)
             {
                 for(Pos3D p : thread.results)
                 {
@@ -154,9 +159,12 @@ public class BlastNuclear extends Blast
             e.printStackTrace();
         }
 
-        doDamageEntities(getRadius(), explosionEnergy * 1000);
+        if(!worldObj.isRemote)
+        {
+            doDamageEntities(getRadius(), explosionEnergy * 1000);
+        }
 
-        if(isRadioactive)
+        if(!worldObj.isRemote && isRadioactive && Settings.POLLUTIVE_NUCLEAR)
         {
             new BlastRot(worldObj, exploder, position.xPos, position.yPos, position.zPos, getRadius(), explosionEnergy).explode();
             new BlastMutation(worldObj, exploder, position.xPos, position.yPos, position.zPos, getRadius()).explode();
@@ -189,13 +197,18 @@ public class BlastNuclear extends Blast
     public void readFromNBT(NBTTagCompound nbt)
     {
         super.readFromNBT(nbt);
-        spawnMoreParticles = nbt.getBoolean("spawnMoreParticles");
+        // Older saves identify the radioactive variant by its cloud effect.
+        isRadioactive = nbt.getBoolean("spawnMoreParticles");
+        explosionEnergy = nbt.getFloat("explosionEnergy");
+        openingDamageApplied = nbt.getBoolean("openingDamageApplied");
     }
 
     @Override
     public void writeToNBT(NBTTagCompound nbt)
     {
         super.writeToNBT(nbt);
-        nbt.setBoolean("spawnMoreParticles", spawnMoreParticles);
+        nbt.setBoolean("spawnMoreParticles", isRadioactive);
+        nbt.setFloat("explosionEnergy", explosionEnergy);
+        nbt.setBoolean("openingDamageApplied", openingDamageApplied);
     }
 }

@@ -9,7 +9,7 @@ import java.util.List;
 import java.util.Set;
 
 import mekanism.api.Coord4D;
-import mekanism.api.transmitters.DynamicNetwork;
+import mekanism.api.transmitters.IntegerBufferNetwork;
 import mekanism.api.transmitters.IGridTransmitter;
 import mekanism.common.util.LangUtils;
 import mekanism.common.util.PipeUtils;
@@ -22,7 +22,7 @@ import net.minecraftforge.fluids.IFluidHandler;
 import cpw.mods.fml.common.FMLCommonHandler;
 import cpw.mods.fml.common.eventhandler.Event;
 
-public class FluidNetwork extends DynamicNetwork<IFluidHandler, FluidNetwork>
+public class FluidNetwork extends IntegerBufferNetwork<IFluidHandler, FluidNetwork>
 {
 	public int transferDelay = 0;
 
@@ -112,20 +112,6 @@ public class FluidNetwork extends DynamicNetwork<IFluidHandler, FluidNetwork>
 		{
 			buffer.amount = capacity;
 		}
-	}
-
-	@Override
-	protected void updateMeanCapacity()
-	{
-		int numCables = transmitters.size();
-		double sum = 0;
-
-		for(IGridTransmitter<IFluidHandler, FluidNetwork> pipe : transmitters)
-		{
-			sum += pipe.getCapacity();
-		}
-
-		meanCapacity = sum / (double)numCables;
 	}
 
 	public int getFluidNeeded()

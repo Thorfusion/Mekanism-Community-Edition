@@ -18,10 +18,12 @@ import mekanism.common.content.tank.SynchronizedTankData;
 import mekanism.common.content.tank.SynchronizedTankData.ValveData;
 import mekanism.common.content.tank.TankCache;
 import mekanism.common.content.tank.TankUpdateProtocol;
+import mekanism.common.integration.IComputerIntegration;
 import mekanism.common.multiblock.MultiblockManager;
 import mekanism.common.network.PacketTileEntity.TileEntityMessage;
 import mekanism.common.util.FluidContainerUtils;
 import mekanism.common.util.FluidContainerUtils.ContainerEditMode;
+import mekanism.common.util.LangUtils;
 import net.minecraft.entity.player.EntityPlayer;
 import net.minecraft.item.ItemStack;
 import net.minecraftforge.common.util.ForgeDirection;
@@ -30,8 +32,10 @@ import net.minecraftforge.fluids.FluidRegistry;
 import net.minecraftforge.fluids.FluidStack;
 import net.minecraftforge.fluids.IFluidContainerItem;
 
-public class TileEntityDynamicTank extends TileEntityMultiblock<SynchronizedTankData> implements IFluidContainerManager
+public class TileEntityDynamicTank extends TileEntityMultiblock<SynchronizedTankData> implements IFluidContainerManager, IComputerIntegration
 {
+	private static final String[] COMPUTER_METHODS = {"getAmount", "getCapacity", "getLiquidType", "getCapacityInMillibuckets"};
+
 	/** A client-sided set of valves on this tank's structure that are currently active, used on the client for rendering fluids. */
 	public Set<ValveData> valveViewing = new HashSet<ValveData>();
 
@@ -200,6 +204,7 @@ public class TileEntityDynamicTank extends TileEntityMultiblock<SynchronizedTank
 			}
 			else {
 				player.inventory.markDirty();
+				player.openContainer.detectAndSendChanges();
 				sendPacketToRenderer();
 			}
 
@@ -412,5 +417,35 @@ public class TileEntityDynamicTank extends TileEntityMultiblock<SynchronizedTank
 	public int getInventoryStackLimit()
 	{
 		return 1;
+	}
+
+	@Override
+	public String[] getMethods()
+	{
+		return COMPUTER_METHODS;
+	}
+
+	@Override
+	public Object[] invoke(int method, Object[] arguments) throws NoSuchMethodException
+	{
+		SynchronizedTankData tank = structure;
+		int volume = tank == null ? 0 : tank.volume;
+		FluidStack fluid = tank == null ? null : tank.fluidStored;
+		DynamicTankChemicalStack chemical = tank == null ? null : tank.chemicalStored;
+		switch (method)
+		{
+			case 0:
+				long fluidAmount = fluid == null ? 0 : fluid.amount;
+				return new Object[] {chemical == null ? fluidAmount : chemical.amount};
+			case 1:
+				// Existing 1.12.2 scripts use getCapacity() as the tank's volume in blocks.
+				return new Object[] {volume};
+			case 2:
+				return new Object[] {chemical == null ? LangUtils.localizeFluidStack(fluid) : DynamicTankChemicalHooks.getDisplayName(chemical)};
+			case 3:
+				return new Object[] {chemical == null ? (long)volume * TankUpdateProtocol.FLUID_PER_TANK : DynamicTankChemicalHooks.getCapacity(volume)};
+			default:
+				throw new NoSuchMethodException("Unknown Dynamic Tank method: " + method);
+		}
 	}
 }

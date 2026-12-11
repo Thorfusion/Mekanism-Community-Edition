@@ -2,7 +2,6 @@ package defense.common.item;
 
 import mekanism.common.Tier.BaseTier;
 import mekanism.common.base.ITierItem;
-import mekanism.common.tile.TileEntityBasicBlock;
 import net.minecraft.block.Block;
 import net.minecraft.entity.player.EntityPlayer;
 import net.minecraft.item.ItemBlock;
@@ -10,7 +9,6 @@ import net.minecraft.item.ItemStack;
 import net.minecraft.nbt.NBTTagCompound;
 import net.minecraft.util.MathHelper;
 import net.minecraft.world.World;
-import defense.api.ITier;
 import defense.common.block.BlockMachine;
 import defense.common.block.BlockMachine.MachineData;
 
@@ -63,7 +61,8 @@ public class ItemBlockMachine extends ItemBlock implements ITierItem
 			return BaseTier.BASIC;
 		}
 
-		return BaseTier.values()[itemstack.stackTagCompound.getInteger("tier")];
+		int tier = itemstack.stackTagCompound.getInteger("tier");
+		return tier >= 0 && tier <= BaseTier.ULTIMATE.ordinal() ? BaseTier.values()[tier] : BaseTier.BASIC;
 	}
 
 	@Override
@@ -91,20 +90,7 @@ public class ItemBlockMachine extends ItemBlock implements ITierItem
 			case 3: change = 4; break;
 		}
         
-        boolean place = BlockMachine.canBePlacedAt(world, x, y, z, metadata, change);
-
-        if(place && super.placeBlockAt(stack, player, world, x, y, z, side, hitX, hitY, hitZ, metadata))
-        {
-        	TileEntityBasicBlock tileEntity = (TileEntityBasicBlock)world.getTileEntity(x, y, z);
-        	
-        	if(tileEntity instanceof ITier)
-        	{
-        		((ITier)tileEntity).setTier(getBaseTier(stack).ordinal());
-        	}
-        	
-            return true;
-        }
-
-        return false;
+        return BlockMachine.canBePlacedAt(world, x, y, z, metadata, change, getBaseTier(stack).ordinal(), null)
+              && super.placeBlockAt(stack, player, world, x, y, z, side, hitX, hitY, hitZ, metadata);
     }
 }

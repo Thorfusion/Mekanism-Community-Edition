@@ -11,6 +11,7 @@ import net.minecraft.world.World;
 import cpw.mods.fml.relauncher.Side;
 import cpw.mods.fml.relauncher.SideOnly;
 import defense.api.IExplosive;
+import defense.client.ClientProxy;
 import defense.client.model.missile.ModelMissileBase;
 import defense.client.model.tile.ModelExplosiveBundle;
 import defense.common.DefenseTechBlocks;
@@ -255,14 +256,15 @@ public abstract class Explosive implements IExplosive
      * geometry. Specialized field, nuclear and exotic payloads retain the
      * cube shell represented by their registered top/side/bottom icons.
      */
+    @SideOnly(Side.CLIENT)
     public boolean usesTntBundleModel()
     {
-        return "condensed".equals(nameID)
+        return !ClientProxy.legacyModels && ("condensed".equals(nameID)
                 || "shrapnel".equals(nameID)
                 || "incendiary".equals(nameID)
                 || "fragmentation".equals(nameID)
                 || "breaching".equals(nameID)
-                || "thermobaric".equals(nameID);
+                || "thermobaric".equals(nameID));
     }
 
     @Override

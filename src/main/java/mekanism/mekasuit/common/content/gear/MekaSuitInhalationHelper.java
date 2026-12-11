@@ -1,6 +1,7 @@
 package mekanism.mekasuit.common.content.gear;
 
 import cpw.mods.fml.common.eventhandler.SubscribeEvent;
+import cpw.mods.fml.relauncher.ReflectionHelper;
 import java.lang.reflect.Field;
 import java.util.ArrayList;
 import java.util.Collection;
@@ -28,28 +29,14 @@ public final class MekaSuitInhalationHelper
     private static final int EXTRA_DURATION_TICKS = 9;
     private static final ItemStack MILK_BUCKET = new ItemStack(
           Items.milk_bucket);
-    private static final Field POTION_DURATION = findPotionDurationField();
+    private static final Field POTION_DURATION = ReflectionHelper.findField(
+          PotionEffect.class, "duration", "field_76460_b");
+    // The getter is client-only in 1.7.10. Each potion sets this flag in its constructor on both sides.
+    private static final Field BAD_EFFECT = ReflectionHelper.findField(
+          Potion.class, "isBadEffect", "field_76418_K");
 
     private MekaSuitInhalationHelper()
     {
-    }
-
-    private static Field findPotionDurationField()
-    {
-        for (String name : new String[] {"duration", "field_76460_b"})
-        {
-            try
-            {
-                Field field = PotionEffect.class.getDeclaredField(name);
-                field.setAccessible(true);
-                return field;
-            }
-            catch (NoSuchFieldException ignored)
-            {
-            }
-        }
-        throw new IllegalStateException(
-              "Unable to find PotionEffect duration field");
     }
 
     @SuppressWarnings("unchecked")
@@ -130,9 +117,19 @@ public final class MekaSuitInhalationHelper
         Potion potion = effect.getPotionID() >= 0
               && effect.getPotionID() < Potion.potionTypes.length
               ? Potion.potionTypes[effect.getPotionID()] : null;
-        return potion != null && (potion.isBadEffect()
-              ? module.getBooleanConfig(HARMFUL_CONFIG)
-              : module.getBooleanConfig(BENEFICIAL_CONFIG));
+        if (potion == null)
+        {
+            return false;
+        }
+        try
+        {
+            return module.getBooleanConfig(BAD_EFFECT.getBoolean(potion)
+                  ? HARMFUL_CONFIG : BENEFICIAL_CONFIG);
+        }
+        catch (IllegalAccessException e)
+        {
+            throw new IllegalStateException("Unable to read the potion's harmful flag", e);
+        }
     }
 
     static void speedUpEffectSafely(PotionEffect effect)

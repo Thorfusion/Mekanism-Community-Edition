@@ -1,6 +1,7 @@
 package mekanism.common.integration;
 
 import cpw.mods.fml.common.Loader;
+import cpw.mods.fml.common.registry.GameRegistry;
 import ic2.api.recipe.RecipeInputOreDict;
 import ic2.api.recipe.Recipes;
 
@@ -17,6 +18,7 @@ import mekanism.api.recipe.RecipeHelper;
 import mekanism.api.util.StackUtils;
 import mekanism.common.*;
 import mekanism.common.block.BlockMachine;
+import mekanism.common.recipe.BiofuelRecipes;
 import mekanism.common.recipe.RecipeHandler;
 import mekanism.common.recipe.RecipeHandler.Recipe;
 import mekanism.common.recipe.ShapedMekanismRecipe;
@@ -26,6 +28,7 @@ import net.minecraft.init.Blocks;
 import net.minecraft.init.Items;
 import net.minecraft.inventory.Container;
 import net.minecraft.inventory.InventoryCrafting;
+import net.minecraft.item.Item;
 import net.minecraft.item.ItemStack;
 import net.minecraft.item.crafting.CraftingManager;
 import net.minecraft.item.crafting.FurnaceRecipes;
@@ -211,18 +214,21 @@ public final class OreDictManager
 			}));
 		}
 
+		List<ItemStack> circuitInputs = new ArrayList<>();
 		if (MekanismConfig.mekce.enableSiliconCompat && (Loader.isModLoaded("EnderIO") || Loader.isModLoaded("GalacticraftCore") || Loader.isModLoaded("ProjRed|Core"))) {
-			List<String> siliconCompat = Arrays.asList("itemSilicon", "silicon");
-			for (String s : siliconCompat) {
-				for (ItemStack ore : OreDictionary.getOres(s)) {
-					RecipeHandler.addMetallurgicInfuserRecipe(InfuseRegistry.get("REDSTONE"), 10, StackUtils.size(ore, 1), new ItemStack(MekanismItems.ControlCircuit, 1, 0));
-				}
+			circuitInputs.addAll(OreDictionary.getOres("itemSilicon"));
+			circuitInputs.addAll(OreDictionary.getOres("silicon"));
+			Item projectRedPart = GameRegistry.findItem("ProjRed|Core", "projectred.core.part");
+			if (projectRedPart != null) {
+				// ProjectRed's plain Silicon is part 12 and has no ore dictionary entry.
+				circuitInputs.add(new ItemStack(projectRedPart, 1, 12));
 			}
-		} else {
-
-			for (ItemStack ore : OreDictionary.getOres("ingot" + mekanismMaterial)) {
-				RecipeHandler.addMetallurgicInfuserRecipe(InfuseRegistry.get("REDSTONE"), 10, StackUtils.size(ore, 1), new ItemStack(MekanismItems.ControlCircuit, 1, 0));
-			}
+		}
+		if (circuitInputs.isEmpty()) {
+			circuitInputs.addAll(OreDictionary.getOres("ingot" + mekanismMaterial));
+		}
+		for (ItemStack input : circuitInputs) {
+			RecipeHandler.addMetallurgicInfuserRecipe(InfuseRegistry.get("REDSTONE"), 10, StackUtils.size(input, 1), new ItemStack(MekanismItems.ControlCircuit, 1, 0));
 		}
 
 		List<String> minorCompat = Arrays.asList("Nickel", "Aluminum");
@@ -419,7 +425,7 @@ public final class OreDictManager
 			{
 				if(ore.getItemDamage() == 0 || ore.getItemDamage() == OreDictionary.WILDCARD_VALUE)
 				{
-					RecipeHandler.addCrusherRecipe(new ItemStack(ore.getItem(), 1, OreDictionary.WILDCARD_VALUE), new ItemStack(MekanismItems.BioFuel, 1));
+					BiofuelRecipes.registerSapling(ore.getItem());
 				}
 			}
 		} catch(Exception e) {}

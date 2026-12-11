@@ -26,11 +26,13 @@ import mekanism.mekasuit.common.network.PacketMekaSuitElytraMode;
 import mekanism.mekasuit.common.network.PacketMekaSuitStartElytra;
 import mekanism.ultimate.common.integration.EtFuturumElytraCompat;
 import net.minecraft.client.Minecraft;
+import net.minecraft.client.settings.GameSettings;
 import net.minecraft.client.settings.KeyBinding;
 import net.minecraft.entity.player.EntityPlayer;
 import net.minecraft.item.ItemStack;
 import net.minecraft.util.ChatComponentTranslation;
 import org.lwjgl.input.Keyboard;
+import org.lwjgl.opengl.Display;
 
 /** Local key synchronization, prediction, and bodyarmor mode switching. */
 @SideOnly(Side.CLIENT)
@@ -82,8 +84,9 @@ public final class MekaSuitJetpackClientHandler
         }
         modeKeyDown = currentModeKey;
 
-        boolean currentBoostKey = minecraft.currentScreen == null
-              && boostKey.getIsKeyPressed();
+        // 1.7.10 dispatches key events to only one binding per key. ForgeMultipart also binds Left Ctrl.
+        boolean currentBoostKey = minecraft.currentScreen == null && minecraft.inGameHasFocus
+              && Display.isActive() && GameSettings.isKeyDown(boostKey);
         MekaSuitGravitationalHandler.INSTANCE.setBoosting(player,
               currentBoostKey);
         if (currentBoostKey != boostKeyDown)

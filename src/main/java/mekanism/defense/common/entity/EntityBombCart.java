@@ -103,7 +103,7 @@ public class EntityBombCart extends EntityMinecartTNT implements IExplosiveConta
     {
         super.writeEntityToNBT(nbt);
         nbt.setInteger("haoMa", this.explosiveID);
-        this.nbtData = nbt.getCompoundTag("data");
+        nbt.setTag("data", nbtData.copy());
 
     }
 
@@ -112,7 +112,7 @@ public class EntityBombCart extends EntityMinecartTNT implements IExplosiveConta
     {
         super.readEntityFromNBT(nbt);
         this.explosiveID = nbt.getInteger("haoMa");
-        nbt.setTag("data", this.nbtData);
+        nbtData = (NBTTagCompound)nbt.getCompoundTag("data").copy();
 
     }
 

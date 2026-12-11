@@ -9,6 +9,7 @@ import java.util.Set;
 import mekanism.api.Coord4D;
 import mekanism.common.PacketHandler;
 import mekanism.common.security.ISecurityTile;
+import mekanism.common.util.TeleporterUtils;
 import net.minecraft.nbt.NBTTagCompound;
 
 public class Frequency {
@@ -58,7 +59,7 @@ public class Frequency {
         Coord4D closest = null;
 
         for (Coord4D iterCoord : activeCoords) {
-            if (iterCoord.equals(coord)) {
+            if (iterCoord.equals(coord) || !TeleporterUtils.canTeleportBetween(coord.dimensionId, iterCoord.dimensionId)) {
                 continue;
             }
 

@@ -25,7 +25,6 @@ import defense.common.tile.TileExplosive;
 public class BlastSonic extends Blast
 {
     private float nengLiang;
-    private ThreadLargeExplosion thread;
     private boolean hasShockWave = false;;
 
     public BlastSonic(World world, Entity entity, double x, double y, double z, float size)
@@ -100,7 +99,7 @@ public class BlastSonic extends Blast
                 }
 
             });
-            this.thread.start();
+
         }
 
         if (this.hasShockWave)

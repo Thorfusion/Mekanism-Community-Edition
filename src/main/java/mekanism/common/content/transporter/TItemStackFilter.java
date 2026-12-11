@@ -22,17 +22,23 @@ public class TItemStackFilter extends TransporterFilter
 	@Override
 	public boolean canFilter(ItemStack itemStack)
 	{
+		return canFilter(itemStack, false);
+	}
+
+	@Override
+	public boolean canFilter(ItemStack itemStack, boolean singleItem)
+	{
 		if(itemStack == null)
 		{
 			return false;
 		}
 
-		if(sizeMode && max == 0)
+		if(!singleItem && sizeMode && max == 0)
 		{
 			return false;
 		}
 
-		return (itemType.getHasSubtypes() ? itemType.isItemEqual(itemStack) : itemType.getItem() == itemStack.getItem()) && (!sizeMode || itemStack.stackSize >= min);
+		return (itemType.getHasSubtypes() ? itemType.isItemEqual(itemStack) : itemType.getItem() == itemStack.getItem()) && (singleItem || !sizeMode || itemStack.stackSize >= min);
 	}
 
 	@Override
@@ -45,6 +51,12 @@ public class TItemStackFilter extends TransporterFilter
 		else {
 			return super.getStackFromInventory(searcher);
 		}
+	}
+
+	@Override
+	public InvStack getStackFromInventory(StackSearcher searcher, boolean singleItem)
+	{
+		return singleItem ? super.getStackFromInventory(searcher) : getStackFromInventory(searcher);
 	}
 
 	public Finder getFinder()

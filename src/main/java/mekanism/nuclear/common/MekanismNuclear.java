@@ -108,7 +108,7 @@ public final class MekanismNuclear implements IModule
               new Object[] {
                   "#C#", "AXA", "#C#",
                   Character.valueOf('#'), "alloyUltimate",
-                  Character.valueOf('C'), "circuitUltimate",
+                  Character.valueOf('C'), MekanismUtils.getControlCircuit(BaseTier.ULTIMATE),
                   Character.valueOf('A'), NuclearOreDictionary.PELLET_ANTIMATTER,
                   Character.valueOf('X'), new ItemStack(MekanismBlocks.BasicBlock, 1, 8)
               }));
@@ -144,7 +144,7 @@ public final class MekanismNuclear implements IModule
               new ItemStack(NuclearItems.GeigerCounter), new Object[] {
                   " I ", "ICI", " I ",
                   Character.valueOf('I'), "ingotLead",
-                  Character.valueOf('C'), "circuitBasic"
+                  Character.valueOf('C'), MekanismUtils.getControlCircuit(BaseTier.BASIC)
               }));
         CraftingManager.getInstance().getRecipeList().add(new ShapedMekanismRecipe(
               new ItemStack(NuclearItems.Dosimeter), new Object[] {
@@ -186,7 +186,7 @@ public final class MekanismNuclear implements IModule
               new ItemStack(NuclearBlocks.FissionReactorPort, 2), new Object[] {
                   " F ", "FCF", " F ",
                   Character.valueOf('F'), NuclearBlocks.FissionReactorCasing,
-                  Character.valueOf('C'), "circuitElite"
+                  Character.valueOf('C'), MekanismUtils.getControlCircuit(BaseTier.ELITE)
               }));
         CraftingManager.getInstance().getRecipeList().add(new ShapedMekanismRecipe(
               new ItemStack(NuclearBlocks.FissionReactorLogicAdapter), new Object[] {
@@ -206,7 +206,7 @@ public final class MekanismNuclear implements IModule
                   "ICI", "SIS", "SIS",
                   Character.valueOf('I'), "ingotLead",
                   Character.valueOf('S'), "ingotSteel",
-                  Character.valueOf('C'), "circuitElite"
+                  Character.valueOf('C'), MekanismUtils.getControlCircuit(BaseTier.ELITE)
               }));
         CraftingManager.getInstance().getRecipeList().add(new ShapedMekanismRecipe(
               new ItemStack(GeneratorsBlocks.ReactorGlass, 4, 0), new Object[] {
@@ -226,13 +226,13 @@ public final class MekanismNuclear implements IModule
               new ItemStack(NuclearBlocks.SPSPort), new Object[] {
                   " C ", "CUC", " C ",
                   Character.valueOf('C'), NuclearBlocks.SPSCasing,
-                  Character.valueOf('U'), "circuitUltimate"
+                  Character.valueOf('U'), MekanismUtils.getControlCircuit(BaseTier.ULTIMATE)
               }));
         CraftingManager.getInstance().getRecipeList().add(new ShapedMekanismRecipe(
               new ItemStack(NuclearBlocks.SuperchargedCoil), new Object[] {
                   "ccc", "ULU", "PPP",
                   Character.valueOf('c'), "ingotCopper",
-                  Character.valueOf('U'), "circuitUltimate",
+                  Character.valueOf('U'), MekanismUtils.getControlCircuit(BaseTier.ULTIMATE),
                   Character.valueOf('L'), new ItemStack(MekanismBlocks.MachineBlock2, 1, 13),
                   Character.valueOf('P'), NuclearOreDictionary.PELLET_POLONIUM
               }));

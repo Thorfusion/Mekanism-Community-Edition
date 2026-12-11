@@ -3,10 +3,7 @@ package defense.common.tile;
 import io.netty.buffer.ByteBuf;
 
 import java.util.ArrayList;
-import java.util.HashSet;
-import java.util.Set;
 
-import mekanism.api.Coord4D;
 import mekanism.api.Pos3D;
 import mekanism.common.util.LangUtils;
 import mekanism.common.util.MekanismUtils;
@@ -19,6 +16,8 @@ import defense.api.IMissile;
 import defense.api.ITier;
 import defense.common.DefenseTech;
 import defense.common.base.IBlockActivate;
+import defense.common.block.LauncherStructure;
+import mekanism.common.Tier.BaseTier;
 
 /** This tile entity is for the screen of the missile launcher
  * 
@@ -34,7 +33,22 @@ public class TileLauncherScreen extends TileLauncherPrefab implements IBlockActi
 
     public short launchHeight = 3;
 
-    private final Set<EntityPlayer> playersUsing = new HashSet<EntityPlayer>();
+    private enum LaunchStatus
+    {
+        DISCONNECTED("statusMissing"), NO_POWER("statusNoPower"), EMPTY("statusEmpty"),
+        WRONG_TIER("statusTier"), MISSING_FRAME("statusFrame"), INVALID_TARGET("statusInvalid"),
+        TOO_CLOSE("statusClose"), TOO_FAR("statusFar"), READY("statusReady");
+
+        private final String translationKey;
+
+        LaunchStatus(String key)
+        {
+            translationKey = "gui.launcherScreen." + key;
+        }
+    }
+
+    private static final LaunchStatus[] STATUSES = LaunchStatus.values();
+    private LaunchStatus clientStatus = LaunchStatus.DISCONNECTED;
 
     public TileLauncherScreen()
     {
@@ -46,29 +60,21 @@ public class TileLauncherScreen extends TileLauncherPrefab implements IBlockActi
     {
         super.onUpdate();
 
-        if(launcherBase == null)
+        if (ticker % 10 == 0)
         {
-            for(ForgeDirection side : MekanismUtils.SIDE_DIRS)
-            {
-                Coord4D position = new Coord4D(xCoord, yCoord, zCoord);
-                position.step(side);
-
-                TileEntity tileEntity = position.getTileEntity(worldObj);
-
-                if(tileEntity != null)
-                {
-                    if(tileEntity instanceof TileLauncherBase)
-                    {
-                        launcherBase = (TileLauncherBase)tileEntity;
-                        setFacing((short)side.getOpposite().ordinal());
-                    }
-                }
-            }
-        }
-        else {
-            if(launcherBase.isInvalid())
+            ForgeDirection connectedSide = ForgeDirection.getOrientation(facing).getOpposite();
+            if (launcherBase == null || launcherBase.isInvalid() || getAdjacentBase(connectedSide) != launcherBase)
             {
                 launcherBase = null;
+                for (ForgeDirection side : MekanismUtils.SIDE_DIRS)
+                {
+                    launcherBase = getAdjacentBase(side);
+                    if (launcherBase != null)
+                    {
+                        setFacing((short)side.getOpposite().ordinal());
+                        break;
+                    }
+                }
             }
         }
 
@@ -95,6 +101,21 @@ public class TileLauncherScreen extends TileLauncherPrefab implements IBlockActi
                 worldObj.markBlockForUpdate(xCoord, yCoord, zCoord);
             }
         }
+    }
+
+    private TileLauncherBase getAdjacentBase(ForgeDirection side)
+    {
+        int x = xCoord + side.offsetX, z = zCoord + side.offsetZ;
+        TileEntity adjacent = LauncherStructure.owner(worldObj, x, yCoord, z);
+        if (adjacent instanceof TileLauncherBase)
+        {
+            TileLauncherBase base = (TileLauncherBase)adjacent;
+            if (base.getTier() == BaseTier.ULTIMATE.ordinal() || (base.xCoord == x && base.zCoord == z))
+            {
+                return base;
+            }
+        }
+        return null;
     }
     
     @Override
@@ -131,6 +152,7 @@ public class TileLauncherScreen extends TileLauncherPrefab implements IBlockActi
 		{
 	        tier = dataStream.readInt();
 	        launchHeight = dataStream.readShort();
+	        clientStatus = STATUSES[dataStream.readUnsignedByte()];
 		}
 	}
 
@@ -141,6 +163,7 @@ public class TileLauncherScreen extends TileLauncherPrefab implements IBlockActi
 		
 		data.add(tier);
 		data.add(launchHeight);
+		data.add((byte)getLaunchStatus().ordinal());
 		
 		return data;
 	}
@@ -150,7 +173,7 @@ public class TileLauncherScreen extends TileLauncherPrefab implements IBlockActi
     {
         if(launcherBase != null)
         {
-            if(!launcherBase.isInvalid())
+            if(!launcherBase.isInvalid() && (itemStack == null || launcherBase.isItemValidForSlot(0, itemStack)))
             {
                 launcherBase.setInventorySlotContents(0, itemStack);
             }
@@ -161,22 +184,14 @@ public class TileLauncherScreen extends TileLauncherPrefab implements IBlockActi
     @Override
     public boolean canLaunch()
     {
-        if(launcherBase != null && launcherBase.missile != null)
-        {
-            if(getEnergy() >= getLaunchCost())
-            {
-                return launcherBase.isInRange(targetPos);
-            }
-        }
-        
-        return false;
+        return getLaunchStatus() == LaunchStatus.READY;
     }
 
     /** Calls the missile launcher base to launch it's missile towards a targeted location */
     @Override
     public void launch()
     {
-        if(canLaunch())
+        if(!worldObj.isRemote && canLaunch())
         {
             setEnergy(getEnergy()-getLaunchCost());
             launcherBase.launchMissile(targetPos.clone(), launchHeight);
@@ -189,39 +204,49 @@ public class TileLauncherScreen extends TileLauncherPrefab implements IBlockActi
     @Override
     public String getStatus()
     {
-        String color = "\u00a74";
-        String status = LangUtils.localize("gui.misc.idle");
+        LaunchStatus status = getLaunchStatus();
+        return (status == LaunchStatus.READY ? "\u00a72" : "\u00a74") + LangUtils.localize(status.translationKey);
+    }
 
-        if(launcherBase == null)
+    private LaunchStatus getLaunchStatus()
+    {
+        if(worldObj != null && worldObj.isRemote)
         {
-            status = LangUtils.localize("gui.launcherScreen.statusMissing");
+            return clientStatus;
         }
-        else if(getEnergy() < getLaunchCost())
+        if(launcherBase == null || launcherBase.isInvalid())
         {
-            status = LangUtils.localize("gui.launcherScreen.statusNoPower");
+            return LaunchStatus.DISCONNECTED;
         }
-        else if(launcherBase.missile == null)
+        if(getEnergy() < getLaunchCost())
         {
-            status = LangUtils.localize("gui.launcherScreen.statusEmpty");
+            return LaunchStatus.NO_POWER;
         }
-        else if(targetPos == null)
+        if(!launcherBase.hasLoadedMissile())
         {
-            status = LangUtils.localize("gui.launcherScreen.statusInvalid");
+            return LaunchStatus.EMPTY;
         }
-        else if(launcherBase.isTargetTooClose(targetPos))
+        if(launcherBase.missile.getExplosiveType().getTier() > getTier() + 1)
         {
-            status = LangUtils.localize("gui.launcherScreen.statusClose");
+            return LaunchStatus.WRONG_TIER;
         }
-        else if(launcherBase.isTargetTooFar(targetPos))
+        if(!launcherBase.hasRequiredFrame())
         {
-            status = LangUtils.localize("gui.launcherScreen.statusFar");
+            return LaunchStatus.MISSING_FRAME;
         }
-        else {
-            color = "\u00a72";
-            status = LangUtils.localize("gui.launcherScreen.statusReady");
+        if(targetPos == null)
+        {
+            return LaunchStatus.INVALID_TARGET;
         }
-
-        return color + status;
+        if(launcherBase.isTargetTooClose(targetPos))
+        {
+            return LaunchStatus.TOO_CLOSE;
+        }
+        if(launcherBase.isTargetTooFar(targetPos))
+        {
+            return LaunchStatus.TOO_FAR;
+        }
+        return LaunchStatus.READY;
     }
 
     /** Reads a tile entity from NBT. */

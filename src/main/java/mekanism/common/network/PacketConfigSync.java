@@ -229,6 +229,7 @@ public class PacketConfigSync implements IMessageHandler<ConfigSyncMessage, IMes
 				{
 					module.writeConfig(dataStream);
 				}
+				dataStream.writeBoolean(mekce.reworkedBiofuel);
 			} catch(Exception e) {
 				e.printStackTrace();
 			}
@@ -435,6 +436,8 @@ public class PacketConfigSync implements IMessageHandler<ConfigSyncMessage, IMes
 				{
 					module.readConfig(dataStream);
 				}
+				// Earlier 9.10.52 servers only had the reworked fuel cycle.
+				mekce.reworkedBiofuel = !dataStream.isReadable() || dataStream.readBoolean();
 			} catch(Exception e) {
 				e.printStackTrace();
 			}

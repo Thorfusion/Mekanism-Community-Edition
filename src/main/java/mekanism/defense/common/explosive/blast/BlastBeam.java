@@ -5,7 +5,6 @@ import java.util.Set;
 
 import defense.common.entity.EntityFlyingBlock;
 import defense.common.entity.EntityLightBeam;
-import defense.common.explosive.thread.ThreadExplosion;
 import defense.common.explosive.thread.ThreadSky;
 import mekanism.api.Coord4D;
 import mekanism.api.Pos3D;
@@ -19,7 +18,6 @@ import net.minecraft.world.World;
  * @author Calclavia */
 public abstract class BlastBeam extends Blast
 {
-    protected ThreadExplosion thread;
     protected Set<EntityFlyingBlock> feiBlocks = new HashSet<EntityFlyingBlock>();
     protected EntityLightBeam lightBeam;
     protected float red, green, blue;
@@ -43,7 +41,7 @@ public abstract class BlastBeam extends Blast
             this.worldObj.spawnEntityInWorld(this.lightBeam);
 
             this.thread = new ThreadSky(worldObj, this.position, (int) this.getRadius(), 50, this.exploder);
-            this.thread.start();
+
         }
     }
 

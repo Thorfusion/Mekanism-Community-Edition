@@ -62,6 +62,7 @@ import defense.common.CommonProxy;
 import defense.common.DefenseTech;
 import defense.common.DefenseTechBlocks;
 import defense.common.DefenseTechItems;
+import defense.common.Settings;
 import defense.common.entity.EntityBombCart;
 import defense.common.entity.EntityExplosion;
 import defense.common.entity.EntityExplosive;
@@ -86,12 +87,20 @@ import defense.common.tile.TileRadarStation;
 @SideOnly(Side.CLIENT)
 public class ClientProxy extends CommonProxy
 {
+    public static boolean legacyModels;
 	private boolean disableReflectionFX = false;
 	
     @Override
     public void preInit()
     {
         super.preInit();
+        legacyModels = Settings.CONFIGURATION.get("client", "Use Legacy Models", false,
+                "Use the original DefenseTech model layouts with a compatible resource pack. Takes effect after restarting Minecraft.")
+                .setLanguageKey("defensetech.configgui.legacyModels").setRequiresMcRestart(true).getBoolean();
+        if (Settings.CONFIGURATION.hasChanged())
+        {
+            Settings.CONFIGURATION.save();
+        }
         
         FMLCommonHandler.instance().bus().register(new ClientPlayerTickHandler());
         FMLCommonHandler.instance().bus().register(new ClientTickHandler());

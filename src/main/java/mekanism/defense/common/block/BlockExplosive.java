@@ -32,6 +32,8 @@ import cpw.mods.fml.relauncher.Side;
 import cpw.mods.fml.relauncher.SideOnly;
 import defense.api.ExplosionEvent.ExplosivePreDetonationEvent;
 import defense.api.ExplosiveType;
+import defense.client.ClientProxy;
+import defense.client.render.LegacyBlockTextures;
 import defense.client.render.tile.RenderBombBlock;
 import defense.common.CreativeTabHandler;
 import defense.common.entity.EntityExplosive;
@@ -203,14 +205,25 @@ public class BlockExplosive extends BlockBase
         {
             if(explosive.hasBlockForm() && explosive != Explosive.sMine)
             {
-                String base = "explosive_" + explosive.getUnlocalizedName() + "_";
                 explosiveIcons.put(explosive.getID(), new IIcon[] {
-                        iconRegister.registerIcon("defense:" + base + "bottom"),
-                        iconRegister.registerIcon("defense:" + base + "top"),
-                        iconRegister.registerIcon("defense:" + base + "side")
+                        registerFace(iconRegister, explosive, "bottom"),
+                        registerFace(iconRegister, explosive, "top"),
+                        registerFace(iconRegister, explosive, "side")
                 });
             }
         }
+    }
+
+    @SideOnly(Side.CLIENT)
+    private IIcon registerFace(IIconRegister icons, Explosive explosive, String face)
+    {
+        String texture = "explosive_" + explosive.getUnlocalizedName() + "_" + face;
+        if (ClientProxy.legacyModels)
+        {
+            String fallback = ("bottom".equals(face) ? "explosive_bottom_" : "explosive_base_") + explosive.getTier();
+            texture = LegacyBlockTextures.select(texture, fallback);
+        }
+        return icons.registerIcon("defense:" + texture);
     }
 
     @Override

@@ -58,6 +58,7 @@ import mekanism.common.network.PacketSimpleGui;
 import mekanism.common.network.PacketTransmitterUpdate.PacketType;
 import mekanism.common.network.PacketTransmitterUpdate.TransmitterUpdateMessage;
 import mekanism.common.recipe.BinRecipe;
+import mekanism.common.recipe.BiofuelRecipes;
 import mekanism.common.recipe.RecipeHandler;
 import mekanism.common.recipe.RecipeHandler.Recipe;
 import mekanism.common.recipe.ShapedMekanismRecipe;
@@ -261,6 +262,13 @@ public class Mekanism
 					"*", Character.valueOf('*'), new ItemStack(MekanismBlocks.BasicBlock, 1, 1)
 			}));
 		}
+
+		CraftingManager.getInstance().getRecipeList().add(new ShapedMekanismRecipe(new ItemStack(MekanismItems.BronzeNugget, 9), new Object[]{
+				"*", '*', "ingotBronze"
+		}));
+		CraftingManager.getInstance().getRecipeList().add(new ShapedMekanismRecipe(new ItemStack(MekanismItems.Ingot, 1, 2), new Object[]{
+				"***", "***", "***", '*', "nuggetBronze"
+		}));
 
 		if (MekanismConfig.recipes.enableSteelBlock) {
 			CraftingManager.getInstance().getRecipeList().add(new ShapedMekanismRecipe(new ItemStack(MekanismBlocks.BasicBlock, 1, 5), new Object[]{
@@ -1064,19 +1072,7 @@ public class Mekanism
 			RecipeHandler.addCrusherRecipe(new ItemStack(Blocks.wool, 1, i), new ItemStack(Items.string, 4));
 		}
 
-		//BioFuel Crusher Recipes
-		RecipeHandler.addCrusherRecipe(new ItemStack(Blocks.tallgrass), new ItemStack(MekanismItems.BioFuel, 1));
-		RecipeHandler.addCrusherRecipe(new ItemStack(Items.reeds), new ItemStack(MekanismItems.BioFuel, 1));
-		RecipeHandler.addCrusherRecipe(new ItemStack(Items.wheat_seeds), new ItemStack(MekanismItems.BioFuel, 1));
-		RecipeHandler.addCrusherRecipe(new ItemStack(Items.wheat), new ItemStack(MekanismItems.BioFuel, 2));
-		RecipeHandler.addCrusherRecipe(new ItemStack(Items.pumpkin_seeds), new ItemStack(MekanismItems.BioFuel, 1));
-		RecipeHandler.addCrusherRecipe(new ItemStack(Items.melon_seeds), new ItemStack(MekanismItems.BioFuel, 1));
-		RecipeHandler.addCrusherRecipe(new ItemStack(Items.apple), new ItemStack(MekanismItems.BioFuel, 2));
-		RecipeHandler.addCrusherRecipe(new ItemStack(Items.potato), new ItemStack(MekanismItems.BioFuel, 2));
-		RecipeHandler.addCrusherRecipe(new ItemStack(Items.carrot), new ItemStack(MekanismItems.BioFuel, 2));
-		RecipeHandler.addCrusherRecipe(new ItemStack(Items.rotten_flesh), new ItemStack(MekanismItems.BioFuel, 1));
-		RecipeHandler.addCrusherRecipe(new ItemStack(Items.melon), new ItemStack(MekanismItems.BioFuel, 3));
-		RecipeHandler.addCrusherRecipe(new ItemStack(Blocks.pumpkin), new ItemStack(MekanismItems.BioFuel, 4));
+		BiofuelRecipes.register(MekanismConfig.mekce.reworkedBiofuel);
 
 		//Purification Chamber Recipes
 		RecipeHandler.addPurificationChamberRecipe(new ItemStack(Blocks.gravel), new ItemStack(Items.flint));
@@ -1086,7 +1082,6 @@ public class Mekanism
 		RecipeHandler.addChemicalInjectionChamberRecipe(new ItemStack(Blocks.hardened_clay), "water", new ItemStack(Blocks.clay));
 		RecipeHandler.addChemicalInjectionChamberRecipe(new ItemStack(Items.brick), "water", new ItemStack(Items.clay_ball));
 		RecipeHandler.addChemicalInjectionChamberRecipe(new ItemStack(Items.gunpowder), "hydrogenChloride", new ItemStack(MekanismItems.OtherDust, 1, 3));
-		RecipeHandler.addChemicalInjectionChamberRecipe(new ItemStack(MekanismItems.Yeast), "molasse", new ItemStack(MekanismItems.Yeast, 3));
 
 		//Precision Sawmill Recipes
 		RecipeHandler.addPrecisionSawmillRecipe(new ItemStack(Blocks.ladder, 3), new ItemStack(Items.stick, 7));
@@ -1108,7 +1103,6 @@ public class Mekanism
 		//Metallurgic Infuser Recipes
 		RecipeHandler.addMetallurgicInfuserRecipe(InfuseRegistry.get("CARBON"), 10, new ItemStack(Items.iron_ingot), new ItemStack(MekanismItems.EnrichedIron));
 		RecipeHandler.addMetallurgicInfuserRecipe(InfuseRegistry.get("CARBON"), 10, new ItemStack(MekanismItems.EnrichedIron), new ItemStack(MekanismItems.OtherDust, 1, 1));
-		RecipeHandler.addMetallurgicInfuserRecipe(InfuseRegistry.get("FUNGI"), 10, new ItemStack(Items.sugar), new ItemStack(MekanismItems.Yeast));
 		RecipeHandler.addMetallurgicInfuserRecipe(InfuseRegistry.get("FUNGI"), 10, new ItemStack(Blocks.dirt), new ItemStack(Blocks.mycelium));
 		RecipeHandler.addMetallurgicInfuserRecipe(InfuseRegistry.get("BIO"), 10, new ItemStack(Blocks.cobblestone), new ItemStack(Blocks.mossy_cobblestone));
 		RecipeHandler.addMetallurgicInfuserRecipe(InfuseRegistry.get("BIO"), 10, new ItemStack(Blocks.stonebrick, 1, 0), new ItemStack(Blocks.stonebrick, 1, 1));
@@ -1135,7 +1129,6 @@ public class Mekanism
 		//Thermal Evaporation Plant Recipes
 		RecipeHandler.addThermalEvaporationRecipe(FluidRegistry.getFluidStack("water", 10), FluidRegistry.getFluidStack("brine", 1));
 		RecipeHandler.addThermalEvaporationRecipe(FluidRegistry.getFluidStack("brine", 10), FluidRegistry.getFluidStack("lithium", 1));
-		RecipeHandler.addThermalEvaporationRecipe(FluidRegistry.getFluidStack("bioethanol", 5), FluidRegistry.getFluidStack("ethene", 1));
 
 		//Chemical Crystallizer Recipes
 		RecipeHandler.addChemicalCrystallizerRecipe(new GasStack(GasRegistry.getGas("lithium"), 100), new ItemStack(MekanismItems.OtherDust, 1, 4));
@@ -1155,12 +1148,6 @@ public class Mekanism
 		}
 
 		//Pressurized Reaction Chamber Recipes
-
-		RecipeHandler.addPRCRecipe(
-				new ItemStack(MekanismItems.Yeast), new FluidStack(FluidRegistry.WATER, 200), new GasStack(GasRegistry.getGas("biomass"), 150),
-				new ItemStack(MekanismItems.Substrate), new GasStack(GasRegistry.getGas("bioethanol"), 50),
-				100,
-				50);
 
 		RecipeHandler.addPRCRecipe(
 				new ItemStack(MekanismItems.Substrate), new FluidStack(FluidRegistry.getFluid("ethene"), 50), new GasStack(GasRegistry.getGas("oxygen"), 10),
@@ -1190,9 +1177,6 @@ public class Mekanism
 		InfuseRegistry.registerInfuseObject(new ItemStack(MekanismItems.CompressedDiamond), new InfuseObject(InfuseRegistry.get("DIAMOND"), 80));
 		InfuseRegistry.registerInfuseObject(new ItemStack(MekanismItems.CompressedObsidian), new InfuseObject(InfuseRegistry.get("OBSIDIAN"), 80));
 		InfuseRegistry.registerInfuseObject(new ItemStack(MekanismItems.CompressedEnder), new InfuseObject(InfuseRegistry.get("ENDER"), 80));
-
-		//Chemical Oxidiser Recipes
-		RecipeHandler.addChemicalOxidizerRecipe(new ItemStack(MekanismItems.BioFuel), new GasStack(GasRegistry.getGas("biomass"), 75));
 
 		//Fuels
 		GameRegistry.registerFuelHandler(new IFuelHandler() {
@@ -1241,6 +1225,11 @@ public class Mekanism
 		OreDictionary.registerOre("pulpWood", MekanismItems.Sawdust);
 		OreDictionary.registerOre("dustWood", MekanismItems.Sawdust);
 		OreDictionary.registerOre("blockSalt", MekanismBlocks.SaltBlock);
+		ItemStack vanillaChest = new ItemStack(Blocks.chest);
+		int chestWoodId = OreDictionary.getOreID("chestWood");
+		if (Arrays.stream(OreDictionary.getOreIDs(vanillaChest)).noneMatch(id -> id == chestWoodId)) {
+			OreDictionary.registerOre("chestWood", vanillaChest);
+		}
 		OreDictionary.registerOre("rawOsmium", MekanismItems.RawOsmiumOre);
 		if (MekanismConfig.recipes.enableRawOsmiumOreDictOreOsmium){
 			OreDictionary.registerOre("oreOsmium", MekanismItems.RawOsmiumOre);
@@ -1271,6 +1260,7 @@ public class Mekanism
 
 		OreDictionary.registerOre("ingot" + mekanismMaterial, new ItemStack(MekanismItems.Ingot, 1, 1));
 		OreDictionary.registerOre("ingotBronze", new ItemStack(MekanismItems.Ingot, 1, 2));
+		OreDictionary.registerOre("nuggetBronze", MekanismItems.BronzeNugget);
 		OreDictionary.registerOre("ingotRefinedGlowstone", new ItemStack(MekanismItems.Ingot, 1, 3));
 		OreDictionary.registerOre("ingotSteel", new ItemStack(MekanismItems.Ingot, 1, 4));
 		OreDictionary.registerOre("ingotCopper", new ItemStack(MekanismItems.Ingot, 1, 5));
@@ -1394,6 +1384,8 @@ public class Mekanism
 	public void loadComplete(FMLLoadCompleteEvent event)
 	{
 		new IMCHandler().onIMCEvent(FMLInterModComms.fetchRuntimeMessages(this));
+		// Include beetroot from mods that register their crops after our recipes.
+		BiofuelRecipes.registerBeetrootInputs();
 	}
 
 	@EventHandler
@@ -1581,33 +1573,32 @@ public class Mekanism
 	@SubscribeEvent
 	public void onEnergyTransferred(EnergyTransferEvent event)
 	{
-		try {
-			packetHandler.sendToReceivers(new TransmitterUpdateMessage(PacketType.ENERGY, event.energyNetwork.transmitters.iterator().next().coord(), event.power), event.energyNetwork.getPacketRange());
-		} catch(Exception e) {}
+		packetHandler.sendToNetwork(event.energyNetwork, anchor ->
+				new TransmitterUpdateMessage(PacketType.ENERGY, anchor.coord(), event.power));
 	}
 
 	@SubscribeEvent
 	public void onGasTransferred(GasTransferEvent event)
 	{
-		try {
-			packetHandler.sendToReceivers(new TransmitterUpdateMessage(PacketType.GAS, event.gasNetwork.transmitters.iterator().next().coord(), event.transferType, event.didTransfer), event.gasNetwork.getPacketRange());
-		} catch(Exception e) {}
+		packetHandler.sendToNetwork(event.gasNetwork, anchor ->
+				new TransmitterUpdateMessage(PacketType.GAS, anchor.coord(), event.transferType, event.didTransfer));
 	}
 
 	@SubscribeEvent
 	public void onLiquidTransferred(FluidTransferEvent event)
 	{
-		try {
-			packetHandler.sendToReceivers(new TransmitterUpdateMessage(PacketType.FLUID, event.fluidNetwork.transmitters.iterator().next().coord(), event.fluidType, event.didTransfer), event.fluidNetwork.getPacketRange());
-		} catch(Exception e) {}
+		packetHandler.sendToNetwork(event.fluidNetwork, anchor ->
+				new TransmitterUpdateMessage(PacketType.FLUID, anchor.coord(), event.fluidType, event.didTransfer));
 	}
 
 	@SubscribeEvent
 	public void onTransmittersAddedEvent(TransmittersAddedEvent event)
 	{
-		try {
-			packetHandler.sendToReceivers(new TransmitterUpdateMessage(PacketType.UPDATE, event.network.transmitters.iterator().next().coord(), event.newNetwork, event.newTransmitters), event.network.getPacketRange());
-		} catch(Exception e) {}
+		packetHandler.sendToNetwork(event.network, anchor -> {
+			// A newly added anchor may not have a client network to attach the other additions to.
+			Collection<?> members = event.newTransmitters.contains(anchor) ? event.network.transmitters : event.newTransmitters;
+			return new TransmitterUpdateMessage(PacketType.UPDATE, anchor.coord(), event.newNetwork, members);
+		});
 	}
 
 	@SubscribeEvent

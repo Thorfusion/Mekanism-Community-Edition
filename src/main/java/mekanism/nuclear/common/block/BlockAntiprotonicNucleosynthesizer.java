@@ -1,5 +1,6 @@
 package mekanism.nuclear.common.block;
 
+import mekanism.common.base.IMachineGui;
 import buildcraft.api.tools.IToolWrench;
 import cpw.mods.fml.relauncher.Side;
 import cpw.mods.fml.relauncher.SideOnly;
@@ -31,7 +32,14 @@ import net.minecraftforge.common.util.ForgeDirection;
 
 /** Native six-face block presentation for the Nucleosynthesizer. */
 public class BlockAntiprotonicNucleosynthesizer extends BlockContainer
+      implements IMachineGui
 {
+    @Override
+    public void openMachineGui(EntityPlayer player, World world, int x, int y, int z)
+    {
+        player.openGui(MekanismNuclear.instance, 3, world, x, y, z);
+    }
+
     @SideOnly(Side.CLIENT)
     private IIcon frontIcon;
     @SideOnly(Side.CLIENT)
@@ -222,8 +230,7 @@ public class BlockAntiprotonicNucleosynthesizer extends BlockContainer
         {
             if (SecurityUtils.canAccess(player, machine))
             {
-                player.openGui(MekanismNuclear.instance, 3,
-                      world, x, y, z);
+                openMachineGui(player, world, x, y, z);
             }
             else
             {

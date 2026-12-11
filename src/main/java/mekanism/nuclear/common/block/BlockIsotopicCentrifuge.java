@@ -1,5 +1,6 @@
 package mekanism.nuclear.common.block;
 
+import mekanism.common.base.IMachineGui;
 import buildcraft.api.tools.IToolWrench;
 import cpw.mods.fml.relauncher.Side;
 import cpw.mods.fml.relauncher.SideOnly;
@@ -32,8 +33,14 @@ import net.minecraft.world.World;
 import net.minecraftforge.common.util.ForgeDirection;
 
 public class BlockIsotopicCentrifuge extends BlockContainer
-      implements ILegacyJsonModelBlock
+      implements ILegacyJsonModelBlock, IMachineGui
 {
+    @Override
+    public void openMachineGui(EntityPlayer player, World world, int x, int y, int z)
+    {
+        player.openGui(MekanismNuclear.instance, 0, world, x, y, z);
+    }
+
     @SideOnly(Side.CLIENT)
     private IIcon particleIcon;
     private int renderType;
@@ -233,7 +240,7 @@ public class BlockIsotopicCentrifuge extends BlockContainer
         {
             if (SecurityUtils.canAccess(player, centrifuge))
             {
-                player.openGui(MekanismNuclear.instance, 0, world, x, y, z);
+                openMachineGui(player, world, x, y, z);
             }
             else
             {

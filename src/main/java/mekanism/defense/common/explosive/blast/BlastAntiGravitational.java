@@ -16,7 +16,6 @@ import defense.common.explosive.thread.ThreadSmallExplosion;
 
 public class BlastAntiGravitational extends Blast
 {
-    protected ThreadSmallExplosion thread;
     protected Set<EntityFlyingBlock> flyingBlocks = new HashSet<EntityFlyingBlock>();
 
     public BlastAntiGravitational(World world, Entity entity, double x, double y, double z, float size)
@@ -30,7 +29,7 @@ public class BlastAntiGravitational extends Blast
         if(!worldObj.isRemote)
         {
             thread = new ThreadSmallExplosion(worldObj, this.position, (int) this.getRadius(), this.exploder);
-            thread.start();
+
         }
 
         worldObj.playSoundEffect(position.xPos, position.yPos, position.zPos, Reference.PREFIX + "antigravity", 6.0F, (1.0F + (worldObj.rand.nextFloat() - worldObj.rand.nextFloat()) * 0.2F) * 0.7F);

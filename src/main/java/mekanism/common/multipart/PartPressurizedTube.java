@@ -46,6 +46,7 @@ public class PartPressurizedTube extends PartTransmitter<IGasHandler, GasNetwork
 	{
 		super();
 		tier = tubeTier;
+		buffer.setMaxGas(getCapacity());
 	}
 
 	@Override
@@ -105,39 +106,12 @@ public class PartPressurizedTube extends PartTransmitter<IGasHandler, GasNetwork
 
 	private GasStack getSaveShare()
 	{
-		if(getTransmitter().hasTransmitterNetwork() && getTransmitter().getTransmitterNetwork().buffer != null)
+		GasNetwork network = getTransmitter().getTransmitterNetwork();
+		if(unloaded || network == null || !network.transmitters.contains(getTransmitter()))
 		{
-			int remain = getTransmitter().getTransmitterNetwork().buffer.amount%getTransmitter().getTransmitterNetwork().transmitters.size();
-			int toSave = getTransmitter().getTransmitterNetwork().buffer.amount/getTransmitter().getTransmitterNetwork().transmitters.size();
-
-			if(getTransmitter().getTransmitterNetwork().transmitters.iterator().next().equals(getTransmitter()))
-			{
-				toSave += remain;
-			}
-
-            return new GasStack(getTransmitter().getTransmitterNetwork().buffer.getGas(), toSave);
+			return buffer.getGas();
 		}
-
-		return null;
-	}
-
-	@Override
-	public void onChunkUnload()
-	{
-		if(!world().isRemote && getTransmitter().hasTransmitterNetwork())
-		{
-			if(lastWrite != null && getTransmitter().getTransmitterNetwork().buffer != null)
-			{
-				getTransmitter().getTransmitterNetwork().buffer.amount -= lastWrite.amount;
-
-				if(getTransmitter().getTransmitterNetwork().buffer.amount <= 0)
-				{
-					getTransmitter().getTransmitterNetwork().buffer = null;
-				}
-			}
-		}
-
-		super.onChunkUnload();
+		return network.buffer == null ? null : new GasStack(network.buffer.getGas(), network.getSaveShare(getTransmitter(), network.buffer.amount));
 	}
 
 	@Override
@@ -161,6 +135,8 @@ public class PartPressurizedTube extends PartTransmitter<IGasHandler, GasNetwork
 	public void save(NBTTagCompound nbtTags)
 	{
 		super.save(nbtTags);
+		// Forge saves the chunk before the queued tile unload callback withdraws this share.
+		lastWrite = getSaveShare();
 
         if(lastWrite != null && lastWrite.amount > 0)
         {
@@ -349,6 +325,7 @@ public class PartPressurizedTube extends PartTransmitter<IGasHandler, GasNetwork
 		if(tier.ordinal() < BaseTier.ULTIMATE.ordinal() && tierOrdinal == tier.ordinal()+1)
 		{
 			tier = TubeTier.values()[tier.ordinal()+1];
+			buffer.setMaxGas(getCapacity());
 			
 			markDirtyTransmitters();
 			sendDesc = true;

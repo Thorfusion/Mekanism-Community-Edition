@@ -73,6 +73,7 @@ public class MekanismItems
 	public static final Item Yeast = new ItemMekanism().setUnlocalizedName("Yeast");
 
 	public static final Item Ingot = new ItemIngot();
+	public static final Item BronzeNugget = new ItemMekanism().setUnlocalizedName("BronzeNugget");
 	public static final Item Clump = new ItemClump();
 	public static final Item DirtyDust = new ItemDirtyDust();
 	public static final Item Shard = new ItemShard();
@@ -143,6 +144,7 @@ public class MekanismItems
 		GameRegistry.registerItem(TierInstaller, "FactoryInstaller");
 		GameRegistry.registerItem(OtherDust, "OtherDust");
 		GameRegistry.registerItem(RawOsmiumOre, "RawOsmiumOre");
+		GameRegistry.registerItem(BronzeNugget, "BronzeNugget");
 
 		FluidContainerRegistry.registerFluidContainer(FluidRegistry.getFluid("brine"), new ItemStack(BrineBucket), FluidContainerRegistry.EMPTY_BUCKET);
 		FluidContainerRegistry.registerFluidContainer(FluidRegistry.getFluid("lithium"), new ItemStack(LithiumBucket), FluidContainerRegistry.EMPTY_BUCKET);

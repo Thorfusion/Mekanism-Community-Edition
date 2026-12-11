@@ -3,11 +3,14 @@ package defense.common.explosive.blast;
 import net.minecraft.block.Block;
 import net.minecraft.entity.Entity;
 import net.minecraft.tileentity.TileEntity;
+import net.minecraft.util.MathHelper;
 import net.minecraft.world.World;
 import net.minecraft.world.WorldServer;
 import net.minecraft.world.chunk.Chunk;
 import net.minecraft.world.chunk.IChunkProvider;
-import net.minecraft.world.gen.ChunkProviderServer;
+import defense.common.DefenseUtils;
+import defense.common.DefenseTech;
+import java.util.logging.Level;
 
 public class BlastRegen extends Blast
 {
@@ -19,46 +22,51 @@ public class BlastRegen extends Blast
     @Override
     public void doExplode()
     {
-        if(!worldObj.isRemote)
+        if (!(worldObj instanceof WorldServer))
         {
-            try {
-                Chunk oldChunk = worldObj.getChunkFromBlockCoords((int)position.xPos, (int)position.zPos);
+            return;
+        }
+        WorldServer world = (WorldServer)worldObj;
+        Chunk chunk = world.getChunkFromBlockCoords(MathHelper.floor_double(position.xPos), MathHelper.floor_double(position.zPos));
+        try
+        {
+            restoreTerrain(world, chunk);
+        }
+        catch (RuntimeException failure)
+        {
+            DefenseTech.LOGGER.log(Level.WARNING, "Could not regenerate chunk " + chunk.xPosition + ", " + chunk.zPosition, failure);
+        }
+    }
 
-                if(worldObj instanceof WorldServer)
+    private void restoreTerrain(WorldServer world, Chunk chunk)
+    {
+        IChunkProvider generator = world.theChunkProviderServer.currentChunkProvider;
+        // Population writes directly into neighboring live chunks, outside the protected replacement pass.
+        Chunk terrain = generator.provideChunk(chunk.xPosition, chunk.zPosition);
+        for (int x = 0; x < 16; x++)
+        {
+            for (int z = 0; z < 16; z++)
+            {
+                int worldX = chunk.xPosition * 16 + x;
+                int worldZ = chunk.zPosition * 16 + z;
+                for (int y = 0; y < world.getHeight(); y++)
                 {
-                    WorldServer worldServer = (WorldServer) worldObj;
-                    ChunkProviderServer chunkProviderServer = worldServer.theChunkProviderServer;
-                    IChunkProvider chunkProviderGenerate = chunkProviderServer.currentChunkProvider;
-
-                    Chunk newChunk = chunkProviderGenerate.provideChunk(oldChunk.xPosition, oldChunk.zPosition);
-
-                    for (int x = 0; x < 16; x++)
+                    Block existing = chunk.getBlock(x, y, z);
+                    Block replacement = terrain.getBlock(x, y, z);
+                    int meta = terrain.getBlockMetadata(x, y, z);
+                    if (existing == replacement && chunk.getBlockMetadata(x, y, z) == meta)
                     {
-                        for (int z = 0; z < 16; z++)
+                        continue;
+                    }
+                    if (DefenseUtils.canBreak(world, existing, worldX, y, worldZ) && world.setBlock(worldX, y, worldZ, replacement, meta, 2))
+                    {
+                        TileEntity generated = terrain.getTileEntityUnsafe(x, y, z);
+                        if (generated != null)
                         {
-                            for (int y = 0; y < worldObj.getHeight(); y++)
-                            {
-                                Block block = newChunk.getBlock(x, y, z);
-                                int metadata = newChunk.getBlockMetadata(x, y, z);
-
-                                worldServer.setBlock(x + oldChunk.xPosition * 16, y, z + oldChunk.zPosition * 16, block, metadata, 2);
-
-                                TileEntity tileEntity = newChunk.getTileEntityUnsafe(x, y, z);
-
-                                if(tileEntity != null)
-                                {
-                                    worldServer.setTileEntity(x + oldChunk.xPosition * 16, y, z + oldChunk.zPosition * 16, tileEntity);
-                                }
-                            }
+                            world.setTileEntity(worldX, y, worldZ, generated);
                         }
                     }
-
-                    oldChunk.isTerrainPopulated = false;
-                    chunkProviderGenerate.populate(chunkProviderGenerate, oldChunk.xPosition, oldChunk.zPosition);
                 }
-            } catch(Exception e) {
-                System.out.println("Rejuvenation Failed!");
-                e.printStackTrace();
             }
         }
     }

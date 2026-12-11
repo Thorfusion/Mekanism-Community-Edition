@@ -3,6 +3,8 @@ package mekanism.common;
 import java.io.File;
 import java.lang.ref.WeakReference;
 
+import com.google.common.collect.ImmutableSet;
+import com.google.common.primitives.Ints;
 import mekanism.api.Coord4D;
 import mekanism.api.MekanismAPI;
 import mekanism.api.MekanismConfig.general;
@@ -10,6 +12,7 @@ import mekanism.api.MekanismConfig.recipes;
 import mekanism.api.MekanismConfig.machines;
 import mekanism.api.MekanismConfig.usage;
 import mekanism.api.MekanismConfig.mekce;
+import mekanism.common.recipe.BiofuelRecipes;
 import mekanism.api.Pos3D;
 import mekanism.api.util.UnitDisplayUtils.EnergyType;
 import mekanism.api.util.UnitDisplayUtils.TempType;
@@ -44,6 +47,7 @@ import mekanism.common.inventory.container.ContainerLaserAmplifier;
 import mekanism.common.inventory.container.ContainerLaserTractorBeam;
 import mekanism.common.inventory.container.ContainerMetallurgicInfuser;
 import mekanism.common.inventory.container.ContainerNull;
+import mekanism.common.inventory.container.ContainerMachineConfig;
 import mekanism.common.inventory.container.ContainerOredictionificator;
 import mekanism.common.inventory.container.ContainerPRC;
 import mekanism.common.inventory.container.ContainerQuantumEntangloporter;
@@ -154,6 +158,9 @@ public class CommonProxy implements IGuiProvider
 	public static int CTM_RENDER_ID = RenderingRegistry.getNextAvailableRenderId();
 
 	protected static WeakReference<EntityPlayer> dummyPlayer = new WeakReference<EntityPlayer>(null);
+	private boolean fuelConfigInitialized;
+	private boolean localReworkedBiofuel;
+	private boolean localAccurateHeavyWater;
 
 	/**
 	 * Register tile entities that have special models. Overwritten in client to register TESRs.
@@ -303,8 +310,20 @@ public class CommonProxy implements IGuiProvider
 		general.heatPerFuelTick = Mekanism.configuration.get(Configuration.CATEGORY_GENERAL, "HeatPerFuelTick", 4D).getDouble();
 		general.allowTransmitterAlloyUpgrade = Mekanism.configuration.get(Configuration.CATEGORY_GENERAL, "AllowTransmitterAlloyUpgrade", true).getBoolean();
 		general.allowProtection = Mekanism.configuration.get(Configuration.CATEGORY_GENERAL, "AllowProtection", true).getBoolean();
-		mekce.accurateHeavyWaterCapture = Mekanism.configurationce.get("mekce", "AccurateHeavyWater", false).getBoolean();
-		mekce.heavyWaterChance = Mekanism.configurationce.get("mekce", "AccurateHeavyWaterGen", 5).getInt();
+		boolean reworkedBiofuel = Mekanism.configurationce.get("mekce", "ReworkedBiofuel", true,
+				"Use yeast fermentation and gas-fed Bio-Generators. Disable for direct Bio Fuel to ethylene and legacy Bio-Generator fueling.")
+				.setRequiresMcRestart(true).getBoolean();
+		boolean accurateHeavyWater = Mekanism.configurationce.get("mekce", "AccurateHeavyWater", true)
+				.setRequiresMcRestart(true).getBoolean();
+		if (!fuelConfigInitialized) {
+			localReworkedBiofuel = reworkedBiofuel;
+			localAccurateHeavyWater = accurateHeavyWater;
+			fuelConfigInitialized = true;
+			restoreLocalFuelMode();
+		}
+		mekce.heavyWaterChance = Mekanism.configurationce.getInt("AccurateHeavyWaterGen", "mekce", 5, 1, Integer.MAX_VALUE,
+				"Chance denominator for collecting heavy water during filtered water electrolysis.");
+		TileEntityElectrolyticSeparator.captureHeavyWaterChance = mekce.heavyWaterChance;
 
 
 		general.blacklistIC2 = Mekanism.configuration.get(Configuration.CATEGORY_GENERAL, "BlacklistIC2Power", false).getBoolean();
@@ -314,7 +333,7 @@ public class CommonProxy implements IGuiProvider
 		mekce.EnableDiamondCompat = Mekanism.configurationce.get("mekce", "EnableDiamondCompat", true, "Allows oredict'ed diamonds to be used in the enrichment chamber, like synthetic diamonds.").getBoolean();
 		mekce.EnablePoorOresCompat = Mekanism.configurationce.get("mekce", "EnablePoorOresCompat", true, "Allows poor ores from railcraft to be used in the purification chamber and gives one clump ie one ingot.").getBoolean();
 		mekce.PlatReplacement = Mekanism.configurationce.get("mekce", "PlatReplacement", false, "Replaces Mekanism Osmium to Platinum").getBoolean();
-		mekce.enableSiliconCompat = Mekanism.configurationce.get("mekce", "EnableSiliconCompat", true, "When a mod that adds silicon (galacticraft, enderio and projectred) is detected, recipe for control circuit is changed from using iron to silicon in the metalurgic infuser").getBoolean();
+		mekce.enableSiliconCompat = Mekanism.configurationce.get("mekce", "EnableSiliconCompat", true, "Use silicon for Basic Control Circuits in the Metallurgic Infuser when available with Galacticraft, Ender IO, or ProjectRed. Otherwise use osmium (or its configured replacement).").getBoolean();
 		mekce.digitalMinerMaxRadius = Mekanism.configurationce.get("mekce", "DigitalMinerMaxRadius", 32, "Select range from 1 to 64, we do not recommend going over 32", 1, 64).getInt();
 		mekce.enableSingleUseCardboxes = Mekanism.configurationce.get("mekce", "EnableSingleUseCardboxes", true, "This allows to force single use on cardboxes or not").getBoolean();
 		mekce.enablePersonalChestPocketAccess = Mekanism.configurationce.get("mekce", "enablePersonalChestPocketAccess", true, "This allows opening Personal Chests from your inventory without having to place them").getBoolean();
@@ -324,6 +343,13 @@ public class CommonProxy implements IGuiProvider
 		mekce.electricBowPowerCost = Mekanism.configurationce.get("mekce", "ElectricBowJoulesPerShot", 120, "Base energy cost of shooting arrows with the Electric Bow. Default is 120", 1, Integer.MAX_VALUE).getInt();
 		mekce.robitEnergyPerHP = Mekanism.configurationce.get("mekce", "robitEnergyPerHP", 1000, "Energy equivalency of 1HP of health for Robit", 1, Integer.MAX_VALUE).getInt();
 		mekce.teleporterBasePowerCost = Mekanism.configurationce.get("mekce", "BaseTeleporterCost", 1000, "Base energy cost of using teleporters. Default is 1000", 1, Integer.MAX_VALUE).getInt();
+		mekce.allowInterdimensionalTeleportation = Mekanism.configurationce.get("mekce", "AllowInterdimensionalTeleportation", true,
+				"Allow Teleporters and Portable Teleporters to travel between dimensions. Same-dimension travel is always allowed.").getBoolean();
+		mekce.enableTeleporterDimensionWhitelist = Mekanism.configurationce.get("mekce", "EnableTeleporterDimensionWhitelist", false,
+				"Restrict interdimensional teleports to the dimensions in TeleporterDimensionWhitelist.").getBoolean();
+		int[] teleporterDimensions = Mekanism.configurationce.get("mekce", "TeleporterDimensionWhitelist", new int[] {0, -1},
+				"One dimension ID per line (0 = Overworld, -1 = Nether). When enabled, both the origin and destination must be listed to cross dimensions.").getIntList();
+		mekce.teleporterDimensionWhitelist = ImmutableSet.copyOf(Ints.asList(teleporterDimensions));
 		mekce.disableUniversalCableServerVisualUpdates = Mekanism.configurationce.get("mekce", "disableUniversalCableServerVisualUpdates", true, "Enabled by default. Disables server-side Universal Cable visual energy updates to reduce server tick overhead from cable render sync. Energy transfer logic is unchanged. Clients render Universal Cables as full while this is enabled.").getBoolean();
 
 		mekce.IC2SinkTier = Mekanism.configurationce.get("mekce", "IC2SinkTier", 4, "Tier level for machines, we recommend setting it to tier 2 for ic2 classic", 1, 4).getInt();
@@ -412,6 +438,9 @@ public class CommonProxy implements IGuiProvider
 		usage.gasCentrifugeUsage = Mekanism.configuration.get("usage", "GasCentrifugeUsage", 100D).getDouble();
 		usage.heavyWaterElectrolysisUsage = Mekanism.configuration.get("usage", "HeavyWaterElectrolysisUsage", 800D).getDouble();
 		usage.formulaicAssemblicatorUsage = Mekanism.configuration.get("usage", "FormulaicAssemblicatorUsage", 100D).getDouble();
+		int defaultDimensionPenalty = Ints.saturatedCast(10L * mekce.teleporterBasePowerCost);
+		usage.teleporterDimensionPenalty = Mekanism.configuration.getInt("TeleporterDimensionPenalty", "usage", defaultDimensionPenalty, 0, Integer.MAX_VALUE,
+				"Extra Joules per interdimensional teleport. Initially set to ten times BaseTeleporterCost.");
 
 		Tier.loadConfig();
 
@@ -588,7 +617,7 @@ public class CommonProxy implements IGuiProvider
 			case 8:
 				return new ContainerEnergyCube(player.inventory, (TileEntityEnergyCube)tileEntity);
 			case 9:
-				return new ContainerNull(player, (TileEntityContainerBlock)tileEntity);
+				return new ContainerMachineConfig(player, (TileEntityContainerBlock)tileEntity);
 			case 10:
 				return new ContainerGasTank(player.inventory, (TileEntityGasTank)tileEntity);
 			case 11:
@@ -696,7 +725,7 @@ public class CommonProxy implements IGuiProvider
 			case 50:
 				return new ContainerNull(player, (TileEntityContainerBlock)tileEntity);
 			case 51:
-				return new ContainerNull(player, (TileEntityContainerBlock)tileEntity);
+				return new ContainerMachineConfig(player, (TileEntityContainerBlock)tileEntity);
 			case 52:
 				return new ContainerOredictionificator(player.inventory, (TileEntityOredictionificator)tileEntity);
 			case 53:
@@ -752,8 +781,16 @@ public class CommonProxy implements IGuiProvider
 		}
 	}
 
+	public void restoreLocalFuelMode()
+	{
+		mekce.reworkedBiofuel = localReworkedBiofuel;
+		mekce.accurateHeavyWaterCapture = localAccurateHeavyWater;
+		BiofuelRecipes.sync(mekce.reworkedBiofuel);
+	}
+
 	public void onConfigSync(boolean fromPacket)
 	{
+		BiofuelRecipes.sync(mekce.reworkedBiofuel);
 		if(general.cardboardSpawners)
 		{
 			MekanismAPI.removeBoxBlacklist(Blocks.mob_spawner, 0);

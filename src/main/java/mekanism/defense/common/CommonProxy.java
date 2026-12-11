@@ -9,9 +9,12 @@ import net.minecraft.entity.Entity;
 import net.minecraft.entity.player.EntityPlayer;
 import net.minecraft.tileentity.TileEntity;
 import net.minecraft.world.World;
+import net.minecraftforge.event.world.WorldEvent;
+import cpw.mods.fml.common.eventhandler.SubscribeEvent;
 import cpw.mods.fml.common.network.IGuiHandler;
 import cpw.mods.fml.common.registry.GameRegistry;
 import defense.api.IItemFrequency;
+import defense.api.RadarRegistry;
 import defense.common.entity.EntityMissile;
 import defense.common.explosive.Explosive;
 import defense.common.explosive.ExplosiveRegistry;
@@ -26,6 +29,12 @@ import defense.common.tile.TileRadarStation;
 
 public class CommonProxy implements IGuiHandler
 {
+    @SubscribeEvent
+    public void onWorldUnload(WorldEvent.Unload event)
+    {
+        RadarRegistry.onWorldUnload(event.world);
+    }
+
     public void preInit() {}
 
     public void init()

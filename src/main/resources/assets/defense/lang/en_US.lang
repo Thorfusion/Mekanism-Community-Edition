@@ -23,12 +23,15 @@ item.rocketLauncher.name=Rocket Launcher
 machine.LauncherBase.0.name=Launcher Platform T1
 machine.LauncherBase.1.name=Launcher Platform T2
 machine.LauncherBase.2.name=Launcher Platform T3
+machine.LauncherBase.3.name=Ultimate Launcher Platform T4
 machine.LauncherScreen.0.name=Launcher Control Panel T1
 machine.LauncherScreen.1.name=Launcher Control Panel T2
 machine.LauncherScreen.2.name=Launcher Control Panel T3
+machine.LauncherScreen.3.name=Ultimate Launcher Control Panel T4
 machine.LauncherFrame.0.name=Launcher Support Frame T1
 machine.LauncherFrame.1.name=Launcher Support Frame T2
 machine.LauncherFrame.2.name=Launcher Support Frame T3
+machine.LauncherFrame.3.name=Ultimate Launcher Support Frame T4
 machine.RadarStation.name=Radar Station
 machine.EmpTower.name=EMP Tower
 machine.CruiseLauncher.name=Cruise Launcher
@@ -206,6 +209,8 @@ gui.launcherScreen.inaccuracy=Inaccuracy: %p blocks
 gui.launcherScreen.statusMissing=Not connected!
 gui.launcherScreen.statusNoPower=Insufficient electricity!
 gui.launcherScreen.statusEmpty=Missile silo is empty!
+gui.launcherScreen.statusTier=Higher-tier control panel required!
+gui.launcherScreen.statusFrame=Ultimate support frame required!
 gui.launcherScreen.statusInvalid=Target is invalid!
 gui.launcherScreen.statusClose=Target too close!
 gui.launcherScreen.statusFar=Target too far!
@@ -253,6 +258,10 @@ info.tracker.tooltip=Left Click on a mob (players aswell), and I will point to i
 
 ## Config Gui
 defensetech.configgui.ctgy.general=General Settings
+defensetech.configgui.ctgy.client=Client Settings
+defensetech.configgui.ctgy.client.tooltip=Local rendering settings for DefenseTech
+defensetech.configgui.legacyModels=Use Legacy Models
+defensetech.configgui.legacyModels.tooltip=Use the original missile, launcher, control panel and explosive block models with a compatible resource pack. Restart Minecraft to apply.
 defensetech.configgui.ctgy.explosives=Explosive Settings
 
 ## Config Tooltips

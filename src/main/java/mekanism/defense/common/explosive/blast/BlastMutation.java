@@ -28,28 +28,29 @@ public class BlastMutation extends Blast
 
             for (EntityLiving entity : entitiesNearby)
             {
+                EntityLiving replacement;
                 if (entity instanceof EntityPig)
                 {
-                    EntityPigZombie newEntity = new EntityPigZombie(worldObj);
-                    newEntity.preventEntitySpawning = true;
-                    newEntity.setPosition(entity.posX, entity.posY, entity.posZ);
-                    entity.setDead();
+                    replacement = new EntityPigZombie(worldObj);
                 }
                 else if (entity instanceof EntityVillager)
                 {
-                    EntityZombie newEntity = new EntityZombie(worldObj);
-                    newEntity.preventEntitySpawning = true;
-                    newEntity.setPosition(entity.posX, entity.posY, entity.posZ);
+                    EntityZombie zombie = new EntityZombie(worldObj);
+                    zombie.setVillager(true);
+                    zombie.setChild(entity.isChild());
+                    replacement = zombie;
+                }
+                else
+                {
+                    continue;
+                }
+                replacement.setLocationAndAngles(entity.posX, entity.posY, entity.posZ, entity.rotationYaw, entity.rotationPitch);
+                if (worldObj.spawnEntityInWorld(replacement))
+                {
                     entity.setDead();
                 }
             }
         }
-    }
-
-    @Override
-    public float getRadius()
-    {
-        return 0;
     }
 
     @Override

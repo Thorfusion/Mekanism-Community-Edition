@@ -8,6 +8,7 @@ import mekanism.api.Coord4D;
 import mekanism.api.Pos3D;
 import mekanism.api.Range4D;
 import mekanism.common.Mekanism;
+import mekanism.common.Tier.BaseTier;
 import mekanism.common.base.IBoundingBlock;
 import mekanism.common.network.PacketTileEntity.TileEntityMessage;
 import mekanism.common.tile.TileEntityContainerBlock;
@@ -29,8 +30,11 @@ import defense.api.IMissile;
 import defense.api.ITier;
 import defense.common.Settings;
 import defense.common.base.IBlockActivate;
+import defense.common.block.BlockMachine.MachineData;
+import defense.common.block.LauncherStructure;
 import defense.common.entity.EntityMissile;
 import defense.common.explosion.Explosion;
+import defense.common.explosive.Explosive;
 import defense.common.explosive.ExplosiveRegistry;
 import defense.common.item.ItemMissile;
 
@@ -68,27 +72,17 @@ public class TileLauncherBase extends TileEntityContainerBlock implements ILaunc
     @Override
     public void onUpdate()
     {
-        if (this.supportFrame == null)
+        if ((supportFrame == null || supportFrame.isInvalid()) && ticker % 10 == 0)
         {
-            for (byte i = 2; i < 6; i++)
+            supportFrame = null;
+            for (ForgeDirection side : MekanismUtils.SIDE_DIRS)
             {
-                Coord4D position = Coord4D.get(this);
-                position.step(ForgeDirection.getOrientation(i));
-
-                TileEntity tileEntity = position.getTileEntity(worldObj);
-
-                if (tileEntity instanceof TileLauncherFrame)
+                supportFrame = findNeighbor(side, TileLauncherFrame.class);
+                if (supportFrame != null)
                 {
-                    this.supportFrame = (TileLauncherFrame) tileEntity;
-                    this.supportFrame.setFacing((short)MekanismUtils.getBaseOrientation(ForgeDirection.NORTH.ordinal(), i));
+                    supportFrame.setFacing((short)MekanismUtils.getBaseOrientation(ForgeDirection.NORTH.ordinal(), side.ordinal()));
+                    break;
                 }
-            }
-        }
-        else
-        {
-            if (this.supportFrame.isInvalid())
-            {
-                this.supportFrame = null;
             }
         }
 
@@ -127,49 +121,51 @@ public class TileLauncherBase extends TileEntityContainerBlock implements ILaunc
 
     public void setMissile()
     {
-        if (!this.worldObj.isRemote)
+        if (worldObj.isRemote)
         {
-            if (this.getStackInSlot(0) != null)
-            {
-                if (this.getStackInSlot(0).getItem() instanceof ItemMissile)
-                {
-                    int explosiveID = this.getStackInSlot(0).getItemDamage();
-
-                    if (ExplosiveRegistry.get(explosiveID) instanceof Explosion)
-                    {
-                        Explosion missile = (Explosion) ExplosiveRegistry.get(explosiveID);
-
-                        ExplosivePreDetonationEvent evt = new ExplosivePreDetonationEvent(this.worldObj, this.xCoord, this.yCoord, this.zCoord, ExplosiveType.AIR, missile);
-                        MinecraftForge.EVENT_BUS.post(evt);
-
-                        if (!evt.isCanceled())
-                        {
-                            if (this.missile == null)
-                            {
-                                Pos3D startingPosition = new Pos3D((this.xCoord + 0.5f), (this.yCoord + 1.8f), (this.zCoord + 0.5f));
-                                this.missile = new EntityMissile(this.worldObj, startingPosition, new Pos3D(this), explosiveID);
-                                this.worldObj.spawnEntityInWorld((Entity) this.missile);
-                                return;
-                            }
-                            else
-                            {
-                                if (this.missile.getExplosiveType().getID() == explosiveID)
-                                {
-                                    return;
-                                }
-                            }
-                        }
-                    }
-                }
-            }
-
-            if (this.missile != null)
-            {
-                ((Entity) this.missile).setDead();
-            }
-
-            this.missile = null;
+            return;
         }
+        ItemStack stack = getStackInSlot(0);
+        Explosion payload = isItemValidForSlot(0, stack) ? (Explosion)ExplosiveRegistry.get(stack.getItemDamage()) : null;
+        if (missile != null && !((Entity)missile).isDead && payload != null && missile.getExplosiveType() == payload)
+        {
+            return;
+        }
+        if (missile != null)
+        {
+            ((Entity)missile).setDead();
+            missile = null;
+        }
+        if (payload != null && !MinecraftForge.EVENT_BUS.post(new ExplosivePreDetonationEvent(
+              worldObj, xCoord, yCoord, zCoord, ExplosiveType.AIR, payload)))
+        {
+            Pos3D start = new Pos3D(getLaunchCenterX(), getLoadedMissileY(payload.getTier()), getLaunchCenterZ());
+            EntityMissile entity = new EntityMissile(worldObj, start, new Pos3D(this), payload.getID());
+            if (worldObj.spawnEntityInWorld(entity))
+            {
+                missile = entity;
+            }
+        }
+    }
+
+    public double getLaunchCenterX()
+    {
+        return xCoord + (tier == BaseTier.ULTIMATE.ordinal() ? 1D : 0.5D);
+    }
+
+    public double getLaunchCenterZ()
+    {
+        return zCoord + (tier == BaseTier.ULTIMATE.ordinal() ? 1D : 0.5D);
+    }
+
+    public double getLoadedMissileY(int missileTier)
+    {
+        if (tier != BaseTier.ULTIMATE.ordinal())
+        {
+            return yCoord + 1.8D;
+        }
+        // The visible Ultimate deck is half a block above the anchor.
+        return yCoord + 0.5D + EntityMissile.NOZZLE_OFFSET * (missileTier == 4 ? 2 : 1);
     }
 
     /** Launches the missile
@@ -177,6 +173,10 @@ public class TileLauncherBase extends TileEntityContainerBlock implements ILaunc
      * @param target - The target in which the missile will land in */
     public void launchMissile(Pos3D target, int launchHeight)
     {
+        if (!hasLoadedMissile() || !hasRequiredFrame())
+        {
+            return;
+        }
         // Apply inaccuracy
         float inaccuracy;
 
@@ -242,7 +242,7 @@ public class TileLauncherBase extends TileEntityContainerBlock implements ILaunc
                 return false;
             }
         }
-        else if (this.tier == 2)
+        else if (this.tier == BaseTier.ELITE.ordinal() || this.tier == BaseTier.ULTIMATE.ordinal())
         {
             if (new Pos3D(this.xCoord, 0, this.zCoord).distance(new Pos3D(target.xPos, 0, target.zPos)) < Settings.MAX_MISSILE_DISTANCE)
             {
@@ -286,7 +286,7 @@ public class TileLauncherBase extends TileEntityContainerBlock implements ILaunc
     {
         if (player.inventory.getCurrentItem() != null)
         {
-            if (player.inventory.getCurrentItem().getItem() instanceof ItemMissile)
+            if (isItemValidForSlot(0, player.inventory.getCurrentItem()))
             {
                 if (this.getStackInSlot(0) == null)
                 {
@@ -336,38 +336,55 @@ public class TileLauncherBase extends TileEntityContainerBlock implements ILaunc
     @Override
 	public void onPlace()
 	{
-		Coord4D pos = Coord4D.get(this);
-		
-		for(Coord4D coord : getMultiBlockVectors())
-		{
-			MekanismUtils.makeBoundingBlock(worldObj, pos.clone().translate(coord), pos);
-		}
+        structure().place(this);
 	}
 
 	@Override
 	public void onBreak()
 	{
-		for(Coord4D coord : getMultiBlockVectors())
-		{
-			Coord4D translated = Coord4D.get(this).translate(coord);
-			worldObj.setBlockToAir(translated.xCoord, translated.yCoord, translated.zCoord);
-		}
-
-		worldObj.setBlockToAir(xCoord, yCoord, zCoord);
+        structure().remove(this);
 	}
 
     public Coord4D[] getMultiBlockVectors()
     {
-    	ForgeDirection facingDirection = ForgeDirection.getOrientation(facing);
-    	
-        if (facingDirection == ForgeDirection.SOUTH || facingDirection == ForgeDirection.NORTH)
+        return structure().offsets();
+    }
+
+    private LauncherStructure structure()
+    {
+        return LauncherStructure.of(MachineData.LauncherBase, tier, facing);
+    }
+
+    @Override
+    public void setFacing(short direction)
+    {
+        LauncherStructure oldShape = structure();
+        LauncherStructure newShape = LauncherStructure.of(MachineData.LauncherBase, tier, direction);
+        boolean rebuild = canSetFacing(direction) && oldShape != newShape && !worldObj.isRemote && oldShape.hasParts(this);
+        if (rebuild && !newShape.hasSpace(worldObj, xCoord, yCoord, zCoord, this))
         {
-            return new Coord4D[] { new Coord4D(1, 0, 0), new Coord4D(1, 1, 0), new Coord4D(1, 2, 0), new Coord4D(-1, 0, 0), new Coord4D(-1, 1, 0), new Coord4D(-1, 2, 0) };
+            return;
         }
-        else
+        if (rebuild)
         {
-            return new Coord4D[] { new Coord4D(0, 0, 1), new Coord4D(0, 1, 1), new Coord4D(0, 2, 1), new Coord4D(0, 0, -1), new Coord4D(0, 1, -1), new Coord4D(0, 2, -1) };
+            oldShape.remove(this);
+            supportFrame = null;
         }
+        super.setFacing(direction);
+        if (rebuild)
+        {
+            newShape.place(this);
+        }
+    }
+
+    private <T> T findNeighbor(ForgeDirection side, Class<T> type)
+    {
+        if (tier == BaseTier.ULTIMATE.ordinal())
+        {
+            return structure().findNeighbor(this, side, type);
+        }
+        TileEntity tile = worldObj.getTileEntity(xCoord + side.offsetX, yCoord, zCoord + side.offsetZ);
+        return type.isInstance(tile) ? type.cast(tile) : null;
     }
 
     @Override
@@ -377,9 +394,28 @@ public class TileLauncherBase extends TileEntityContainerBlock implements ILaunc
     }
 
     @Override
-    public boolean canInsertItem(int slot, ItemStack stack, int side)
+    public boolean isItemValidForSlot(int slot, ItemStack stack)
     {
-        return slot == 0 && stack.getItem() instanceof ItemMissile;
+        if (slot != 0 || stack == null || !(stack.getItem() instanceof ItemMissile))
+        {
+            return false;
+        }
+        Explosive payload = ExplosiveRegistry.get(stack.getItemDamage());
+        return payload instanceof Explosion && payload.hasMissileForm() && payload.getTier() <= getTier() + 1;
+    }
+
+    public boolean hasLoadedMissile()
+    {
+        ItemStack stack = getStackInSlot(0);
+        return isItemValidForSlot(0, stack) && missile != null
+              && missile.getExplosiveType() == ExplosiveRegistry.get(stack.getItemDamage());
+    }
+
+    public boolean hasRequiredFrame()
+    {
+        return missile != null && missile.getExplosiveType() != null
+              && (missile.getExplosiveType().getTier() < 4 || (supportFrame != null && !supportFrame.isInvalid()
+                    && supportFrame.getTier() == BaseTier.ULTIMATE.ordinal()));
     }
     
     @Override
@@ -397,15 +433,12 @@ public class TileLauncherBase extends TileEntityContainerBlock implements ILaunc
     @Override
     public ILauncherController getController()
     {
-        for (byte i = 2; i < 6; i++)
+        for (ForgeDirection side : MekanismUtils.SIDE_DIRS)
         {
-            Coord4D position = Coord4D.get(this).step(ForgeDirection.getOrientation(i));
-
-            TileEntity tileEntity = position.getTileEntity(this.worldObj);
-
-            if (tileEntity instanceof ILauncherController)
+            ILauncherController controller = findNeighbor(side, ILauncherController.class);
+            if (controller != null)
             {
-                return (ILauncherController) tileEntity;
+                return controller;
             }
         }
 

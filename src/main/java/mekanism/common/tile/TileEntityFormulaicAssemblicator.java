@@ -26,12 +26,16 @@ import mekanism.common.tile.component.TileComponentUpgrade;
 import mekanism.common.util.ChargeUtils;
 import mekanism.common.util.InventoryUtils;
 import mekanism.common.util.MekanismUtils;
+import net.minecraft.entity.player.EntityPlayer;
 import net.minecraft.inventory.InventoryCrafting;
 import net.minecraft.item.ItemStack;
 import net.minecraft.nbt.NBTTagCompound;
 
 public class TileEntityFormulaicAssemblicator extends TileEntityElectricBlock implements ISideConfiguration, IUpgradeTile, IRedstoneControl, IConfigCardAccess, ISecurityTile
 {
+	private static final int FIRST_INPUT = 3;
+	private static final int LAST_INPUT = 20;
+
 	public InventoryCrafting dummyInv = MekanismUtils.getDummyCraftingInv();
 	
 	public double BASE_ENERGY_PER_TICK = usage.metallurgicInfuserUsage;
@@ -45,6 +49,8 @@ public class TileEntityFormulaicAssemblicator extends TileEntityElectricBlock im
 	public int operatingTicks;
 	
 	public boolean autoMode = false;
+	public boolean stockControl;
+	private boolean needsOrganize = true;
 	
 	public boolean isRecipe = false;
 	
@@ -123,9 +129,16 @@ public class TileEntityFormulaicAssemblicator extends TileEntityElectricBlock im
 			if(prev != formula)
 			{
 				needsFormulaUpdate = true;
+				needsOrganize = true;
 			}
 			
 			lastFormulaStack = inventory[2];
+
+			if(stockControl && formula != null && needsOrganize)
+			{
+				organizeStock();
+				needsOrganize = false;
+			}
 			
 			if(autoMode && formula == null)
 			{
@@ -214,6 +227,7 @@ public class TileEntityFormulaicAssemblicator extends TileEntityElectricBlock im
 		
 		if(worldObj != null && !worldObj.isRemote)
 		{
+			needsOrganize = true;
 			if(formula == null)
 			{
 				for(int i = 0; i < 9; i++)
@@ -407,6 +421,51 @@ public class TileEntityFormulaicAssemblicator extends TileEntityElectricBlock im
 		
 		markDirty();
 	}
+
+	/** Pack equivalent stacks to the left without touching the crafting grid or output. */
+	private void organizeStock()
+	{
+		boolean changed = false;
+		for(int from = FIRST_INPUT + 1; from <= LAST_INPUT; from++)
+		{
+			ItemStack stack = inventory[from];
+			if(stack == null)
+			{
+				continue;
+			}
+			for(int to = FIRST_INPUT; to < from; to++)
+			{
+				ItemStack destination = inventory[to];
+				if(destination == null)
+				{
+					inventory[to] = stack;
+					inventory[from] = null;
+					changed = true;
+					break;
+				}
+				if(InventoryUtils.areItemsStackable(stack, destination))
+				{
+					int space = Math.min(destination.getMaxStackSize(), getInventoryStackLimit()) - destination.stackSize;
+					if(space > 0)
+					{
+						int moved = Math.min(space, stack.stackSize);
+						destination.stackSize += moved;
+						stack.stackSize -= moved;
+						changed = true;
+						if(stack.stackSize == 0)
+						{
+							inventory[from] = null;
+							break;
+						}
+					}
+				}
+			}
+		}
+		if(changed)
+		{
+			super.markDirty();
+		}
+	}
 	
 	private ItemStack tryMoveToInput(ItemStack stack)
 	{
@@ -521,15 +580,38 @@ public class TileEntityFormulaicAssemblicator extends TileEntityElectricBlock im
 	@Override
 	public boolean isItemValidForSlot(int slotID, ItemStack itemstack)
 	{
-		if(slotID >= 3 && slotID <= 20)
+		if(slotID >= FIRST_INPUT && slotID <= LAST_INPUT)
 		{
 			if(formula == null)
 			{
 				return true;
 			}
-			else {
+			if(!stockControl)
+			{
 				return formula.isIngredient(worldObj, itemstack);
 			}
+
+			int positions = formula.getIngredientPositions(worldObj, itemstack);
+			if(positions == 0)
+			{
+				return false;
+			}
+			if(inventory[slotID] != null && InventoryUtils.areItemsStackable(itemstack, inventory[slotID]))
+			{
+				return true;
+			}
+			int[] reservations = new int[LAST_INPUT - FIRST_INPUT + 1];
+			int[] visited = new int[reservations.length];
+			for(int i = FIRST_INPUT; i <= LAST_INPUT; i++)
+			{
+				ItemStack stock = inventory[i];
+				if(i != slotID && stock != null)
+				{
+					int matches = InventoryUtils.areItemsStackable(stock, itemstack) ? positions : formula.getIngredientPositions(worldObj, stock);
+					reserveStockSlot(matches, reservations, visited, i);
+				}
+			}
+			return reserveStockSlot(positions, reservations, visited, LAST_INPUT + 1);
 		}
 		else if(slotID == 1)
 		{
@@ -539,12 +621,32 @@ public class TileEntityFormulaicAssemblicator extends TileEntityElectricBlock im
 		return false;
 	}
 
+	/** Each crafting position has two supply slots. An interchangeable ingredient may move to another matching position. */
+	private static boolean reserveStockSlot(int positions, int[] reservations, int[] visited, int attempt)
+	{
+		for(int slot = 0; slot < reservations.length; slot++)
+		{
+			if((positions & (1 << (slot / 2))) == 0 || visited[slot] == attempt)
+			{
+				continue;
+			}
+			visited[slot] = attempt;
+			if(reservations[slot] == 0 || reserveStockSlot(reservations[slot], reservations, visited, attempt))
+			{
+				reservations[slot] = positions;
+				return true;
+			}
+		}
+		return false;
+	}
+
 	@Override
 	public void readFromNBT(NBTTagCompound nbtTags)
 	{
 		super.readFromNBT(nbtTags);
 		
 		autoMode = nbtTags.getBoolean("autoMode");
+		stockControl = nbtTags.getBoolean("stockControl");
 		operatingTicks = nbtTags.getInteger("operatingTicks");
 		controlType = RedstoneControl.values()[nbtTags.getInteger("controlType")];
 		pulseOperations = nbtTags.getInteger("pulseOperations");
@@ -556,6 +658,7 @@ public class TileEntityFormulaicAssemblicator extends TileEntityElectricBlock im
 		super.writeToNBT(nbtTags);
 
 		nbtTags.setBoolean("autoMode", autoMode);
+		nbtTags.setBoolean("stockControl", stockControl);
 		nbtTags.setInteger("operatingTicks", operatingTicks);
 		nbtTags.setInteger("controlType", controlType.ordinal());
 		nbtTags.setInteger("pulseOperations", pulseOperations);
@@ -594,6 +697,11 @@ public class TileEntityFormulaicAssemblicator extends TileEntityElectricBlock im
 					moveItemsToInput(true);
 				}
 			}
+			else if(type == 5 && formula != null)
+			{
+				stockControl = !stockControl;
+				markDirty();
+			}
 			
 			return;
 		}
@@ -627,6 +735,7 @@ public class TileEntityFormulaicAssemblicator extends TileEntityElectricBlock im
 					formula = null;
 				}
 			}
+			stockControl = dataStream.isReadable() && dataStream.readBoolean();
 		}
 	}
 
@@ -667,10 +776,24 @@ public class TileEntityFormulaicAssemblicator extends TileEntityElectricBlock im
 		else {
 			data.add(false);
 		}
-		
-		needsFormulaUpdate = false;
+		data.add(stockControl);
 		
 		return data;
+	}
+
+	@Override
+	public void open(EntityPlayer player)
+	{
+		super.open(player);
+		needsFormulaUpdate = true;
+	}
+
+	@Override
+	public void updateEntity()
+	{
+		super.updateEntity();
+		// Every viewer receives the same formula before the next tick.
+		needsFormulaUpdate = false;
 	}
 	
 	@Override

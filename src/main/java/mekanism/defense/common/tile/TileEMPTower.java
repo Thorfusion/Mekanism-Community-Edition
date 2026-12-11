@@ -46,8 +46,21 @@ public class TileEMPTower extends TileEntityElectricBlock implements IBoundingBl
     public TileEMPTower()
     {
     	super("EMPTower", 10000000);
-        RadarRegistry.register(this);
         updateCapacity();
+    }
+
+    @Override
+    public void validate()
+    {
+        super.validate();
+        RadarRegistry.register(this);
+    }
+
+    @Override
+    public void onChunkUnload()
+    {
+        RadarRegistry.unregister(this);
+        super.onChunkUnload();
     }
     
     @Override
@@ -118,18 +131,7 @@ public class TileEMPTower extends TileEntityElectricBlock implements IBoundingBl
 	        
 	        if(dataStream.readBoolean())
 	        {
-	        	switch (this.empMode)
-	            {
-	                default:
-	                    new BlastEMP(this.worldObj, null, this.xCoord, this.yCoord, this.zCoord, this.empRadius).setEffectBlocks().setEffectEntities().explode();
-	                    break;
-	                case 1:
-	                    new BlastEMP(this.worldObj, null, this.xCoord, this.yCoord, this.zCoord, this.empRadius).setEffectEntities().explode();
-	                    break;
-	                case 2:
-	                    new BlastEMP(this.worldObj, null, this.xCoord, this.yCoord, this.zCoord, this.empRadius).setEffectBlocks().explode();
-	                    break;
-	            }
+                emitPulse();
 	        }
 	        
 	        if(prev != empRadius)
@@ -199,6 +201,23 @@ public class TileEMPTower extends TileEntityElectricBlock implements IBoundingBl
         par1NBTTagCompound.setByte("muoShi", this.empMode);
     }
 
+    private void emitPulse()
+    {
+        BlastEMP pulse = new BlastEMP(this, empRadius);
+        switch (empMode)
+        {
+            case 1:
+                pulse.setEffectMissiles();
+                break;
+            case 2:
+                pulse.setEffectBlocks().setEffectEquipment();
+                break;
+            default:
+                pulse.setEffectBlocks().setEffectEntities();
+        }
+        pulse.explode();
+    }
+
     //@Callback(limit = 1)
     public boolean fire()
     {
@@ -208,18 +227,7 @@ public class TileEMPTower extends TileEntityElectricBlock implements IBoundingBl
 	        {
 	            if (isReady())
 	            {
-	                switch (this.empMode)
-	                {
-	                    default:
-	                        new BlastEMP(this.worldObj, null, this.xCoord, this.yCoord, this.zCoord, this.empRadius).setEffectBlocks().setEffectEntities().explode();
-	                        break;
-	                    case 1:
-	                        new BlastEMP(this.worldObj, null, this.xCoord, this.yCoord, this.zCoord, this.empRadius).setEffectEntities().explode();
-	                        break;
-	                    case 2:
-	                        new BlastEMP(this.worldObj, null, this.xCoord, this.yCoord, this.zCoord, this.empRadius).setEffectBlocks().explode();
-	                        break;
-	                }
+                emitPulse();
 	                
 	                setEnergy(getEnergy()-energyToUse);
 	                this.cooldownTicks = getMaxCooldown();

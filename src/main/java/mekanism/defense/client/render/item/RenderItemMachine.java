@@ -61,18 +61,17 @@ public class RenderItemMachine implements IItemRenderer
             GL11.glScalef(0.4f, 0.4f, 0.4f);
 
             FMLClientHandler.instance().getClient().renderEngine.bindTexture(RenderLauncherBase.getTexture(tier.ordinal()));
-            RenderLauncherBase.MODEL_BASE.render(0.0625F);
-            RenderLauncherBase.MODEL_RAIL.render(0.0625F);
+            RenderLauncherBase.renderBase(tier.ordinal());
         }
         else if (metadata == MachineData.LauncherScreen.ordinal())
         {
         	BaseTier tier = ((ItemBlockMachine)item.getItem()).getBaseTier(item);
-            if (tier == BaseTier.ELITE)
+            if (RenderLauncherScreen.usesDeskModel(tier.ordinal()))
             {
                 GL11.glRotatef(180F, 1.0F, 0.0F, 0.0F);
                 GL11.glScalef(0.8F, 0.8F, 0.8F);
                 GL11.glTranslatef(0.0F, -0.8F, 0.0F);
-                FMLClientHandler.instance().getClient().renderEngine.bindTexture(RenderLauncherScreen.TEXTURE_FILE_2);
+                FMLClientHandler.instance().getClient().renderEngine.bindTexture(RenderLauncherScreen.getTexture(tier.ordinal()));
                 RenderLauncherScreen.renderT3(FMLClientHandler.instance().getClient().renderEngine);
             }
             else
@@ -81,7 +80,7 @@ public class RenderItemMachine implements IItemRenderer
                 GL11.glRotatef(180f, 0f, 0f, 1f);
                 GL11.glRotatef(180f, 0f, 180f, 1f);
                 FMLClientHandler.instance().getClient().renderEngine.bindTexture(RenderLauncherScreen.getTexture(tier.ordinal()));
-                RenderLauncherScreen.MODEL_T1.render(0.0625F);
+                RenderLauncherScreen.renderPanel(tier.ordinal());
             }
         }
         else if (metadata == MachineData.LauncherFrame.ordinal())
@@ -91,7 +90,7 @@ public class RenderItemMachine implements IItemRenderer
             GL11.glRotatef(180f, 0f, 0f, 1f);
             GL11.glScalef(0.8f, 0.4f, 0.8f);
 
-            FMLClientHandler.instance().getClient().renderEngine.bindTexture(RenderLauncherFrame.TEXTURE_FILE);
+            FMLClientHandler.instance().getClient().renderEngine.bindTexture(RenderLauncherFrame.getTexture(tier.ordinal()));
 
             RenderLauncherFrame.MODEL.render(0.0625F);
         }

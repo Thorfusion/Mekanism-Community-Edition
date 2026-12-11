@@ -42,6 +42,7 @@ import defense.common.base.IChunkLoadHandler;
 import defense.common.explosion.Explosion;
 import defense.common.explosive.ExplosiveRegistry;
 import defense.common.tile.TileCruiseLauncher;
+import defense.common.tile.TileLauncherBase;
 
 /** @Author - Calclavia */
 public class EntityMissile extends Entity implements IChunkLoadHandler, IExplosiveContainer, IEntityAdditionalSpawnData, IMissile, ITarget
@@ -93,7 +94,9 @@ public class EntityMissile extends Entity implements IChunkLoadHandler, IExplosi
     // For cluster missile
     public int missileCount = 0;
 
-    public double daoDanGaoDu = 2;
+    /** Distance from the model origin to the nozzle, in blocks. */
+    public static final double NOZZLE_OFFSET = 24D / 16;
+    public double daoDanGaoDu = NOZZLE_OFFSET;
 
     private boolean setExplode;
     private boolean setNormalExplode;
@@ -129,7 +132,7 @@ public class EntityMissile extends Entity implements IChunkLoadHandler, IExplosi
     {
         this(world);
         
-        explosiveID = explosiveId;
+        setPayload(explosiveId);
         startPos = start;
         launcherPos = launcher;
 
@@ -147,7 +150,7 @@ public class EntityMissile extends Entity implements IChunkLoadHandler, IExplosi
     {
         this(world);
         
-        explosiveID = id;
+        setPayload(id);
         launcherPos = startPos = start;
         missileType = MissileType.LAUNCHER;
         protectionTime = 0;
@@ -188,7 +191,7 @@ public class EntityMissile extends Entity implements IChunkLoadHandler, IExplosi
     public void readSpawnData(ByteBuf data)
     {
         try {
-            explosiveID = data.readInt();
+            setPayload(data.readInt());
             missileType = MissileType.values()[data.readInt()];
             startPos = new Pos3D(data.readDouble(), data.readDouble(), data.readDouble());
             launcherPos = new Pos3D(data.readInt(), data.readInt(), data.readInt());
@@ -256,7 +259,10 @@ public class EntityMissile extends Entity implements IChunkLoadHandler, IExplosi
     {
         dataWatcher.addObject(16, -1);
         dataWatcher.addObject(17, 0);
-        chunkLoaderInit(ForgeChunkManager.requestTicket(DefenseTech.INSTANCE, worldObj, Type.ENTITY));
+        if (!worldObj.isRemote && Settings.LOAD_CHUNKS)
+        {
+            chunkLoaderInit(ForgeChunkManager.requestTicket(DefenseTech.INSTANCE, worldObj, Type.ENTITY));
+        }
     }
 
     @Override
@@ -391,12 +397,13 @@ public class EntityMissile extends Entity implements IChunkLoadHandler, IExplosi
                         motionZ = xiaoDanMotion.zPos;
                     }
 
-                    rotationPitch = (float)(Math.atan(motionY / (Math.sqrt(motionX * motionX + motionZ * motionZ))) * 180 / Math.PI);
-
-                    // Look at the next point
-                    rotationYaw = (float)(Math.atan2(motionX, motionZ) * 180 / Math.PI);
+                    faceMotion();
 
                     ((Explosion)ExplosiveRegistry.get(explosiveID)).update(this);
+                    if (isDead)
+                    {
+                        return;
+                    }
 
                     Block block = worldObj.getBlock((int)posX, (int)posY, (int)posZ);
 
@@ -428,12 +435,13 @@ public class EntityMissile extends Entity implements IChunkLoadHandler, IExplosi
                     else {
                         motionY -= acceleration;
 
-                        rotationPitch = (float)(Math.atan(motionY / (Math.sqrt(motionX * motionX + motionZ * motionZ))) * 180 / Math.PI);
-
-                        // Look at the next point
-                        rotationYaw = (float)(Math.atan2(motionX, motionZ) * 180 / Math.PI);
+                        faceMotion();
 
                         ((Explosion)ExplosiveRegistry.get(explosiveID)).update(this);
+                        if (isDead)
+                        {
+                            return;
+                        }
 
                         moveEntity(motionX, motionY, motionZ);
 
@@ -441,6 +449,7 @@ public class EntityMissile extends Entity implements IChunkLoadHandler, IExplosi
                         if(isCollided)
                         {
                             explode();
+                            return;
                         }
 
                         // If the missile is commanded to explode before impact
@@ -450,15 +459,14 @@ public class EntityMissile extends Entity implements IChunkLoadHandler, IExplosi
                             {
                                 targetHeight = 0;
                                 explode();
+                                return;
                             }
                         }
                     }
                 }
             }
             else {
-                rotationPitch = (float)(Math.atan(motionY / (Math.sqrt(motionX * motionX + motionZ * motionZ))) * 180 / Math.PI);
-                // Look at the next point
-                rotationYaw = (float)(Math.atan2(motionX, motionZ) * 180 / Math.PI);
+                faceMotion();
             }
 
             lastTickPosX = posX;
@@ -476,6 +484,18 @@ public class EntityMissile extends Entity implements IChunkLoadHandler, IExplosi
 
             if(launcher != null)
             {
+                if (launcher instanceof TileLauncherBase)
+                {
+                    TileLauncherBase base = (TileLauncherBase)launcher;
+                    if (!worldObj.isRemote && (!base.isItemValidForSlot(0, base.getStackInSlot(0))
+                          || base.getStackInSlot(0).getItemDamage() != explosiveID
+                          || (base.missile != null && base.missile != this)))
+                    {
+                        setDead();
+                        return;
+                    }
+                    setPosition(base.getLaunchCenterX(), base.getLoadedMissileY(getExplosiveType().getTier()), base.getLaunchCenterZ());
+                }
                 launcher.setContainingMissile(this);
 
                 /** Rotate the missile to the cruise launcher's rotation. */
@@ -562,35 +582,36 @@ public class EntityMissile extends Entity implements IChunkLoadHandler, IExplosi
         return height / 2 + motionY;
     }
 
+    private void faceMotion()
+    {
+        double horizontalSpeed = Math.sqrt(motionX * motionX + motionZ * motionZ);
+        if (horizontalSpeed > 0 || motionY != 0)
+        {
+            rotationPitch = (float)Math.toDegrees(Math.atan2(motionY, horizontalSpeed));
+            if (horizontalSpeed > 0)
+            {
+                rotationYaw = (float)Math.toDegrees(Math.atan2(motionX, motionZ));
+            }
+        }
+    }
+
     private void spawnMissileSmoke()
     {
         if(worldObj.isRemote)
         {
-            Pos3D position = new Pos3D(this);
-            // The distance of the smoke relative
-            // to the missile.
-            double distance = -daoDanGaoDu - 0.2f;
-            Pos3D delta = new Pos3D();
-            // The delta Y of the smoke.
-            delta.yPos = Math.sin(Math.toRadians(rotationPitch)) * distance;
-            // The horizontal distance of the
-            // smoke.
-            double dH = Math.cos(Math.toRadians(rotationPitch)) * distance;
-            // The delta X and Z.
-            delta.xPos = Math.sin(Math.toRadians(rotationYaw)) * dH;
-            delta.zPos = Math.cos(Math.toRadians(rotationYaw)) * dH;
-
-            position.translate(delta);
-            worldObj.spawnParticle("flame", position.xPos, position.yPos, position.zPos, 0, 0, 0);
-            DefenseTech.proxy.spawnParticle("missile_smoke", worldObj, position, 4, 2);
-            position.rotatePitch(this.rotationPitch);
-            position.rotateYaw(this.rotationYaw);
-            position.scale(1 - 0.001 * Math.random());
-            DefenseTech.proxy.spawnParticle("missile_smoke", worldObj, position, 4, 2);
-            position.scale(1 - 0.001 * Math.random());
-            DefenseTech.proxy.spawnParticle("missile_smoke", worldObj, position, 4, 2);
-            position.scale(1 - 0.001 * Math.random());
-            DefenseTech.proxy.spawnParticle("missile_smoke", worldObj, position, 4, 2);
+            double pitch = Math.toRadians(rotationPitch);
+            double yaw = Math.toRadians(rotationYaw);
+            double distance = daoDanGaoDu * (missileType == MissileType.CruiseMissile ? 0.5D : 1D) + 0.1D;
+            double horizontal = Math.cos(pitch) * distance;
+            Pos3D exhaust = new Pos3D(posX - Math.sin(yaw) * horizontal, posY - Math.sin(pitch) * distance,
+                  posZ - Math.cos(yaw) * horizontal);
+            worldObj.spawnParticle("flame", exhaust.xPos, exhaust.yPos, exhaust.zPos, 0, 0, 0);
+            for (int i = 0; i < 4; i++)
+            {
+                Pos3D puff = exhaust.clone().translate((rand.nextDouble() - 0.5) * 0.2,
+                      (rand.nextDouble() - 0.5) * 0.2, (rand.nextDouble() - 0.5) * 0.2);
+                DefenseTech.proxy.spawnParticle("missile_smoke", worldObj, puff, 4, 2);
+            }
         }
     }
 
@@ -664,6 +685,7 @@ public class EntityMissile extends Entity implements IChunkLoadHandler, IExplosi
         if(chunkTicket != null)
         {
             ForgeChunkManager.releaseTicket(chunkTicket);
+            chunkTicket = null;
         }
 
         super.setDead();
@@ -742,11 +764,23 @@ public class EntityMissile extends Entity implements IChunkLoadHandler, IExplosi
         launcherPos = Pos3D.read(nbt.getCompoundTag("launcherPos"));
         acceleration = nbt.getFloat("acceleration");
         targetHeight = nbt.getInteger("targetHeight");
-        explosiveID = nbt.getInteger("explosiveID");
+        setPayload(nbt.getInteger("explosiveID"));
         airborneTicks = nbt.getInteger("airborneTicks");
         lockHeight = nbt.getDouble("lockHeight");
         missileType = MissileType.values()[nbt.getInteger("missileType")];
         nbtData = nbt.getCompoundTag("data");
+    }
+
+    private void setPayload(int id)
+    {
+        explosiveID = id;
+        IExplosive payload = ExplosiveRegistry.get(id);
+        boolean ultimate = payload != null && payload.getTier() == 4;
+        daoDanGaoDu = ultimate ? 2 * NOZZLE_OFFSET : NOZZLE_OFFSET;
+        // The Ultimate deck is two blocks deep beneath the docked missile.
+        yOffset = ultimate ? 1.5F : 0F;
+        setSize(ultimate ? 2F : 1F, ultimate ? 6F : 1F);
+        setPosition(posX, posY, posZ);
     }
 
     @Override

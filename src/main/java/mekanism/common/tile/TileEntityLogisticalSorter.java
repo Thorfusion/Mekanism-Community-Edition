@@ -52,6 +52,8 @@ public class TileEntityLogisticalSorter extends TileEntityElectricBlock implemen
 
 	public boolean roundRobin;
 
+	public boolean singleItem;
+
 	public int rrIndex = 0;
 
 	public final int MAX_DELAY = 10;
@@ -97,7 +99,6 @@ public class TileEntityLogisticalSorter extends TileEntityElectricBlock implemen
 					IInventory inventory = InventoryUtils.checkChestInv((IInventory)back);
 
 					boolean sentItems = false;
-					int min = 0;
 
 					outer:
 					for(TransporterFilter filter : filters)
@@ -105,16 +106,17 @@ public class TileEntityLogisticalSorter extends TileEntityElectricBlock implemen
 						inner:
 						for(StackSearcher search = new StackSearcher(inventory, ForgeDirection.getOrientation(facing).getOpposite()); search.i >= 0;)
 						{
-							InvStack invStack = filter.getStackFromInventory(search);
+							InvStack invStack = filter.getStackFromInventory(search, singleItem);
 
 							if(invStack == null || invStack.getStack() == null)
 							{
 								break inner;
 							}
 
-							if(filter.canFilter(invStack.getStack()))
+							if(filter.canFilter(invStack.getStack(), singleItem))
 							{
-								if(filter instanceof TItemStackFilter)
+								int min = 0;
+								if(!singleItem && filter instanceof TItemStackFilter)
 								{
 									TItemStackFilter itemFilter = (TItemStackFilter)filter;
 
@@ -177,6 +179,11 @@ public class TileEntityLogisticalSorter extends TileEntityElectricBlock implemen
 	public ItemStack emitItemToTransporter(TileEntity front, InvStack inInventory, EnumColor filterColor, int min)
 	{
 		ItemStack used = null;
+		ItemStack offered = inInventory.getStack();
+		if(singleItem)
+		{
+			offered.stackSize = 1;
+		}
 
 		if(front instanceof ITransporterTile)
 		{
@@ -184,29 +191,29 @@ public class TileEntityLogisticalSorter extends TileEntityElectricBlock implemen
 
 			if(!roundRobin)
 			{
-				ItemStack rejects = TransporterUtils.insert(this, transporter, inInventory.getStack(), filterColor, true, min);
+				ItemStack rejects = TransporterUtils.insert(this, transporter, offered, filterColor, true, min);
 
-				if(TransporterManager.didEmit(inInventory.getStack(), rejects))
+				if(TransporterManager.didEmit(offered, rejects))
 				{
-					used = TransporterManager.getToUse(inInventory.getStack(), rejects);
+					used = TransporterManager.getToUse(offered, rejects);
 				}
 			}
 			else {
-				ItemStack rejects = TransporterUtils.insertRR(this, transporter, inInventory.getStack(), filterColor, true, min);
+				ItemStack rejects = TransporterUtils.insertRR(this, transporter, offered, filterColor, true, min);
 
-				if(TransporterManager.didEmit(inInventory.getStack(), rejects))
+				if(TransporterManager.didEmit(offered, rejects))
 				{
-					used = TransporterManager.getToUse(inInventory.getStack(), rejects);
+					used = TransporterManager.getToUse(offered, rejects);
 				}
 			}
 		}
 		else if(front instanceof IInventory)
 		{
-			ItemStack rejects = InventoryUtils.putStackInInventory((IInventory)front, inInventory.getStack(), facing, false);
+			ItemStack rejects = InventoryUtils.putStackInInventory((IInventory)front, offered, facing, false);
 
-			if(TransporterManager.didEmit(inInventory.getStack(), rejects))
+			if(TransporterManager.didEmit(offered, rejects))
 			{
-				used = TransporterManager.getToUse(inInventory.getStack(), rejects);
+				used = TransporterManager.getToUse(offered, rejects);
 			}
 		}
 		
@@ -227,6 +234,7 @@ public class TileEntityLogisticalSorter extends TileEntityElectricBlock implemen
 
 		nbtTags.setBoolean("autoEject", autoEject);
 		nbtTags.setBoolean("roundRobin", roundRobin);
+		nbtTags.setBoolean("singleItem", singleItem);
 
 		nbtTags.setInteger("rrIndex", rrIndex);
 
@@ -259,6 +267,7 @@ public class TileEntityLogisticalSorter extends TileEntityElectricBlock implemen
 
 		autoEject = nbtTags.getBoolean("autoEject");
 		roundRobin = nbtTags.getBoolean("roundRobin");
+		singleItem = nbtTags.getBoolean("singleItem");
 
 		rrIndex = nbtTags.getInteger("rrIndex");
 
@@ -305,6 +314,11 @@ public class TileEntityLogisticalSorter extends TileEntityElectricBlock implemen
 			{
 				roundRobin = !roundRobin;
 				rrIndex = 0;
+			}
+			else if(type == 5)
+			{
+				singleItem = !singleItem;
+				markDirty();
 			}
 			else if(type == 3)
 			{
@@ -356,6 +370,7 @@ public class TileEntityLogisticalSorter extends TileEntityElectricBlock implemen
 				{
 					filters.add(TransporterFilter.readFromPacket(dataStream));
 				}
+				singleItem = dataStream.isReadable() && dataStream.readBoolean();
 	
 				MekanismUtils.updateBlock(worldObj, xCoord, yCoord, zCoord);
 			}
@@ -376,6 +391,7 @@ public class TileEntityLogisticalSorter extends TileEntityElectricBlock implemen
 	
 				autoEject = dataStream.readBoolean();
 				roundRobin = dataStream.readBoolean();
+				singleItem = dataStream.isReadable() && dataStream.readBoolean();
 	
 				MekanismUtils.updateBlock(worldObj, xCoord, yCoord, zCoord);
 			}
@@ -420,6 +436,7 @@ public class TileEntityLogisticalSorter extends TileEntityElectricBlock implemen
 		{
 			filter.write(data);
 		}
+		data.add(singleItem);
 
 		return data;
 	}
@@ -443,6 +460,7 @@ public class TileEntityLogisticalSorter extends TileEntityElectricBlock implemen
 
 		data.add(autoEject);
 		data.add(roundRobin);
+		data.add(singleItem);
 
 		return data;
 
@@ -613,6 +631,7 @@ public class TileEntityLogisticalSorter extends TileEntityElectricBlock implemen
 
 		nbtTags.setBoolean("autoEject", autoEject);
 		nbtTags.setBoolean("roundRobin", roundRobin);
+		nbtTags.setBoolean("singleItem", singleItem);
 
 		nbtTags.setInteger("rrIndex", rrIndex);
 
@@ -643,6 +662,7 @@ public class TileEntityLogisticalSorter extends TileEntityElectricBlock implemen
 
 		autoEject = nbtTags.getBoolean("autoEject");
 		roundRobin = nbtTags.getBoolean("roundRobin");
+		singleItem = nbtTags.getBoolean("singleItem");
 
 		rrIndex = nbtTags.getInteger("rrIndex");
 
@@ -675,6 +695,7 @@ public class TileEntityLogisticalSorter extends TileEntityElectricBlock implemen
 
 		itemStack.stackTagCompound.setBoolean("autoEject", autoEject);
 		itemStack.stackTagCompound.setBoolean("roundRobin", roundRobin);
+		itemStack.stackTagCompound.setBoolean("singleItem", singleItem);
 
 		NBTTagList filterTags = new NBTTagList();
 
@@ -703,6 +724,7 @@ public class TileEntityLogisticalSorter extends TileEntityElectricBlock implemen
 
 			autoEject = itemStack.stackTagCompound.getBoolean("autoEject");
 			roundRobin = itemStack.stackTagCompound.getBoolean("roundRobin");
+			singleItem = itemStack.stackTagCompound.getBoolean("singleItem");
 
 			if(itemStack.stackTagCompound.hasKey("filters"))
 			{

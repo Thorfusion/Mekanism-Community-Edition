@@ -56,6 +56,7 @@ public class MekanismClient extends Mekanism
 		SoundHandler.soundMaps.clear();
 
 		Mekanism.proxy.loadConfiguration();
+		Mekanism.proxy.restoreLocalFuelMode();
 
 		Mekanism.logger.info("Reloaded config.");
 	}
