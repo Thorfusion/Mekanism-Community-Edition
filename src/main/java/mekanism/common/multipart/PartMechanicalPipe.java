@@ -95,39 +95,12 @@ public class PartMechanicalPipe extends PartTransmitter<IFluidHandler, FluidNetw
 
 	private FluidStack getSaveShare()
 	{
-		if(getTransmitter().hasTransmitterNetwork() && getTransmitter().getTransmitterNetwork().buffer != null)
+		FluidNetwork network = getTransmitter().getTransmitterNetwork();
+		if(unloaded || network == null || !network.transmitters.contains(getTransmitter()))
 		{
-			int remain = getTransmitter().getTransmitterNetwork().buffer.amount%getTransmitter().getTransmitterNetwork().transmitters.size();
-			int toSave = getTransmitter().getTransmitterNetwork().buffer.amount/getTransmitter().getTransmitterNetwork().transmitters.size();
-
-			if(getTransmitter().getTransmitterNetwork().transmitters.iterator().next().equals(getTransmitter()))
-			{
-				toSave += remain;
-			}
-
-			return PipeUtils.copy(getTransmitter().getTransmitterNetwork().buffer, toSave);
+			return buffer.getFluid();
 		}
-
-		return null;
-	}
-
-	@Override
-	public void onChunkUnload()
-	{
-		if(!world().isRemote && getTransmitter().hasTransmitterNetwork())
-		{
-			if(lastWrite != null && getTransmitter().getTransmitterNetwork().buffer != null)
-			{
-				getTransmitter().getTransmitterNetwork().buffer.amount -= lastWrite.amount;
-
-				if(getTransmitter().getTransmitterNetwork().buffer.amount <= 0)
-				{
-					getTransmitter().getTransmitterNetwork().buffer = null;
-				}
-			}
-		}
-
-		super.onChunkUnload();
+		return network.buffer == null ? null : PipeUtils.copy(network.buffer, network.getSaveShare(getTransmitter(), network.buffer.amount));
 	}
 
 	@Override
@@ -151,6 +124,8 @@ public class PartMechanicalPipe extends PartTransmitter<IFluidHandler, FluidNetw
 	public void save(NBTTagCompound nbtTags)
 	{
 		super.save(nbtTags);
+		// Forge saves the chunk before the queued tile unload callback withdraws this share.
+		lastWrite = getSaveShare();
 
 		if(lastWrite != null && lastWrite.amount > 0)
 		{
@@ -324,6 +299,7 @@ public class PartMechanicalPipe extends PartTransmitter<IFluidHandler, FluidNetw
 		if(tier.ordinal() < BaseTier.ULTIMATE.ordinal() && tierOrdinal == tier.ordinal()+1)
 		{
 			tier = PipeTier.values()[tier.ordinal()+1];
+			buffer.setCapacity(getCapacity());
 			
 			markDirtyTransmitters();
 			sendDesc = true;

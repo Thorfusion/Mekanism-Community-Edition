@@ -253,6 +253,10 @@ info.tracker.tooltip=Left Click on a mob (players aswell), and I will point to i
 
 ## Config Gui
 defensetech.configgui.ctgy.general=General Settings
+defensetech.configgui.ctgy.client=Client Settings
+defensetech.configgui.ctgy.client.tooltip=Local rendering settings for DefenseTech
+defensetech.configgui.legacyModels=Use Legacy Models
+defensetech.configgui.legacyModels.tooltip=Use the original missile, launcher, control panel and explosive block models with a compatible resource pack. Restart Minecraft to apply.
 defensetech.configgui.ctgy.explosives=Explosive Settings
 
 ## Config Tooltips

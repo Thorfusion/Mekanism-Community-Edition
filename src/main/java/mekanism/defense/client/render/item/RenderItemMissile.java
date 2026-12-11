@@ -1,7 +1,5 @@
 package defense.client.render.item;
 
-import java.util.HashMap;
-
 import net.minecraft.item.ItemStack;
 import net.minecraftforge.client.IItemRenderer;
 
@@ -10,7 +8,7 @@ import org.lwjgl.opengl.GL11;
 import cpw.mods.fml.client.FMLClientHandler;
 import cpw.mods.fml.relauncher.Side;
 import cpw.mods.fml.relauncher.SideOnly;
-import defense.client.model.missile.ModelMissileBase;
+import defense.client.ClientProxy;
 import defense.client.render.entity.RenderMissile;
 import defense.common.explosion.Explosion;
 import defense.common.explosive.ExplosiveRegistry;
@@ -19,8 +17,6 @@ import defense.common.item.ItemMissile;
 @SideOnly(Side.CLIENT)
 public class RenderItemMissile implements IItemRenderer
 {
-    HashMap<Explosion, ModelMissileBase> cache = new HashMap<Explosion, ModelMissileBase>();
-
     @Override
     public boolean handleRenderType(ItemStack item, ItemRenderType type)
     {
@@ -57,6 +53,11 @@ public class RenderItemMissile implements IItemRenderer
 					scale = scale / 1.7f;
 					right = 0.5f;
 				}
+				else if (ClientProxy.legacyModels && missile.getTier() == 4)
+				{
+					scale = scale / 1.4f;
+					right = 0.2f;
+				}
 				GL11.glTranslatef(right, 0f, 0f);
 			}
 			if (type == ItemRenderType.EQUIPPED_FIRST_PERSON || type == ItemRenderType.EQUIPPED)
@@ -80,15 +81,7 @@ public class RenderItemMissile implements IItemRenderer
 
             FMLClientHandler.instance().getClient().renderEngine.bindTexture(missile.getMissileResource());
 
-            synchronized (RenderMissile.cache)
-            {
-                if (!RenderMissile.cache.containsKey(missile))
-                {
-                    RenderMissile.cache.put(missile, missile.getMissileModel());
-                }
-
-                RenderMissile.cache.get(missile).render(0.0625F);
-            }
+            RenderMissile.renderModel(missile);
         }
     }
 }

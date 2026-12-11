@@ -156,6 +156,7 @@ public abstract class DynamicNetwork<A, N extends DynamicNetwork<A, N>> implemen
         }
 
         //Clamp the new buffer
+        updateCapacity();
         clampBuffer();
 
         //Update all shares

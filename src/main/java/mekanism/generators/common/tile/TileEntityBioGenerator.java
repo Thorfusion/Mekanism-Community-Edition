@@ -253,8 +253,8 @@ public class TileEntityBioGenerator extends TileEntityGenerator implements IGasH
 				fuelTank.setGas(null);
 			}
 
-			legacyFuel = dataStream.readInt();
 			output = dataStream.readDouble();
+			legacyFuel = dataStream.isReadable(4) ? dataStream.readInt() : 0;
 		}
 	}
 
@@ -283,8 +283,8 @@ public class TileEntityBioGenerator extends TileEntityGenerator implements IGasH
 			data.add(false);
 		}
 
-		data.add(legacyFuel);
 		data.add(output);
+		data.add(legacyFuel);
 
 		return data;
 	}

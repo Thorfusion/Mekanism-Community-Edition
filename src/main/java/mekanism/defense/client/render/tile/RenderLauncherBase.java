@@ -9,8 +9,13 @@ import org.lwjgl.opengl.GL11;
 
 import cpw.mods.fml.relauncher.Side;
 import cpw.mods.fml.relauncher.SideOnly;
+import defense.client.ClientProxy;
 import defense.client.model.tile.ModelLauncherBaseT1;
+import defense.client.model.tile.ModelLauncherBaseT2;
+import defense.client.model.tile.ModelLauncherBaseT3;
 import defense.client.model.tile.ModelLauncherRailT1;
+import defense.client.model.tile.ModelLauncherRailT2;
+import defense.client.model.tile.ModelLauncherRailT3;
 import defense.common.Reference;
 import defense.common.tile.TileLauncherBase;
 
@@ -23,6 +28,14 @@ public class RenderLauncherBase extends TileEntitySpecialRenderer
 
     public static final ModelLauncherBaseT1 MODEL_BASE = new ModelLauncherBaseT1();
     public static final ModelLauncherRailT1 MODEL_RAIL = new ModelLauncherRailT1();
+
+    private static class LegacyModels
+    {
+        static final ModelLauncherBaseT2 BASE_T2 = new ModelLauncherBaseT2();
+        static final ModelLauncherRailT2 RAIL_T2 = new ModelLauncherRailT2();
+        static final ModelLauncherBaseT3 BASE_T3 = new ModelLauncherBaseT3();
+        static final ModelLauncherRailT3 RAIL_T3 = new ModelLauncherRailT3();
+    }
 
     @Override
     public void renderTileEntityAt(TileEntity tileentity, double x, double y, double z, float f)
@@ -43,11 +56,33 @@ public class RenderLauncherBase extends TileEntitySpecialRenderer
         }
 
         this.bindTexture(getTexture(tileEntity.getTier()));
-        MODEL_BASE.render(0.0625F);
-        MODEL_RAIL.render(0.0625F);
+        renderBase(tileEntity.getTier());
 
         GL11.glEnable(GL11.GL_CULL_FACE);
         GL11.glPopMatrix();
+    }
+
+    public static void renderBase(int tier)
+    {
+        if (ClientProxy.legacyModels && tier == 1)
+        {
+            LegacyModels.BASE_T2.render(0.0625F);
+            LegacyModels.RAIL_T2.render(0.0625F);
+            GL11.glRotatef(180F, 0F, 180F, 1F);
+            LegacyModels.RAIL_T2.render(0.0625F);
+        }
+        else if (ClientProxy.legacyModels && tier == 2)
+        {
+            LegacyModels.BASE_T3.render(0.0625F);
+            LegacyModels.RAIL_T3.render(0.0625F);
+            GL11.glRotatef(180F, 0F, 180F, 1F);
+            LegacyModels.RAIL_T3.render(0.0625F);
+        }
+        else
+        {
+            MODEL_BASE.render(0.0625F);
+            MODEL_RAIL.render(0.0625F);
+        }
     }
 
     public static ResourceLocation getTexture(int tier)

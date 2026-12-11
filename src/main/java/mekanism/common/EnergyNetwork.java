@@ -46,6 +46,8 @@ public class EnergyNetwork extends DynamicNetwork<EnergyAcceptorWrapper, EnergyN
 	private int visualUpdateDelay = 0;
 	private int shareSaveDelay = 0;
 	private int nextTargetOffset;
+	private long cableStorageCapacity;
+	private int storageMembers;
 
 	public double clientEnergyScale = 0;
 	public double currentPower = 0;
@@ -96,21 +98,16 @@ public class EnergyNetwork extends DynamicNetwork<EnergyAcceptorWrapper, EnergyN
 	@Override
 	public void clampBuffer()
 	{
-		if(buffer.amount > getCapacityAsDouble())
-		{
-			buffer.amount = getCapacityAsDouble();
-		}
-
-		if(buffer.amount < 0)
-		{
-			buffer.amount = 0;
-		}
+		// A mixed-tier split can inherit more than its input limit but still fit in its cables.
+		buffer.amount = Math.max(0, Math.min(buffer.amount, getCableStorageCapacity()));
 	}
 
 	@Override
 	protected void updateMeanCapacity()
 	{
         int numCables = transmitters.size();
+		storageMembers = numCables;
+		cableStorageCapacity = 0;
 
 		if(numCables == 0)
 		{
@@ -123,6 +120,7 @@ public class EnergyNetwork extends DynamicNetwork<EnergyAcceptorWrapper, EnergyN
         for(IGridTransmitter<EnergyAcceptorWrapper, EnergyNetwork> cable : transmitters)
         {
             reciprocalSum += 1.0/(double)cable.getCapacity();
+			cableStorageCapacity += cable.getCapacity();
         }
 
 		meanCapacity = (double)numCables / reciprocalSum;
@@ -138,6 +136,33 @@ public class EnergyNetwork extends DynamicNetwork<EnergyAcceptorWrapper, EnergyN
 	public double getCapacityAsDouble()
 	{
 		return meanCapacity * transmitters.size();
+	}
+
+	private long getCableStorageCapacity()
+	{
+		if(storageMembers != transmitters.size())
+		{
+			updateCapacity();
+		}
+		return cableStorageCapacity;
+	}
+
+	public double getSaveShare(int cableCapacity)
+	{
+		long total = getCableStorageCapacity();
+		return total == 0 ? 0 : (buffer.amount / total) * cableCapacity;
+	}
+
+	@Override
+	public void removeTransmitter(IGridTransmitter<EnergyAcceptorWrapper, EnergyNetwork> cable)
+	{
+		int size = transmitters.size();
+		super.removeTransmitter(cable);
+		if(storageMembers == size && transmitters.size() < size)
+		{
+			storageMembers--;
+			cableStorageCapacity -= cable.getCapacity();
+		}
 	}
     
 	public double getEnergyNeeded()

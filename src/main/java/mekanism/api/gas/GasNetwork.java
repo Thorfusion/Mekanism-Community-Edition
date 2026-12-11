@@ -4,7 +4,7 @@ import com.google.common.collect.Lists;
 import cpw.mods.fml.common.FMLCommonHandler;
 import cpw.mods.fml.common.eventhandler.Event;
 import mekanism.api.Coord4D;
-import mekanism.api.transmitters.DynamicNetwork;
+import mekanism.api.transmitters.IntegerBufferNetwork;
 import mekanism.api.transmitters.IGridTransmitter;
 import net.minecraft.tileentity.TileEntity;
 import net.minecraftforge.common.MinecraftForge;
@@ -18,7 +18,7 @@ import java.util.*;
  * @author aidancbrady
  *
  */
-public class GasNetwork extends DynamicNetwork<IGasHandler, GasNetwork>
+public class GasNetwork extends IntegerBufferNetwork<IGasHandler, GasNetwork>
 {
 	public int transferDelay = 0;
 

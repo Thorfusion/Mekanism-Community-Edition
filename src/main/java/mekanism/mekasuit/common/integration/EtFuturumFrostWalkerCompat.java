@@ -42,41 +42,38 @@ public final class EtFuturumFrostWalkerCompat
         NBTTagList enchantments = boots.getEnchantmentTagList();
         if (hasGrant)
         {
-            // Anvils rebuild the enchantment list, but preserve the grant on the item.
             NBTTagCompound grant = tag.getCompoundTag(GRANT);
-            int oldId = grant.getShort("id");
-            boolean reassigned = oldId != id && oldId >= 0 && oldId < Enchantment.enchantmentsList.length
-                  && Enchantment.enchantmentsList[oldId] != null;
-            int index = findEnchantment(enchantments, oldId, reassigned);
-            if (index >= 0)
+            short original = grant.getShort("original");
+            if (grant.getShort("lvl") > 0)
             {
-                NBTTagCompound entry = enchantments.getCompoundTagAt(index);
-                short applied = grant.getShort("lvl");
-                if (entry.getShort("lvl") == applied)
+                if (updateGrant(boots, enchantments, grant, id, level))
                 {
-                    if (oldId == id && level == applied)
-                    {
-                        if (!entry.getBoolean(GRANT))
-                        {
-                            entry.setBoolean(GRANT, true);
-                        }
-                        return;
-                    }
-                    short original = grant.getShort("original");
-                    if (original > 0)
-                    {
-                        entry.setShort("lvl", original);
-                    }
-                    else
-                    {
-                        enchantments.removeTag(index);
-                        if (enchantments.tagCount() == 0)
-                        {
-                            tag.removeTag("ench");
-                        }
-                    }
+                    return;
                 }
-                entry.removeTag(GRANT);
+                if (id < 0 && original > 0)
+                {
+                    // Retain the player's own level until Frost Walker is registered again.
+                    grant.setShort("lvl", (short)0);
+                    return;
+                }
+            }
+            else if (id < 0)
+            {
+                return;
+            }
+            if (original > 0)
+            {
+                int entry = findEnchantment(enchantments, id, false);
+                if (entry < 0)
+                {
+                    boots.addEnchantment(frostWalker, original);
+                    enchantments = boots.getEnchantmentTagList();
+                }
+                else
+                {
+                    NBTTagCompound existing = enchantments.getCompoundTagAt(entry);
+                    existing.setShort("lvl", (short)Math.max(existing.getShort("lvl"), original));
+                }
             }
             tag.removeTag(GRANT);
         }
@@ -110,6 +107,50 @@ public final class EtFuturumFrostWalkerCompat
         grant.setShort("lvl", (short)level);
         grant.setShort("original", original);
         boots.setTagInfo(GRANT, grant);
+    }
+
+    /** Updates an active grant and returns true when the current enchantment already matches. */
+    private static boolean updateGrant(ItemStack boots, NBTTagList enchantments, NBTTagCompound grant, int id, int level)
+    {
+        int oldId = grant.getShort("id");
+        short applied = grant.getShort("lvl");
+        // Anvils rebuild the list and strip entry markers. A reused ID needs positive ownership.
+        boolean reassigned = oldId != id && oldId >= 0 && oldId < Enchantment.enchantmentsList.length
+              && Enchantment.enchantmentsList[oldId] != null;
+        int index = findEnchantment(enchantments, oldId, reassigned);
+        if (index < 0)
+        {
+            return false;
+        }
+        NBTTagCompound entry = enchantments.getCompoundTagAt(index);
+        if (entry.getShort("lvl") != applied)
+        {
+            entry.removeTag(GRANT);
+            return false;
+        }
+        if (oldId == id && level == applied)
+        {
+            if (!entry.getBoolean(GRANT))
+            {
+                entry.setBoolean(GRANT, true);
+            }
+            return true;
+        }
+        short original = grant.getShort("original");
+        if (oldId == id && original > 0)
+        {
+            entry.setShort("lvl", original);
+            entry.removeTag(GRANT);
+        }
+        else
+        {
+            enchantments.removeTag(index);
+            if (enchantments.tagCount() == 0)
+            {
+                boots.getTagCompound().removeTag("ench");
+            }
+        }
+        return false;
     }
 
     private static int findEnchantment(NBTTagList enchantments, int id, boolean requireMarker)

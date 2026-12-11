@@ -361,7 +361,6 @@ public class TileEntityLogisticalSorter extends TileEntityElectricBlock implemen
 	
 				autoEject = dataStream.readBoolean();
 				roundRobin = dataStream.readBoolean();
-				singleItem = dataStream.readBoolean();
 	
 				filters.clear();
 	
@@ -371,6 +370,7 @@ public class TileEntityLogisticalSorter extends TileEntityElectricBlock implemen
 				{
 					filters.add(TransporterFilter.readFromPacket(dataStream));
 				}
+				singleItem = dataStream.isReadable() && dataStream.readBoolean();
 	
 				MekanismUtils.updateBlock(worldObj, xCoord, yCoord, zCoord);
 			}
@@ -391,7 +391,7 @@ public class TileEntityLogisticalSorter extends TileEntityElectricBlock implemen
 	
 				autoEject = dataStream.readBoolean();
 				roundRobin = dataStream.readBoolean();
-				singleItem = dataStream.readBoolean();
+				singleItem = dataStream.isReadable() && dataStream.readBoolean();
 	
 				MekanismUtils.updateBlock(worldObj, xCoord, yCoord, zCoord);
 			}
@@ -429,7 +429,6 @@ public class TileEntityLogisticalSorter extends TileEntityElectricBlock implemen
 
 		data.add(autoEject);
 		data.add(roundRobin);
-		data.add(singleItem);
 
 		data.add(filters.size());
 
@@ -437,6 +436,7 @@ public class TileEntityLogisticalSorter extends TileEntityElectricBlock implemen
 		{
 			filter.write(data);
 		}
+		data.add(singleItem);
 
 		return data;
 	}

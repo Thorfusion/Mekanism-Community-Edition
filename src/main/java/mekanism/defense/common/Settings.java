@@ -1,9 +1,12 @@
 package defense.common;
 
 import java.io.File;
+import java.io.IOException;
+import java.nio.file.Files;
 
 import net.minecraftforge.common.config.Configuration;
 import cpw.mods.fml.common.Loader;
+import cpw.mods.fml.common.FMLLog;
 
 /** Settings class for various configuration settings.
  * 
@@ -11,7 +14,31 @@ import cpw.mods.fml.common.Loader;
 public class Settings
 {
     /** Configuration file */
-    public static final Configuration CONFIGURATION = new Configuration(new File(Loader.instance().getConfigDir(), Reference.NAME.replace(" ", "") + ".cfg"));
+    public static final Configuration CONFIGURATION = new Configuration(configFile(Loader.instance().getConfigDir()));
+
+    static File configFile(File directory)
+    {
+        File previous = new File(directory, "DefenseTech.cfg");
+        File current = new File(directory, "mekanism/DefenseTech.cfg");
+        if (previous.isFile() && !current.exists())
+        {
+            try
+            {
+                Files.createDirectories(current.getParentFile().toPath());
+                Files.move(previous.toPath(), current.toPath());
+            }
+            catch (IOException failure)
+            {
+                if (!current.isFile())
+                {
+                    FMLLog.warning("DefenseTech could not move %s to %s. Using the existing configuration: %s",
+                            previous, current, failure);
+                    return previous;
+                }
+            }
+        }
+        return current;
+    }
 
     public static boolean USE_FUEL = true;
     public static boolean LOAD_CHUNKS = true;

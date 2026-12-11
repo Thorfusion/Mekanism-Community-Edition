@@ -9,7 +9,10 @@ import org.lwjgl.opengl.GL11;
 
 import cpw.mods.fml.relauncher.Side;
 import cpw.mods.fml.relauncher.SideOnly;
+import defense.client.ClientProxy;
 import defense.client.model.tile.ModelLauncherScreenT1;
+import defense.client.model.tile.ModelLauncherScreenT2;
+import defense.client.model.tile.ModelLauncherScreenT3;
 import defense.common.Reference;
 import defense.common.tile.TileLauncherScreen;
 import mekanism.client.model.ModelSecurityDesk;
@@ -25,6 +28,12 @@ public class RenderLauncherScreen extends TileEntitySpecialRenderer
     public static final ModelLauncherScreenT1 MODEL_T1 = new ModelLauncherScreenT1();
     public static final ModelSecurityDesk MODEL_T3 = new ModelSecurityDesk();
 
+    private static class LegacyModels
+    {
+        static final ModelLauncherScreenT2 SCREEN_T2 = new ModelLauncherScreenT2();
+        static final ModelLauncherScreenT3 SCREEN_T3 = new ModelLauncherScreenT3();
+    }
+
     @Override
     public void renderTileEntityAt(TileEntity var1, double x, double y, double z, float var8)
     {
@@ -33,7 +42,7 @@ public class RenderLauncherScreen extends TileEntitySpecialRenderer
         GL11.glPushMatrix();
         GL11.glTranslatef((float) x + 0.5F, (float) y + 1.5F, (float) z + 0.5F);
 
-        if (tileEntity.getTier() == 2)
+        if (usesDeskModel(tileEntity.getTier()))
         {
             switch (tileEntity.facing)
             {
@@ -70,7 +79,7 @@ public class RenderLauncherScreen extends TileEntitySpecialRenderer
             }
 
             this.bindTexture(getTexture(tileEntity.getTier()));
-            MODEL_T1.render(0.0625F);
+            renderPanel(tileEntity.getTier());
         }
 
         GL11.glPopMatrix();
@@ -78,7 +87,32 @@ public class RenderLauncherScreen extends TileEntitySpecialRenderer
 
     public static ResourceLocation getTexture(int tier)
     {
+        if (ClientProxy.legacyModels)
+        {
+            return RenderLauncherBase.getTexture(tier);
+        }
         return tier == 1 ? TEXTURE_FILE_1 : TEXTURE_FILE_0;
+    }
+
+    public static boolean usesDeskModel(int tier)
+    {
+        return tier == 2 && !ClientProxy.legacyModels;
+    }
+
+    public static void renderPanel(int tier)
+    {
+        if (ClientProxy.legacyModels && tier == 1)
+        {
+            LegacyModels.SCREEN_T2.render(0.0625F);
+        }
+        else if (ClientProxy.legacyModels && tier == 2)
+        {
+            LegacyModels.SCREEN_T3.render(0.0625F);
+        }
+        else
+        {
+            MODEL_T1.render(0.0625F);
+        }
     }
 
     public static void renderT3(TextureManager textureManager)

@@ -27,6 +27,7 @@ public class GuiDefenseTechConfig extends GuiConfig
 		List<IConfigElement> list = new ArrayList<IConfigElement>();
 		list.add(new DummyCategoryElement(LangUtils.localize("defensetech.configgui.ctgy.general"), "defensetech.configgui.ctgy.general", GeneralEntry.class));
 		list.add(new DummyCategoryElement(LangUtils.localize("defensetech.configgui.ctgy.explosives"), "defensetech.configgui.ctgy.explosives", ExplosivesEntry.class));
+		list.add(new ConfigElement(Settings.CONFIGURATION.getCategory("client").setLanguageKey("defensetech.configgui.ctgy.client")));
 		return list;
 	}
 

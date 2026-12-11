@@ -40,6 +40,11 @@ public abstract class PartTransmitter<A, N extends DynamicNetwork<A, N>> extends
 		
 		if(!world().isRemote)
 		{
+			// Forge can reuse the same part from its dormant chunk cache after its old network was disbanded.
+			if(unloaded && getTransmitter().hasTransmitterNetwork())
+			{
+				getTransmitter().setTransmitterNetwork(null);
+			}
 			TransmitterNetworkRegistry.registerOrphanTransmitter(getTransmitter());
 		}
 		else {
@@ -56,23 +61,20 @@ public abstract class PartTransmitter<A, N extends DynamicNetwork<A, N>> extends
 	@Override
 	public void onChunkUnload()
 	{
-		super.onChunkUnload();
-
-		unloaded = true;
-		
-		if(!world().isRemote)
+		N network = getTransmitter().getTransmitterNetwork();
+		if(!world().isRemote && network != null && network.transmitters.contains(getTransmitter()))
 		{
 			getTransmitter().takeShare();
-			TransmitterNetworkRegistry.invalidateTransmitter(getTransmitter());
+			network.removeTransmitter(getTransmitter());
 		}
-		else {
-			getTransmitter().setTransmitterNetwork(null);
-		}
+		super.onChunkUnload();
 	}
 
 	@Override
-	public void preRemove()
+	public void onWorldSeparate()
 	{
+		super.onWorldSeparate();
+		unloaded = true;
 		if(!world().isRemote)
 		{
 			TransmitterNetworkRegistry.invalidateTransmitter(getTransmitter());
@@ -80,8 +82,6 @@ public abstract class PartTransmitter<A, N extends DynamicNetwork<A, N>> extends
 		else {
 			getTransmitter().setTransmitterNetwork(null);
 		}
-		
-		super.preRemove();
 	}
 
 	@Override

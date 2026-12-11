@@ -264,8 +264,23 @@ public class GuiFissionReactor extends GuiMekanism
 
     private String coolantName(FissionReactorStatus status)
     {
-        return status.getCoolant() > 0 ? status.getCoolantType().name()
-              : status.getHeatedCoolantType().name();
+        switch (status.getCoolantType())
+        {
+            case WATER:
+                return LangUtils.localize("tile.water.name");
+            case SODIUM:
+                return LangUtils.localize("gas.sodium");
+            default:
+                switch (status.getHeatedCoolantType())
+                {
+                    case STEAM:
+                        return LangUtils.localize("fluid.steam");
+                    case SUPERHEATED_SODIUM:
+                        return LangUtils.localize("gas.superheated_sodium");
+                    default:
+                        return LangUtils.localize("gui.empty");
+                }
+        }
     }
 
     @Override

@@ -12,6 +12,8 @@ import cpw.mods.fml.client.FMLClientHandler;
 import cpw.mods.fml.relauncher.Side;
 import cpw.mods.fml.relauncher.SideOnly;
 import defense.api.IExplosive;
+import defense.client.ClientProxy;
+import defense.client.model.missile.LegacyMissileModels;
 import defense.client.model.missile.ModelMissileBase;
 import defense.common.entity.EntityMissile;
 import defense.common.entity.EntityMissile.MissileType;
@@ -53,15 +55,7 @@ public class RenderMissile extends Render
 
             FMLClientHandler.instance().getClient().renderEngine.bindTexture(missile.getMissileResource());
             
-            synchronized (cache)
-            {
-                if (!RenderMissile.cache.containsKey(missile))
-                {
-                    RenderMissile.cache.put(missile, missile.getMissileModel());
-                }
-                
-                RenderMissile.cache.get(missile).render(0.0625F);
-            }
+            renderModel(missile);
 
             GL11.glPopMatrix();
         }
@@ -69,8 +63,26 @@ public class RenderMissile extends Render
 
     public static float getTierScale(int tier)
     {
+        if (ClientProxy.legacyModels)
+        {
+            return 1.0F;
+        }
         int clampedTier = Math.max(1, Math.min(4, tier));
         return 1.0F + (clampedTier - 1) * 0.06F;
+    }
+
+    public static void renderModel(Explosion missile)
+    {
+        synchronized (cache)
+        {
+            ModelMissileBase model = cache.get(missile);
+            if (model == null)
+            {
+                model = ClientProxy.legacyModels ? LegacyMissileModels.create(missile) : missile.getMissileModel();
+                cache.put(missile, model);
+            }
+            model.render(0.0625F);
+        }
     }
 
     @Override

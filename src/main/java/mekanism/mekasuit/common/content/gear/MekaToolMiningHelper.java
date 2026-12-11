@@ -50,7 +50,7 @@ public final class MekaToolMiningHelper
         long primaryCost = MekaToolModuleHelper.getMiningEnergyCost(stack,
               originHardness);
         long available = (long)Math.floor(tool.getEnergy(stack));
-        if (available - primaryCost <= primaryCost)
+        if (available <= primaryCost)
         {
             return;
         }
@@ -245,7 +245,7 @@ public final class MekaToolMiningHelper
                   : MekaToolModuleHelper.getVeinMiningEnergyCost(stack,
                         hardness, target.distance, target.ore);
             if (destroyEnergy <= 0
-                  || destroyEnergy >= budget - energyUsed)
+                  || destroyEnergy > budget - energyUsed)
             {
                 continue;
             }

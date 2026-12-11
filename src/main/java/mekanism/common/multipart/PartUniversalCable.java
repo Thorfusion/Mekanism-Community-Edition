@@ -155,7 +155,7 @@ public class PartUniversalCable extends PartTransmitter<EnergyAcceptorWrapper, E
 	{
 		if(!unloaded && getTransmitter().hasTransmitterNetwork() && getTransmitter().getTransmitterNetworkSize() > 0)
 		{
-			return getTransmitter().getTransmitterNetwork().buffer.amount / getTransmitter().getTransmitterNetworkSize();
+			return getTransmitter().getTransmitterNetwork().getSaveShare(getCapacity());
 		}
 		else {
 			return buffer.amount;
@@ -264,23 +264,14 @@ public class PartUniversalCable extends PartTransmitter<EnergyAcceptorWrapper, E
 	@Override
 	public void onChunkUnload()
 	{
-		EnergyNetwork network = null;
 		if(!world().isRemote)
 		{
-			network = getTransmitter().getTransmitterNetwork();
 			updateShare();
-
-			if(flushShareSave())
-			{
-				MekanismUtils.saveChunk(tile());
-			}
 		}
-
 		super.onChunkUnload();
-		if(network != null)
+		if(!world().isRemote && flushShareSave())
 		{
-			// Its energy now belongs to the detached cable. Subsequent unloads share the remainder.
-			network.removeTransmitter(getTransmitter());
+			MekanismUtils.saveChunk(tile());
 		}
 	}
 

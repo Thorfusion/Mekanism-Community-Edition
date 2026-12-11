@@ -600,23 +600,43 @@ public class TileEntityFormulaicAssemblicator extends TileEntityElectricBlock im
 			{
 				return true;
 			}
-			// Two supply slots per occurrence of this ingredient in the encoded grid.
-			int available = 2 * Integer.bitCount(positions);
-			int position = Integer.numberOfTrailingZeros(positions);
+			int[] reservations = new int[LAST_INPUT - FIRST_INPUT + 1];
+			int[] visited = new int[reservations.length];
 			for(int i = FIRST_INPUT; i <= LAST_INPUT; i++)
 			{
-				if(i != slotID && inventory[i] != null && formula.isIngredientInPos(worldObj, inventory[i], position))
+				ItemStack stock = inventory[i];
+				if(i != slotID && stock != null)
 				{
-					available--;
+					int matches = InventoryUtils.areItemsStackable(stock, itemstack) ? positions : formula.getIngredientPositions(worldObj, stock);
+					reserveStockSlot(matches, reservations, visited, i);
 				}
 			}
-			return available > 0;
+			return reserveStockSlot(positions, reservations, visited, LAST_INPUT + 1);
 		}
 		else if(slotID == 1)
 		{
 			return ChargeUtils.canBeDischarged(itemstack);
 		}
 
+		return false;
+	}
+
+	/** Each crafting position has two supply slots. An interchangeable ingredient may move to another matching position. */
+	private static boolean reserveStockSlot(int positions, int[] reservations, int[] visited, int attempt)
+	{
+		for(int slot = 0; slot < reservations.length; slot++)
+		{
+			if((positions & (1 << (slot / 2))) == 0 || visited[slot] == attempt)
+			{
+				continue;
+			}
+			visited[slot] = attempt;
+			if(reservations[slot] == 0 || reserveStockSlot(reservations[slot], reservations, visited, attempt))
+			{
+				reservations[slot] = positions;
+				return true;
+			}
+		}
 		return false;
 	}
 
