@@ -16,19 +16,22 @@ public class GeneratorsConfig extends BaseConfig {
 
     public static final double DEFAULT_FUSION_STEAM_EFFICIENCY = 0.0025D;
 
+    // The released config packet is positional. Send newer generator options after all modules.
+    private final BaseConfig additionalOptions = new BaseConfig() {};
+
     public final DoubleOption advancedSolarGeneration = new DoubleOption(this, "generation", "AdvancedSolarGeneration", 300D,
           "Peak output for the Advanced Solar Generator. Note: It can go higher than this value in some extreme environments.");
 
     public final DoubleOption bioGeneration = new DoubleOption(this, "generation", "BioGeneration", 100D,
           "Amount of energy in Joules the Bio Generator produces per tick.");
 
-    public final IntOption biogasDuration = new IntOption(this, "generation", "BiogasDuration", 1,
+    public final IntOption biogasDuration = new IntOption(additionalOptions, "generation", "BiogasDuration", 1,
           "Extra generation ticks per mB of BioGas after the initial tick.", 0, Integer.MAX_VALUE - 1);
 
-    public final IntOption ethanolDuration = new IntOption(this, "generation", "EthanolDuration", 2,
+    public final IntOption ethanolDuration = new IntOption(additionalOptions, "generation", "EthanolDuration", 2,
           "Extra generation ticks per mB of ethanol after the initial tick.", 0, Integer.MAX_VALUE - 1);
 
-    public final DoubleOption ethanolMultiplier = new DoubleOption(this, "generation", "EthanolMultiplier", 3D,
+    public final DoubleOption ethanolMultiplier = new DoubleOption(additionalOptions, "generation", "EthanolMultiplier", 3D,
           "Multiplier for Bio-Generator energy production while burning ethanol.", 0D, Double.MAX_VALUE);
 
     public final DoubleOption heatGeneration = new DoubleOption(this, "generation", "HeatGeneration", 150D,
@@ -55,10 +58,10 @@ public class GeneratorsConfig extends BaseConfig {
     public final IntOption condenserRate = new IntOption(this, "generation", "TurbineCondenserFlowRate", 32000,
           "The rate at which steam is condensed in the turbine.");
 
-    public final DoubleOption laserHeatCoefficient = new DoubleOption(this, "generation", "laserHeatCoefficient", 1D,
+    public final DoubleOption laserHeatCoefficient = new DoubleOption(additionalOptions, "generation", "laserHeatCoefficient", 1D,
           "Multiplier applied to fusion reactor heating from lasers.", 0, Double.MAX_VALUE);
 
-    public final DoubleOption fusionThermocoupleEfficiency = new DoubleOption(this, "generation", "FusionReactorEnergyEfficiency", 0.00125D,
+    public final DoubleOption fusionThermocoupleEfficiency = new DoubleOption(additionalOptions, "generation", "FusionReactorEnergyEfficiency", 0.00125D,
           "Fraction of fusion reactor heat dissipated to air converted into energy.", 0, 1);
 
     // Sent after the positional module configs so older clients can still read all modules.
@@ -80,10 +83,10 @@ public class GeneratorsConfig extends BaseConfig {
     public final IntOption windGenerationMaxY = new IntOption(this, "generation", "WindGenerationMaxY", 255,
           "The maximum Y value that affects the Wind Generators Power generation.");
 
-    public final BooleanOption enableWindmillWhitelist = new BooleanOption(this, "generation", "EnableWindmillWhitelist", true,
+    public final BooleanOption enableWindmillWhitelist = new BooleanOption(additionalOptions, "generation", "EnableWindmillWhitelist", true,
           "Restrict Wind Generators to the listed dimensions.");
 
-    public final IntSetOption windGenerationDimWhitelist = new IntSetOption(this, "generation", "Winddimensionids", new int[]{0},
+    public final IntSetOption windGenerationDimWhitelist = new IntSetOption(additionalOptions, "generation", "Winddimensionids", new int[]{0},
           "Dimension IDs where Wind Generators may operate when the whitelist is enabled.");
 
     public final IntSetOption windGenerationDimBlacklist = new IntSetOption(this, "generation", "WindGenerationDimBlacklist", new int[0],
@@ -100,10 +103,11 @@ public class GeneratorsConfig extends BaseConfig {
     @Override
     public void load(Configuration config) {
         super.load(config);
+        additionalOptions.load(config);
         fusionSteamTransferEfficiency.load(config);
         validateSteamTransferEfficiency();
         if (MekanismConfig.current().generators == this) {
-            applySteamTransferEfficiency();
+            applyFusionEfficiencies();
         }
         validate();
     }
@@ -112,6 +116,20 @@ public class GeneratorsConfig extends BaseConfig {
     public void read(ByteBuf config) {
         super.read(config);
         validate();
+    }
+
+    public void writeAdditionalOptions(ByteBuf data) {
+        additionalOptions.write(data);
+        fusionSteamTransferEfficiency.write(data);
+    }
+
+    public void readAdditionalOptions(ByteBuf data) {
+        if (data.isReadable()) {
+            additionalOptions.read(data);
+        } else {
+            enableWindmillWhitelist.set(false);
+        }
+        readSteamTransferEfficiency(data);
     }
 
     public void readSteamTransferEfficiency(ByteBuf data) {
@@ -129,12 +147,12 @@ public class GeneratorsConfig extends BaseConfig {
         fusionSteamTransferEfficiency.set(Double.isFinite(value) ? Math.max(0, value) : DEFAULT_FUSION_STEAM_EFFICIENCY);
     }
 
-    void applySteamTransferEfficiency() {
+    void applyFusionEfficiencies() {
+        FusionReactor.thermocoupleEfficiency = fusionThermocoupleEfficiency.val();
         FusionReactor.steamTransferEfficiency = fusionSteamTransferEfficiency.val();
     }
 
     private void validate() {
-        FusionReactor.thermocoupleEfficiency = fusionThermocoupleEfficiency.val();
         //ensure windGenerationMaxY is > windGenerationMinY
         windGenerationMaxY.set(Math.max(windGenerationMinY.val() + 1, windGenerationMaxY.val()));
     }

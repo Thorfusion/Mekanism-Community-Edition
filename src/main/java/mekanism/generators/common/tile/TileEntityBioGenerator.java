@@ -223,8 +223,13 @@ public class TileEntityBioGenerator extends TileEntityGenerator implements IGasH
         super.handlePacketData(dataStream);
         if (FMLCommonHandler.instance().getEffectiveSide().isClient()) {
             bioFuelSlot.setFluid(dataStream.readInt());
-            TileUtils.readTankData(dataStream, fuelTank);
-            output = dataStream.readDouble();
+            if (dataStream.isReadable()) {
+                TileUtils.readTankData(dataStream, fuelTank);
+                output = dataStream.readDouble();
+            } else {
+                fuelTank.setGas(null);
+                output = MekanismConfig.current().generators.bioGeneration.val() * 2;
+            }
         }
     }
 

@@ -40,7 +40,7 @@ public class MekanismConfig {
         }
         SERVER = newConfig;
         if (current().generators != null) {
-            current().generators.applySteamTransferEfficiency();
+            current().generators.applyFusionEfficiencies();
         }
     }
 

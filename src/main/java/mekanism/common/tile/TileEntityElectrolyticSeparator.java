@@ -285,12 +285,16 @@ public class TileEntityElectrolyticSeparator extends TileEntityMachine implement
 
         if (FMLCommonHandler.instance().getEffectiveSide().isClient()) {
             TileUtils.readTankData(dataStream, fluidTank);
-            TileUtils.readTankData(dataStream, heavyWaterTank);
             TileUtils.readTankData(dataStream, leftTank);
             TileUtils.readTankData(dataStream, rightTank);
             dumpLeft = GasMode.values()[dataStream.readInt()];
             dumpRight = GasMode.values()[dataStream.readInt()];
             clientEnergyUsed = dataStream.readDouble();
+            if (dataStream.isReadable()) {
+                TileUtils.readTankData(dataStream, heavyWaterTank);
+            } else {
+                heavyWaterTank.setFluid(null);
+            }
         }
     }
 
@@ -298,12 +302,12 @@ public class TileEntityElectrolyticSeparator extends TileEntityMachine implement
     public TileNetworkList getNetworkedData(TileNetworkList data) {
         super.getNetworkedData(data);
         TileUtils.addTankData(data, fluidTank);
-        TileUtils.addTankData(data, heavyWaterTank);
         TileUtils.addTankData(data, leftTank);
         TileUtils.addTankData(data, rightTank);
         data.add(dumpLeft.ordinal());
         data.add(dumpRight.ordinal());
         data.add(clientEnergyUsed);
+        TileUtils.addTankData(data, heavyWaterTank);
         return data;
     }
 

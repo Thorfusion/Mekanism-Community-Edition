@@ -40,14 +40,14 @@ public class PacketConfigSync implements IMessageHandler<ConfigSyncMessage, IMes
             config.general.write(dataStream);
             config.usage.write(dataStream);
             config.storage.write(dataStream);
-            config.mekce.write(dataStream);
             try {
                 for (IModule module : Mekanism.modulesLoaded) {
                     module.writeConfig(dataStream, config);
                 }
-                // Append new fields after all modules to preserve the existing packet layout.
+                // The published 9.12.17 packet ends after the module configs.
+                config.mekce.write(dataStream);
                 if (config.generators != null) {
-                    config.generators.fusionSteamTransferEfficiency.write(dataStream);
+                    config.generators.writeAdditionalOptions(dataStream);
                 }
             } catch (Exception e) {
                 LOGGER.fatal("Something went wrong", e);
@@ -59,13 +59,19 @@ public class PacketConfigSync implements IMessageHandler<ConfigSyncMessage, IMes
             config.general.read(dataStream);
             config.usage.read(dataStream);
             config.storage.read(dataStream);
-            config.mekce.read(dataStream);
             try {
                 for (IModule module : Mekanism.modulesLoaded) {
                     module.readConfig(dataStream, config);
                 }
+                if (dataStream.isReadable()) {
+                    config.mekce.read(dataStream);
+                } else {
+                    config.mekce.reworkedBiofuel.set(false);
+                    config.mekce.accurateHeavyWater.set(false);
+                    config.mekce.singleUseCardboardBoxes.set(false);
+                }
                 if (config.generators != null) {
-                    config.generators.readSteamTransferEfficiency(dataStream);
+                    config.generators.readAdditionalOptions(dataStream);
                 }
             } catch (Exception e) {
                 LOGGER.fatal("Something went wrong", e);
