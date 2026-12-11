@@ -6,7 +6,7 @@ import java.util.HashSet;
 import java.util.Set;
 import javax.annotation.Nullable;
 import mekanism.api.Coord4D;
-import mekanism.api.transmitters.DynamicNetwork;
+import mekanism.api.transmitters.IntegerBufferNetwork;
 import mekanism.api.transmitters.IGridTransmitter;
 import mekanism.common.base.target.FluidHandlerTarget;
 import mekanism.common.util.CapabilityUtils;
@@ -23,7 +23,7 @@ import net.minecraftforge.fluids.capability.IFluidHandler;
 import net.minecraftforge.fml.common.FMLCommonHandler;
 import net.minecraftforge.fml.common.eventhandler.Event;
 
-public class FluidNetwork extends DynamicNetwork<IFluidHandler, FluidNetwork, FluidStack> {
+public class FluidNetwork extends IntegerBufferNetwork<IFluidHandler, FluidNetwork, FluidStack> {
 
     public int transferDelay = 0;
 

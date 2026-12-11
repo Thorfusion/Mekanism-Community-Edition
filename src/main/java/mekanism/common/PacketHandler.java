@@ -83,8 +83,10 @@ import net.minecraft.util.NonNullList;
 import net.minecraft.util.math.AxisAlignedBB;
 import net.minecraft.util.math.BlockPos;
 import net.minecraft.util.math.ChunkPos;
+import net.minecraft.world.World;
 import net.minecraft.world.WorldServer;
 import net.minecraft.util.math.Vec3d;
+import net.minecraftforge.common.DimensionManager;
 import net.minecraftforge.fml.common.FMLCommonHandler;
 import net.minecraftforge.fml.common.network.ByteBufUtils;
 import net.minecraftforge.fml.common.network.NetworkRegistry;
@@ -323,10 +325,15 @@ public class PacketHandler {
     }
 
     public void sendToNetwork(DynamicNetwork<?, ?, ?> network, Function<IGridTransmitter<?, ?, ?>, IMessage> makeMessage) {
-        if (!(network.getWorld() instanceof WorldServer) || network.getWorld().playerEntities.isEmpty()) {
+        World networkWorld = network.getWorld();
+        if (networkWorld == null || networkWorld.isRemote) {
             return;
         }
-        WorldServer world = (WorldServer) network.getWorld();
+        // Multipart transmitters can belong to a world wrapper. The dimension tracks their viewers.
+        WorldServer world = networkWorld instanceof WorldServer ? (WorldServer) networkWorld : DimensionManager.getWorld(networkWorld.provider.getDimension());
+        if (world == null || world.playerEntities.isEmpty()) {
+            return;
+        }
         PlayerChunkMap tracking = world.getPlayerChunkMap();
         Set<Long> checkedChunks = new HashSet<>();
         Set<EntityPlayerMP> sent = new HashSet<>();

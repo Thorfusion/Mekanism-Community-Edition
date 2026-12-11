@@ -116,28 +116,11 @@ public class TileEntityPressurizedTube extends TileEntityTransmitter<IGasHandler
     }
 
     private GasStack getSaveShare() {
-        if (getTransmitter().hasTransmitterNetwork() && getTransmitter().getTransmitterNetwork().buffer != null) {
-            int remain = getTransmitter().getTransmitterNetwork().buffer.amount % getTransmitter().getTransmitterNetwork().transmittersSize();
-            int toSave = getTransmitter().getTransmitterNetwork().buffer.amount / getTransmitter().getTransmitterNetwork().transmittersSize();
-            if (getTransmitter().getTransmitterNetwork().firstTransmitter().equals(getTransmitter())) {
-                toSave += remain;
-            }
-            return new GasStack(getTransmitter().getTransmitterNetwork().buffer.getGas(), toSave);
+        GasNetwork network = getTransmitter().getTransmitterNetwork();
+        if (unloaded || network == null || !network.getTransmitters().contains(getTransmitter())) {
+            return buffer.getGas();
         }
-        return null;
-    }
-
-    @Override
-    public void onChunkUnload() {
-        if (!getWorld().isRemote && getTransmitter().hasTransmitterNetwork()) {
-            if (lastWrite != null && getTransmitter().getTransmitterNetwork().buffer != null) {
-                getTransmitter().getTransmitterNetwork().buffer.amount -= lastWrite.amount;
-                if (getTransmitter().getTransmitterNetwork().buffer.amount <= 0) {
-                    getTransmitter().getTransmitterNetwork().buffer = null;
-                }
-            }
-        }
-        super.onChunkUnload();
+        return network.buffer == null ? null : new GasStack(network.buffer.getGas(), network.getSaveShare(getTransmitter(), network.buffer.amount));
     }
 
     @Override
@@ -158,6 +141,8 @@ public class TileEntityPressurizedTube extends TileEntityTransmitter<IGasHandler
     @Override
     public NBTTagCompound writeToNBT(NBTTagCompound nbtTags) {
         super.writeToNBT(nbtTags);
+        // Forge saves the chunk before its deferred tile unload callback withdraws this share.
+        lastWrite = getSaveShare();
         if (lastWrite != null && lastWrite.amount > 0) {
             nbtTags.setTag("cacheGas", lastWrite.write(new NBTTagCompound()));
         } else {

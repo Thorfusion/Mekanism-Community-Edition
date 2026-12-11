@@ -139,10 +139,11 @@ public class TileEntityUniversalCable extends TileEntityTransmitter<EnergyAccept
     }
 
     private double getSaveShare() {
-        if (getTransmitter().hasTransmitterNetwork()) {
-            return EnergyNetwork.round(getTransmitter().getTransmitterNetwork().buffer.amount * (1F / getTransmitter().getTransmitterNetwork().transmittersSize()));
+        EnergyNetwork network = getTransmitter().getTransmitterNetwork();
+        if (unloaded || network == null || !network.getTransmitters().contains(getTransmitter())) {
+            return buffer.amount;
         }
-        return buffer.amount;
+        return network.getCapacityAsDouble() > 0 ? network.buffer.amount * (getCapacity() / network.getCapacityAsDouble()) : 0;
     }
 
     @Override
@@ -166,6 +167,8 @@ public class TileEntityUniversalCable extends TileEntityTransmitter<EnergyAccept
     @Override
     public NBTTagCompound writeToNBT(NBTTagCompound nbtTags) {
         super.writeToNBT(nbtTags);
+        // Forge saves the chunk before its deferred tile unload callback withdraws this share.
+        lastWrite = getSaveShare();
         nbtTags.setDouble("cacheEnergy", lastWrite);
         nbtTags.setInteger("tier", tier.ordinal());
         return nbtTags;

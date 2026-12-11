@@ -11,11 +11,11 @@ import mcjty.theoneprobe.api.TextStyleClass;
 import mekanism.api.gas.Gas;
 import mekanism.api.gas.GasTankInfo;
 import mekanism.api.gas.IGasHandler;
+import mekanism.api.transmitters.IGridTransmitter;
 import mekanism.common.Mekanism;
-import mekanism.common.MekanismBlocks;
 import mekanism.common.capabilities.Capabilities;
-import mekanism.common.tile.transmitter.TileEntityUniversalCable;
 import mekanism.common.transmitters.grid.EnergyNetwork;
+import mekanism.common.util.CapabilityUtils;
 import net.minecraft.block.state.IBlockState;
 import net.minecraft.entity.player.EntityPlayer;
 import net.minecraft.tileentity.TileEntity;
@@ -37,19 +37,17 @@ public class TOPProvider implements Function<ITheOneProbe, Void>, IProbeInfoProv
 
     @Override
     public void addProbeInfo(ProbeMode mode, IProbeInfo probeInfo, EntityPlayer player, World world, IBlockState blockState, IProbeHitData data) {
-        if (mode != ProbeMode.EXTENDED && blockState.getBlock() != MekanismBlocks.Transmitter) {
+        if (mode != ProbeMode.EXTENDED && !blockState.getBlock().hasTileEntity(blockState)) {
             return;
         }
 
         final TileEntity tile = world.getTileEntity(data.getPos());
 
         if (tile != null) {
-            if (tile instanceof TileEntityUniversalCable) {
-                EnergyNetwork network = ((TileEntityUniversalCable) tile).getTransmitter().getTransmitterNetwork();
-                if (network != null) {
-                    probeInfo.text(TextStyleClass.LABEL + IProbeInfo.STARTLOC + "gui.flowRate" + IProbeInfo.ENDLOC + ": "
-                          + TextStyleClass.INFO + network.getFlowInfo());
-                }
+            IGridTransmitter<?, ?, ?> transmitter = CapabilityUtils.getCapability(tile, Capabilities.GRID_TRANSMITTER_CAPABILITY, null);
+            if (transmitter != null && transmitter.getTransmitterNetwork() instanceof EnergyNetwork) {
+                probeInfo.text(TextStyleClass.LABEL + IProbeInfo.STARTLOC + "gui.flowRate" + IProbeInfo.ENDLOC + ": "
+                      + TextStyleClass.INFO + transmitter.getTransmitterNetwork().getFlowInfo());
             }
             if (mode == ProbeMode.EXTENDED && tile.hasCapability(Capabilities.GAS_HANDLER_CAPABILITY, null)) {
                 IGasHandler handler = tile.getCapability(Capabilities.GAS_HANDLER_CAPABILITY, null);
