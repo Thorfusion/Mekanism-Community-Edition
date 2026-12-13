@@ -13,6 +13,7 @@ import mekanism.api.gas.GasTankInfo;
 import mekanism.api.gas.IGasHandler;
 import mekanism.api.gas.IGasItem;
 import mekanism.common.Mekanism;
+import mekanism.common.recipe.RotaryRecipes;
 import mekanism.common.Upgrade;
 import mekanism.common.Upgrade.IUpgradeInfoHandler;
 import mekanism.common.base.FluidHandlerWrapper;
@@ -41,6 +42,7 @@ import net.minecraftforge.fluids.Fluid;
 import net.minecraftforge.fluids.FluidStack;
 import net.minecraftforge.fluids.FluidTank;
 import net.minecraftforge.fluids.FluidTankInfo;
+import net.minecraftforge.fluids.FluidUtil;
 import net.minecraftforge.fluids.capability.CapabilityFluidHandler;
 import net.minecraftforge.fml.common.FMLCommonHandler;
 
@@ -52,8 +54,19 @@ public class TileEntityRotaryCondensentrator extends TileEntityMachine implement
     private static final int[] ENERGY_SLOT = {4};
 
     public static final int MAX_FLUID = 10000;
-    public GasTank gasTank = new GasTank(MAX_FLUID);
-    public FluidTank fluidTank = new FluidTank(MAX_FLUID);
+    public GasTank gasTank = new GasTank(MAX_FLUID) {
+        @Override
+        public int receive(GasStack stack, boolean doReceive) {
+            return isValidGas(stack) ? super.receive(stack, doReceive) : 0;
+        }
+    };
+
+    public FluidTank fluidTank = new FluidTank(MAX_FLUID) {
+        @Override
+        public int fill(FluidStack stack, boolean doFill) {
+            return isValidFluid(stack) ? super.fill(stack, doFill) : 0;
+        }
+    };
     /**
      * 0: gas -> fluid; 1: fluid -> gas
      */
@@ -77,45 +90,31 @@ public class TileEntityRotaryCondensentrator extends TileEntityMachine implement
             ChargeUtils.discharge(4, this);
 
             if (mode == 0) {
-                TileUtils.receiveGas(inventory.get(1), gasTank);
+                ItemStack source = inventory.get(1);
+                if (!source.isEmpty() && source.getItem() instanceof IGasItem && isValidGas(((IGasItem) source.getItem()).getGas(source))) {
+                    TileUtils.receiveGas(source, gasTank);
+                }
                 if (FluidContainerUtils.isFluidContainer(inventory.get(2))) {
                     FluidContainerUtils.handleContainerItemFill(this, fluidTank, 2, 3);
-                }
-
-                if (getEnergy() >= energyPerTick && MekanismUtils.canFunction(this) && isValidGas(gasTank.getGas()) &&
-                    (fluidTank.getFluid() == null || (fluidTank.getFluid().amount < MAX_FLUID && gasEquals(gasTank.getGas(), fluidTank.getFluid())))) {
-                    int operations = getUpgradedUsage();
-                    double prev = getEnergy();
-
-                    setActive(true);
-                    fluidTank.fill(new FluidStack(gasTank.getGas().getGas().getFluid(), operations), true);
-                    gasTank.draw(operations, true);
-                    setEnergy(getEnergy() - energyPerTick * operations);
-                    clientEnergyUsed = prev - getEnergy();
-                } else if (prevEnergy >= getEnergy()) {
-                    setActive(false);
                 }
             } else if (mode == 1) {
                 TileUtils.drawGas(inventory.get(0), gasTank);
                 TileUtils.emitGas(this, gasTank, gasOutput, MekanismUtils.getLeft(facing));
 
-                if (FluidContainerUtils.isFluidContainer(inventory.get(2))) {
+                if (isValidFluid(FluidUtil.getFluidContained(inventory.get(2)))) {
                     FluidContainerUtils.handleContainerItemEmpty(this, fluidTank, 2, 3);
                 }
+            }
 
-                if (getEnergy() >= energyPerTick && MekanismUtils.canFunction(this) && isValidFluid(fluidTank.getFluid()) &&
-                    (gasTank.getGas() == null || (gasTank.getStored() < MAX_FLUID && gasEquals(gasTank.getGas(), fluidTank.getFluid())))) {
-                    int operations = getUpgradedUsage();
-                    double prev = getEnergy();
-
-                    setActive(true);
-                    gasTank.receive(new GasStack(GasRegistry.getGas(fluidTank.getFluid().getFluid()), operations), true);
-                    fluidTank.drain(operations, true);
-                    setEnergy(getEnergy() - energyPerTick * operations);
-                    clientEnergyUsed = prev - getEnergy();
-                } else if (prevEnergy >= getEnergy()) {
-                    setActive(false);
-                }
+            int moved = getEnergy() >= energyPerTick && MekanismUtils.canFunction(this)
+                  ? RotaryRecipes.convert(gasTank, fluidTank, mode == 0, getUpgradedUsage()) : 0;
+            if (moved > 0) {
+                setActive(true);
+                double previous = getEnergy();
+                setEnergy(previous - energyPerTick * moved);
+                clientEnergyUsed = previous - getEnergy();
+            } else if (prevEnergy >= getEnergy()) {
+                setActive(false);
             }
             prevEnergy = getEnergy();
             int newRedstoneLevel = getRedstoneLevel();
@@ -127,23 +126,20 @@ public class TileEntityRotaryCondensentrator extends TileEntityMachine implement
     }
 
     public int getUpgradedUsage() {
-        int possibleProcess = (int) Math.pow(2, upgradeComponent.getUpgrades(Upgrade.SPEED));
+        int possibleProcess = RotaryRecipes.getRate(upgradeComponent.getUpgrades(Upgrade.SPEED));
         if (mode == 0) { //Gas to fluid
             possibleProcess = Math.min(Math.min(gasTank.getStored(), fluidTank.getCapacity() - fluidTank.getFluidAmount()), possibleProcess);
         } else { //Fluid to gas
             possibleProcess = Math.min(Math.min(fluidTank.getFluidAmount(), gasTank.getNeeded()), possibleProcess);
         }
-        possibleProcess = Math.min((int) (getEnergy() / energyPerTick), possibleProcess);
+        if (energyPerTick > 0) {
+            possibleProcess = Math.min((int) (getEnergy() / energyPerTick), possibleProcess);
+        }
         return possibleProcess;
     }
 
     public boolean isValidGas(GasStack g) {
-        return g != null && g.getGas().hasFluid();
-
-    }
-
-    public boolean gasEquals(GasStack gas, FluidStack fluid) {
-        return fluid != null && gas != null && gas.getGas().hasFluid() && gas.getGas().getFluid() == fluid.getFluid();
+        return g != null && g.amount > 0 && g.getGas() != null && g.getGas().hasFluid();
 
     }
 
@@ -152,7 +148,7 @@ public class TileEntityRotaryCondensentrator extends TileEntityMachine implement
     }
 
     public boolean isValidFluid(FluidStack f) {
-        return f != null && isValidFluid(f.getFluid());
+        return f != null && f.amount > 0 && RotaryRecipes.gasFor(f) != null;
     }
 
     @Override
@@ -212,12 +208,12 @@ public class TileEntityRotaryCondensentrator extends TileEntityMachine implement
 
     @Override
     public int receiveGas(EnumFacing side, GasStack stack, boolean doTransfer) {
-        return gasTank.receive(stack, doTransfer);
+        return isValidGas(stack) && canReceiveGas(side, stack.getGas()) ? gasTank.receive(stack, doTransfer) : 0;
     }
 
     @Override
     public GasStack drawGas(EnumFacing side, int amount, boolean doTransfer) {
-        return gasTank.draw(amount, doTransfer);
+        return canDrawGas(side, null) ? gasTank.draw(amount, doTransfer) : null;
     }
 
     @Override
@@ -227,7 +223,7 @@ public class TileEntityRotaryCondensentrator extends TileEntityMachine implement
 
     @Override
     public boolean canReceiveGas(EnumFacing side, Gas type) {
-        return mode == 0 && side == MekanismUtils.getLeft(facing) && gasTank.canReceive(type);
+        return mode == 0 && side == MekanismUtils.getLeft(facing) && (type == null || type.hasFluid()) && gasTank.canReceive(type);
     }
 
     @Nonnull
@@ -282,18 +278,19 @@ public class TileEntityRotaryCondensentrator extends TileEntityMachine implement
 
     @Override
     public int fill(EnumFacing from, @Nonnull FluidStack resource, boolean doFill) {
-        return fluidTank.fill(resource, doFill);
+        return canFill(from, resource) ? fluidTank.fill(resource, doFill) : 0;
     }
 
     @Override
     @Nullable
     public FluidStack drain(EnumFacing from, int maxDrain, boolean doDrain) {
-        return fluidTank.drain(maxDrain, doDrain);
+        return canDrain(from, null) ? fluidTank.drain(maxDrain, doDrain) : null;
     }
 
     @Override
     public boolean canFill(EnumFacing from, @Nonnull FluidStack fluid) {
-        return mode == 1 && from == MekanismUtils.getRight(facing) && (fluidTank.getFluid() == null ? isValidFluid(fluid) : fluidTank.getFluid().isFluidEqual(fluid));
+        return mode == 1 && from == MekanismUtils.getRight(facing) && isValidFluid(fluid)
+              && (fluidTank.getFluid() == null || fluidTank.getFluid().isFluidEqual(fluid));
     }
 
     @Override
@@ -340,15 +337,14 @@ public class TileEntityRotaryCondensentrator extends TileEntityMachine implement
     @Override
     public boolean isItemValidForSlot(int slot, @Nonnull ItemStack stack) {
         if (slot == 0) {
-            //Gas
-            return stack.getItem() instanceof IGasItem;
+            return mode == 1 && stack.getItem() instanceof IGasItem && ((IGasItem) stack.getItem()).canReceiveGas(stack, gasTank.getGasType());
+        } else if (slot == 1) {
+            return mode == 0 && stack.getItem() instanceof IGasItem && isValidGas(((IGasItem) stack.getItem()).getGas(stack));
         } else if (slot == 2) {
-            //Fluid
-            return FluidContainerUtils.isFluidContainer(stack);
-        } else if (slot == 4) {
-            return ChargeUtils.canBeDischarged(stack);
+            return mode == 0 ? FluidContainerUtils.isFluidContainer(stack)
+                  : isValidFluid(FluidUtil.getFluidContained(stack));
         }
-        return false;
+        return slot == 4 && ChargeUtils.canBeDischarged(stack);
     }
 
     @Override

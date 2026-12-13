@@ -7,6 +7,7 @@ import net.minecraft.nbt.NBTTagCompound;
 import net.minecraft.util.ResourceLocation;
 import net.minecraft.util.text.translation.I18n;
 import net.minecraftforge.fluids.Fluid;
+import net.minecraftforge.fluids.FluidStack;
 import net.minecraftforge.fluids.FluidRegistry;
 
 /**
@@ -21,6 +22,7 @@ public class Gas {
     private String unlocalizedName;
 
     private Fluid fluid;
+    private boolean fluidEnabled = true;
 
     private ResourceLocation iconLocation;
 
@@ -164,6 +166,9 @@ public class Gas {
      * @return this Gas's localized name
      */
     public String getLocalizedName() {
+        if (from_fluid) {
+            return fluid.getLocalizedName(new FluidStack(fluid, Fluid.BUCKET_VOLUME));
+        }
         return I18n.translateToLocal(getTranslationKey());
     }
 
@@ -174,7 +179,7 @@ public class Gas {
      */
     public ResourceLocation getIcon() {
         if (from_fluid) {
-            return this.getFluid().getStill();
+            return fluid.getStill();
         }
 
         return iconLocation;
@@ -211,8 +216,6 @@ public class Gas {
      */
     public Gas registerIcon(TextureMap map) {
         map.registerSprite(iconLocation);
-        from_fluid = false;
-
         return this;
     }
 
@@ -254,7 +257,7 @@ public class Gas {
      * @return if this gas has a fluid
      */
     public boolean hasFluid() {
-        return fluid != null;
+        return fluidEnabled && fluid != null;
     }
 
     /**
@@ -263,7 +266,16 @@ public class Gas {
      * @return fluid associated with this gas
      */
     public Fluid getFluid() {
-        return fluid;
+        return fluidEnabled ? fluid : null;
+    }
+
+    /** Keep the Forge fluid registered for saved tanks even when conversion is disabled. */
+    public void setFluidEnabled(boolean enabled) {
+        fluidEnabled = enabled;
+    }
+
+    public boolean isFluid(Fluid candidate) {
+        return fluid == candidate;
     }
 
     /**

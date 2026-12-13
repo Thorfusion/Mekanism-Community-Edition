@@ -7,6 +7,7 @@ import mekanism.common.config.options.EnumOption;
 import mekanism.common.config.options.IntOption;
 import mekanism.common.config.options.IntSetOption;
 import net.minecraftforge.common.config.Configuration;
+import mekanism.common.recipe.RotaryRecipes;
 import mekanism.common.tier.BaseTier;
 import mekanism.common.tier.GasTankTier;
 import mekanism.common.util.UnitDisplayUtils.EnergyType;
@@ -76,5 +77,6 @@ public class MEKCEConfig extends BaseConfig {
     public void load(Configuration config) {
         super.load(config);
         teleporterOptions.load(config);
+        RotaryRecipes.load(config);
     }
 }

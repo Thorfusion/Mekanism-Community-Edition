@@ -61,6 +61,7 @@ import mekanism.common.recipe.BinRecipe;
 import mekanism.common.recipe.BiofuelRecipes;
 import mekanism.common.recipe.GasConversionHandler;
 import mekanism.common.recipe.RecipeHandler;
+import mekanism.common.recipe.RotaryRecipes;
 import mekanism.common.recipe.RecipeHandler.Recipe;
 import mekanism.common.recipe.inputs.ItemStackInput;
 import mekanism.common.recipe.machines.SmeltingRecipe;
@@ -871,6 +872,7 @@ public class Mekanism {
         }
 
         hooks.hookPostInit();
+        RotaryRecipes.registerAdditionalGases();
 
         MinecraftForge.EVENT_BUS.post(new BoxBlacklistEvent());
 

@@ -10,6 +10,7 @@ public final class NuclearRadiationConfig {
     private static final String CATEGORY = "radiation";
 
     private static boolean radiationEnabled;
+    private static boolean radioactiveFluidConversion;
     private static int radiationChunkCheckRadius;
     private static double sourceDecayRate;
     private static double targetDecayRate;
@@ -35,6 +36,9 @@ public final class NuclearRadiationConfig {
     }
 
     public static synchronized void load(Configuration config) {
+        radioactiveFluidConversion = config.get(CATEGORY, "AllowRadioactiveFluidConversion", false,
+              "Allow the Rotary Condensentrator to convert nuclear waste, spent nuclear waste, plutonium and polonium. "
+                    + "Use the same setting on clients and servers.").setRequiresMcRestart(true).getBoolean();
         radiationEnabled = config.getBoolean("Enabled", CATEGORY, true,
               "Enable environmental radiation and radioactive exposure.");
         radiationChunkCheckRadius = config.getInt("ChunkCheckRadius", CATEGORY, 5, 1, 100,
@@ -52,6 +56,10 @@ public final class NuclearRadiationConfig {
               Integer.MAX_VALUE, "Ticks required for a Radioactive Waste Barrel decay operation.");
         wasteBarrelDecayAmount = NuclearConfigValues.getLong(config, CATEGORY, "WasteBarrelDecayAmount", 1L, 0,
               "Amount in mB removed by each Radioactive Waste Barrel decay operation. Set to zero to disable decay.");
+    }
+
+    public static boolean allowsRadioactiveFluidConversion() {
+        return radioactiveFluidConversion;
     }
 
     public static boolean isRadiationEnabled() {
@@ -88,6 +96,7 @@ public final class NuclearRadiationConfig {
 
     static void resetDefaults() {
         radiationEnabled = true;
+        radioactiveFluidConversion = false;
         radiationChunkCheckRadius = 5;
         sourceDecayRate = 0.9995D;
         targetDecayRate = 0.9995D;

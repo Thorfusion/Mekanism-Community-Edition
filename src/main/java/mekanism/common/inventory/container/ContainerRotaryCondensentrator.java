@@ -1,13 +1,9 @@
 package mekanism.common.inventory.container;
 
 import javax.annotation.Nonnull;
-import mekanism.api.gas.IGasItem;
 import mekanism.common.inventory.slot.SlotEnergy.SlotDischarge;
 import mekanism.common.inventory.slot.SlotOutput;
-import mekanism.common.inventory.slot.SlotStorageTank;
 import mekanism.common.tile.TileEntityRotaryCondensentrator;
-import mekanism.common.util.ChargeUtils;
-import mekanism.common.util.FluidContainerUtils;
 import net.minecraft.entity.player.EntityPlayer;
 import net.minecraft.entity.player.InventoryPlayer;
 import net.minecraft.inventory.Slot;
@@ -27,47 +23,25 @@ public class ContainerRotaryCondensentrator extends ContainerMekanism<TileEntity
         if (currentSlot != null && currentSlot.getHasStack()) {
             ItemStack slotStack = currentSlot.getStack();
             stack = slotStack.copy();
-            if (ChargeUtils.canBeDischarged(slotStack)) {
-                if (slotID != 4) {
-                    if (!mergeItemStack(slotStack, 4, 5, false)) {
+            if (slotID < 5) {
+                if (!mergeItemStack(slotStack, 5, inventorySlots.size(), true)) {
+                    return ItemStack.EMPTY;
+                }
+            } else {
+                int gasSlot = tileEntity.mode == 0 ? 1 : 0;
+                int target = tileEntity.isItemValidForSlot(4, slotStack) ? 4
+                      : tileEntity.isItemValidForSlot(gasSlot, slotStack) ? gasSlot
+                      : tileEntity.isItemValidForSlot(2, slotStack) ? 2 : -1;
+                if (target >= 0) {
+                    if (!mergeItemStack(slotStack, target, target + 1, false)) {
                         return ItemStack.EMPTY;
                     }
-                } else if (!mergeItemStack(slotStack, 5, inventorySlots.size(), true)) {
+                } else if (slotID < 32 ? !mergeItemStack(slotStack, 32, inventorySlots.size(), false)
+                      : !mergeItemStack(slotStack, 5, 32, false)) {
                     return ItemStack.EMPTY;
                 }
-            } else if (FluidContainerUtils.isFluidContainer(slotStack)) {
-                if (slotID != 2 && slotID != 3) {
-                    if (!mergeItemStack(slotStack, 2, 3, false)) {
-                        return ItemStack.EMPTY;
-                    }
-                } else if (!mergeItemStack(slotStack, 5, inventorySlots.size(), true)) {
-                    return ItemStack.EMPTY;
-                }
-            } else if (slotStack.getItem() instanceof IGasItem) {
-                if (slotID != 0 && slotID != 1) {
-                    if (((IGasItem) slotStack.getItem()).canProvideGas(slotStack, tileEntity.gasTank.getGas() != null ? tileEntity.gasTank.getGas().getGas() : null)) {
-                        if (!mergeItemStack(slotStack, 0, 1, false)) {
-                            return ItemStack.EMPTY;
-                        }
-                    } else if (((IGasItem) slotStack.getItem()).canReceiveGas(slotStack, tileEntity.gasTank.getGas() != null ? tileEntity.gasTank.getGas().getGas() : null)) {
-                        if (!mergeItemStack(slotStack, 1, 2, false)) {
-                            return ItemStack.EMPTY;
-                        }
-                    }
-                } else if (!mergeItemStack(slotStack, 5, inventorySlots.size(), true)) {
-                    return ItemStack.EMPTY;
-                }
-            } else if (slotID >= 5 && slotID <= 31) {
-                if (!mergeItemStack(slotStack, 32, inventorySlots.size(), false)) {
-                    return ItemStack.EMPTY;
-                }
-            } else if (slotID > 31) {
-                if (!mergeItemStack(slotStack, 5, 31, false)) {
-                    return ItemStack.EMPTY;
-                }
-            } else if (!mergeItemStack(slotStack, 5, inventorySlots.size(), true)) {
-                return ItemStack.EMPTY;
             }
+
             if (slotStack.getCount() == 0) {
                 currentSlot.putStack(ItemStack.EMPTY);
             } else {
@@ -83,10 +57,19 @@ public class ContainerRotaryCondensentrator extends ContainerMekanism<TileEntity
 
     @Override
     protected void addSlots() {
-        addSlotToContainer(new SlotStorageTank(tileEntity, 0, 5, 25));
-        addSlotToContainer(new SlotStorageTank(tileEntity, 1, 5, 56));
-        addSlotToContainer(new Slot(tileEntity, 2, 155, 25));
+        addSlotToContainer(inputSlot(0, 5, 25));
+        addSlotToContainer(inputSlot(1, 5, 56));
+        addSlotToContainer(inputSlot(2, 155, 25));
         addSlotToContainer(new SlotOutput(tileEntity, 3, 155, 56));
         addSlotToContainer(new SlotDischarge(tileEntity, 4, 155, 5));
+    }
+
+    private Slot inputSlot(int index, int x, int y) {
+        return new Slot(tileEntity, index, x, y) {
+            @Override
+            public boolean isItemValid(@Nonnull ItemStack stack) {
+                return tileEntity.isItemValidForSlot(index, stack);
+            }
+        };
     }
 }
