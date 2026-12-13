@@ -104,6 +104,7 @@ public class MekanismJEI implements IModPlugin {
     @Override
     public void registerCategories(IRecipeCategoryRegistration registry) {
         IGuiHelper guiHelper = registry.getJeiHelpers().getGuiHelper();
+        registry.addRecipeCategories(new MachineGuideCategory(guiHelper));
 
         addRecipeCategory(registry, MachineType.CHEMICAL_CRYSTALLIZER, new ChemicalCrystallizerRecipeCategory(guiHelper));
         addRecipeCategory(registry, MachineType.CHEMICAL_DISSOLUTION_CHAMBER, new ChemicalDissolutionChamberRecipeCategory(guiHelper));
@@ -157,6 +158,7 @@ public class MekanismJEI implements IModPlugin {
     @Override
     public void register(IModRegistry registry) {
         RecipeRegistryHelper.beginRegistration();
+        registry.addRecipes(java.util.Collections.singletonList(MachineGuide.heavyWater()), MachineGuideCategory.UID);
         registry.addAdvancedGuiHandlers(new GuiElementHandler());
 
         //Blacklist
