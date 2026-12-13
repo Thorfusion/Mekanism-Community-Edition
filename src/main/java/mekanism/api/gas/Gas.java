@@ -1,5 +1,6 @@
 package mekanism.api.gas;
 
+import java.util.Locale;
 import net.minecraft.nbt.NBTTagCompound;
 import net.minecraft.util.IIcon;
 import net.minecraft.util.StatCollector;
@@ -223,14 +224,16 @@ public class Gas
 	{
 		if(fluid == null)
 		{
-			fluid = FluidRegistry.getFluid(fluidName);
+			// Forge lowercases the ID but keeps the original casing in the translation key.
+			String id = fluidName.toLowerCase(Locale.ENGLISH);
+			fluid = FluidRegistry.getFluid(id);
 			if(fluid == null)
 			{
 				fluid = new Fluid(fluidName).setGaseous(true);
 				ownsFluid = FluidRegistry.registerFluid(fluid);
 				if(!ownsFluid)
 				{
-					fluid = FluidRegistry.getFluid(fluidName);
+					fluid = FluidRegistry.getFluid(id);
 				}
 			}
 		}
