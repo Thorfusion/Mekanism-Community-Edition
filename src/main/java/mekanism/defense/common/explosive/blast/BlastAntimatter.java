@@ -1,9 +1,17 @@
 package defense.common.explosive.blast;
 
+import java.util.HashMap;
+import java.util.Map;
+
 import net.minecraft.block.Block;
+import net.minecraft.block.BlockLiquid;
 import net.minecraft.entity.Entity;
+import net.minecraft.init.Blocks;
 import net.minecraft.nbt.NBTTagCompound;
+import net.minecraft.world.ChunkPosition;
 import net.minecraft.world.World;
+import net.minecraftforge.common.util.ForgeDirection;
+import net.minecraftforge.fluids.IFluidBlock;
 import defense.common.DefenseUtils;
 import defense.common.Reference;
 import defense.common.Settings;
@@ -21,6 +29,8 @@ public class BlastAntimatter extends Blast
     private int scanMaxY;
     private int scanMaxZ;
     private int scanMinAbsZ;
+    // Liquid position -> faces exposed by this scan. Drop each entry as the scan reaches it.
+    private final Map<ChunkPosition, Integer> deferredFluids = new HashMap<>();
 
     public BlastAntimatter(World world, Entity entity, double x, double y, double z, float size)
     {
@@ -62,15 +72,24 @@ public class BlastAntimatter extends Blast
         int radius = getScanRadius();
         int checksRemaining = Math.max(1, Settings.ANTIMATTER_BLOCKS_PER_TICK);
 
+        // Round the center once. Truncating each offset separately visits zero twice and skips an edge.
+        int centerX = (int)Math.floor(position.xPos);
+        int centerY = (int)Math.floor(position.yPos);
+        int centerZ = (int)Math.floor(position.zPos);
+        clearEarlyFlow();
         while(!scanComplete && checksRemaining-- > 0)
         {
-            removeCurrentBlock(radius);
+            removeCurrentBlock(radius, centerX + scanX, centerY + scanY, centerZ + scanZ);
             advanceScan(radius);
         }
 
-        if(scanComplete && controller != null)
+        if(scanComplete)
         {
-            controller.endExplosion();
+            resumeFluids();
+            if(controller != null)
+            {
+                controller.endExplosion();
+            }
         }
     }
 
@@ -178,13 +197,8 @@ public class BlastAntimatter extends Blast
         }
     }
 
-    private void removeCurrentBlock(int radius)
+    private void removeCurrentBlock(int radius, int x, int y, int z)
     {
-        // Keep the original Pos3D-to-block truncation behavior, including near coordinate zero.
-        int x = (int)(position.xPos + scanX);
-        int y = (int)(position.yPos + scanY);
-        int z = (int)(position.zPos + scanZ);
-
         if(y < 0 || y >= worldObj.getHeight())
         {
             return;
@@ -201,20 +215,82 @@ public class BlastAntimatter extends Blast
             return;
         }
 
-        long distanceSquared = (long)scanX * scanX + (long)scanY * scanY + (long)scanZ * scanZ;
-        int innerRadius = Math.max(0, radius - 1);
-        boolean isInnerSphere = distanceSquared < (long)innerRadius * innerRadius;
-
-        if(!isInnerSphere && worldObj.rand.nextFloat() <= 0.7F)
+        // The ragged outer shell applies to terrain only. A single surviving source can refill the crater.
+        boolean liquid = isLiquid(block);
+        if(!liquid && scanShell == radius && worldObj.rand.nextFloat() <= 0.7F)
         {
             return;
         }
 
-        if(DefenseUtils.canBreak(worldObj, block, x, y, z))
+        if(DefenseUtils.canBreak(worldObj, block, x, y, z) && worldObj.setBlock(x, y, z, Blocks.air, 0, 2))
         {
-            // Protected blocks and fluids can also survive inside the crater.
-            worldObj.setBlockToAir(x, y, z);
+            if(liquid)
+            {
+                deferredFluids.remove(new ChunkPosition(x, y, z));
+            }
+            // Update ordinary neighbors immediately, but don't wake liquids ahead of the scan.
+            for(ForgeDirection side : ForgeDirection.VALID_DIRECTIONS)
+            {
+                int nx = x + side.offsetX, ny = y + side.offsetY, nz = z + side.offsetZ;
+                Block neighbor = worldObj.getBlock(nx, ny, nz);
+                if(isLiquid(neighbor))
+                {
+                    ChunkPosition pos = new ChunkPosition(nx, ny, nz);
+                    deferredFluids.put(pos, deferredFluids.getOrDefault(pos, 0) | side.getOpposite().flag);
+                }
+                else if(neighbor != Blocks.air)
+                {
+                    worldObj.notifyBlockOfNeighborChange(nx, ny, nz, block);
+                }
+            }
         }
+    }
+
+    private static boolean isLiquid(Block block)
+    {
+        return block instanceof BlockLiquid || block instanceof IFluidBlock || block.getMaterial().isLiquid();
+    }
+
+    private void clearEarlyFlow()
+    {
+        // Random ticks and updates scheduled before the scan can still fill a freshly cleared face.
+        // Check just those faces before advancing, never the entire cleared volume.
+        for(Map.Entry<ChunkPosition, Integer> entry : deferredFluids.entrySet())
+        {
+            ChunkPosition pos = entry.getKey();
+            int faces = entry.getValue();
+            for(ForgeDirection side : ForgeDirection.VALID_DIRECTIONS)
+            {
+                if((faces & side.flag) == 0)
+                {
+                    continue;
+                }
+                int x = pos.chunkPosX + side.offsetX, y = pos.chunkPosY + side.offsetY, z = pos.chunkPosZ + side.offsetZ;
+                if(!worldObj.blockExists(x, y, z))
+                {
+                    continue;
+                }
+                Block block = worldObj.getBlock(x, y, z);
+                if(isLiquid(block) && (destroyBedrock || block.getBlockHardness(worldObj, x, y, z) >= 0)
+                        && DefenseUtils.canBreak(worldObj, block, x, y, z))
+                {
+                    worldObj.setBlock(x, y, z, Blocks.air, 0, 2);
+                }
+            }
+        }
+    }
+
+    private void resumeFluids()
+    {
+        for(ChunkPosition pos : deferredFluids.keySet())
+        {
+            int x = pos.chunkPosX, y = pos.chunkPosY, z = pos.chunkPosZ;
+            if(worldObj.blockExists(x, y, z) && isLiquid(worldObj.getBlock(x, y, z)))
+            {
+                worldObj.notifyBlockOfNeighborChange(x, y, z, Blocks.air);
+            }
+        }
+        deferredFluids.clear();
     }
 
     @Override
@@ -276,6 +352,12 @@ public class BlastAntimatter extends Blast
         scanX = nbt.getInteger("antimatterScanX");
         scanY = nbt.getInteger("antimatterScanY");
         scanZ = nbt.getInteger("antimatterScanZ");
+        deferredFluids.clear();
+        int[] fluids = nbt.getIntArray("antimatterFluids");
+        for(int i = 0; i + 3 < fluids.length; i += 4)
+        {
+            deferredFluids.put(new ChunkPosition(fluids[i], fluids[i + 1], fluids[i + 2]), fluids[i + 3]);
+        }
 
         if(scanInitialized && !scanComplete)
         {
@@ -304,5 +386,16 @@ public class BlastAntimatter extends Blast
         nbt.setInteger("antimatterScanX", scanX);
         nbt.setInteger("antimatterScanY", scanY);
         nbt.setInteger("antimatterScanZ", scanZ);
+        int[] fluids = new int[deferredFluids.size() * 4];
+        int i = 0;
+        for(Map.Entry<ChunkPosition, Integer> entry : deferredFluids.entrySet())
+        {
+            ChunkPosition pos = entry.getKey();
+            fluids[i++] = pos.chunkPosX;
+            fluids[i++] = pos.chunkPosY;
+            fluids[i++] = pos.chunkPosZ;
+            fluids[i++] = entry.getValue();
+        }
+        nbt.setIntArray("antimatterFluids", fluids);
     }
 }
