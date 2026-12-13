@@ -2,7 +2,6 @@ package defense.common.explosive.blast;
 
 import cpw.mods.fml.common.Loader;
 import cpw.mods.fml.common.Optional;
-import mekanism.api.Coord4D;
 import mekanism.api.Pos3D;
 import mekanism.nuclear.common.MekanismNuclear;
 import mekanism.nuclear.common.NuclearChemicals;
@@ -15,6 +14,7 @@ import net.minecraft.init.Blocks;
 import net.minecraft.nbt.NBTTagCompound;
 import net.minecraft.util.MathHelper;
 import net.minecraft.world.World;
+import net.minecraftforge.fluids.Fluid;
 import net.minecraftforge.fluids.FluidContainerRegistry;
 import net.minecraftforge.fluids.FluidRegistry;
 import defense.common.DefenseTechBlocks;
@@ -64,57 +64,37 @@ public class BlastRot extends Blast
             {
                 for (Pos3D targetPosition : this.thread.results)
                 {
-                    /** Decay the blocks. */
-                    Block block = new Coord4D((int)targetPosition.xPos, (int)targetPosition.yPos, (int)targetPosition.zPos).getBlock(worldObj);
-
-                    if(!DefenseUtils.canBreak(worldObj, block, targetPosition.xPos, targetPosition.yPos, targetPosition.zPos))
+                    int x = (int)targetPosition.xPos;
+                    int y = (int)targetPosition.yPos;
+                    int z = (int)targetPosition.zPos;
+                    if (!worldObj.blockExists(x, y, z))
                     {
-                    	continue;
+                        continue;
                     }
-                    
-                    if (!worldObj.isAirBlock((int)targetPosition.xPos, (int)targetPosition.yPos, (int)targetPosition.zPos))
+                    Block block = worldObj.getBlock(x, y, z);
+                    if (block.isAir(worldObj, x, y, z) || !DefenseUtils.canBreak(worldObj, block, x, y, z))
                     {
-                        if (block == Blocks.grass || block == Blocks.sand)
-                        {
-                            if (worldObj.rand.nextFloat() > 0.96)
-                            {
-                            	worldObj.setBlock((int)targetPosition.xPos, (int)targetPosition.yPos, (int)targetPosition.zPos, DefenseTechBlocks.blockRadioactive);
-                            }
-                        }
+                        continue;
+                    }
 
-                        if (block == Blocks.stone)
+                    if (shouldContaminate(block, x, y, z))
+                    {
+                        worldObj.setBlock(x, y, z, DefenseTechBlocks.blockRadioactive);
+                    }
+                    else if (block == Blocks.grass && worldObj.rand.nextBoolean())
+                    {
+                        worldObj.setBlock(x, y, z, Blocks.cobblestone);
+                    }
+                    else if (block == Blocks.leaves || block == Blocks.grass)
+                    {
+                        worldObj.setBlockToAir(x, y, z);
+                    }
+                    else if (block == Blocks.water || block == Blocks.flowing_water)
+                    {
+                        Fluid waste = FluidRegistry.getFluid("toxicwaste");
+                        if (waste != null && waste.getBlock() != null)
                         {
-                            if (worldObj.rand.nextFloat() > 0.99)
-                            {
-                            	worldObj.setBlock((int)targetPosition.xPos, (int)targetPosition.yPos, (int)targetPosition.zPos, DefenseTechBlocks.blockRadioactive);
-                            }
-                        }
-
-                        else if (block == Blocks.leaves)
-                        {
-                        	worldObj.setBlockToAir((int)targetPosition.xPos, (int)targetPosition.yPos, (int)targetPosition.zPos);
-                        }
-                        else if (block == Blocks.grass)
-                        {
-                            if (Math.random() * 100 > 50)
-                            {
-                            	worldObj.setBlock((int)targetPosition.xPos, (int)targetPosition.yPos, (int)targetPosition.zPos, Blocks.cobblestone);
-                            }
-                            else
-                            {
-                            	worldObj.setBlockToAir((int)targetPosition.xPos, (int)targetPosition.yPos, (int)targetPosition.zPos);
-                            }
-                        }
-                        else if (block == Blocks.farmland)
-                        {
-                        	worldObj.setBlock((int)targetPosition.xPos, (int)targetPosition.yPos, (int)targetPosition.zPos, DefenseTechBlocks.blockRadioactive);
-                        }
-                        else if (block == Blocks.water || block == Blocks.flowing_water)
-                        {
-                            if (FluidRegistry.getFluid("toxicwaste") != null)
-                            {
-                            	worldObj.setBlock((int)targetPosition.xPos, (int)targetPosition.yPos, (int)targetPosition.zPos, FluidRegistry.getFluid("toxicwaste").getBlock());
-                            }
+                            worldObj.setBlock(x, y, z, waste.getBlock());
                         }
                     }
                 }
@@ -122,6 +102,26 @@ public class BlastRot extends Blast
                 this.controller.endExplosion();
             }
         }
+    }
+
+    private boolean shouldContaminate(Block block, int x, int y, int z)
+    {
+        if (block == Blocks.farmland)
+        {
+            return true;
+        }
+        if (block == Blocks.grass || block == Blocks.sand
+                || (block == Blocks.dirt && worldObj.isAirBlock(x, y + 1, z)))
+        {
+            return worldObj.rand.nextInt(4) == 0;
+        }
+        if (block == Blocks.stone)
+        {
+            // Favor visible crater surfaces without increasing buried deposits.
+            int roll = worldObj.rand.nextInt(100);
+            return roll == 0 || (roll < 10 && worldObj.isAirBlock(x, y + 1, z));
+        }
+        return false;
     }
 
     @Override
