@@ -4,7 +4,7 @@ import mekanism.mekasuit.api.gear.ModuleTarget;
 import mekanism.mekasuit.common.item.ItemMekaSuitArmor;
 import net.minecraft.item.ItemStack;
 
-/** Optional-safe entry points used reflectively by the Nuclear module. */
+/** Reads the enabled MekaSuit modules for the shared radiation equipment API. */
 public final class MekaSuitRadiationIntegration {
 
     private MekaSuitRadiationIntegration() {

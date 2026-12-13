@@ -39,12 +39,14 @@ public final class RadiationHudOverlay {
         ItemStack bodyarmor = minecraft.player.getItemStackFromSlot(EntityEquipmentSlot.CHEST);
         boolean geiger = MekaSuitRadiationBridge.hasGeiger(bodyarmor);
         boolean dosimeter = MekaSuitRadiationBridge.hasDosimeter(bodyarmor);
-        boolean hazardous = environmental >= RadiationManager.MIN_MAGNITUDE || dose >= RadiationManager.MIN_MAGNITUDE;
+        boolean nuclearCraft = ClientRadiationData.isNuclearCraft();
+        // NC already has its own ambient HUD. Keep our requested MekaSuit instrument lines.
+        boolean hazardous = !nuclearCraft && (environmental >= RadiationManager.MIN_MAGNITUDE || dose >= RadiationManager.MIN_MAGNITUDE);
         if (!geiger && !dosimeter && !hazardous) {
             return;
         }
-        String rateText = "Radiation: " + RadiationDisplay.formatDoseRate(environmental);
-        String doseText = "Dose: " + RadiationDisplay.formatDose(dose);
+        String rateText = "Radiation: " + RadiationDisplay.formatDoseRate(environmental, nuclearCraft);
+        String doseText = "Dose: " + RadiationDisplay.formatDose(dose, nuclearCraft);
         ScaledResolution resolution = event.getResolution();
         boolean showRate = geiger || !geiger && !dosimeter && hazardous;
         boolean showDose = dosimeter || !geiger && !dosimeter && hazardous;

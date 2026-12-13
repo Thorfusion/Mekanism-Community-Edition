@@ -1,5 +1,7 @@
 package mekanism.nuclear.common;
 
+import mekanism.api.radiation.RadiationAPI;
+import mekanism.nuclear.common.radiation.RadiationManager;
 import io.netty.buffer.ByteBuf;
 import mekanism.common.Mekanism;
 import mekanism.common.Version;
@@ -87,6 +89,7 @@ public final class MekanismNuclear implements IModule {
         loadConfiguration();
         NuclearChemicals.register();
         NuclearChemicals.registerFluids(NuclearRadiationConfig.allowsRadioactiveFluidConversion());
+        RadiationAPI.register(RadiationManager.INSTANCE);
         NuclearRecipeRegistry.registerDefaults();
     }
 

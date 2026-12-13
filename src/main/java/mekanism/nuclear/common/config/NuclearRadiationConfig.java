@@ -8,8 +8,11 @@ import net.minecraftforge.common.config.Configuration;
 public final class NuclearRadiationConfig {
 
     private static final String CATEGORY = "radiation";
+    private static final double DEFAULT_NC_SCALE = 0.001D;
 
     private static boolean radiationEnabled;
+    private static boolean useNuclearCraftRadiation;
+    private static double nuclearCraftSourceScale;
     private static boolean radioactiveFluidConversion;
     private static int radiationChunkCheckRadius;
     private static double sourceDecayRate;
@@ -36,6 +39,11 @@ public final class NuclearRadiationConfig {
     }
 
     public static synchronized void load(Configuration config) {
+        useNuclearCraftRadiation = config.getBoolean("UseNuclearCraftRadiation", CATEGORY, true,
+              "Route releases and readings through NuclearCraft when its radiation system is active. Otherwise use Mekanism.");
+        double scale = config.get(CATEGORY, "NuclearCraftSourceScale", DEFAULT_NC_SCALE,
+              "NuclearCraft Rad/t added to the source chunk per unit of Mekanism release strength.", 0.000000001D, 1000D).getDouble();
+        nuclearCraftSourceScale = Double.isFinite(scale) && scale > 0 ? clamp(scale, 0.000000001D, 1000D) : DEFAULT_NC_SCALE;
         radioactiveFluidConversion = config.get(CATEGORY, "AllowRadioactiveFluidConversion", false,
               "Allow the Rotary Condensentrator to convert nuclear waste, spent nuclear waste, plutonium and polonium. "
                     + "Use the same setting on clients and servers.").setRequiresMcRestart(true).getBoolean();
@@ -56,6 +64,14 @@ public final class NuclearRadiationConfig {
               Integer.MAX_VALUE, "Ticks required for a Radioactive Waste Barrel decay operation.");
         wasteBarrelDecayAmount = NuclearConfigValues.getLong(config, CATEGORY, "WasteBarrelDecayAmount", 1L, 0,
               "Amount in mB removed by each Radioactive Waste Barrel decay operation. Set to zero to disable decay.");
+    }
+
+    public static boolean useNuclearCraftRadiation() {
+        return radiationEnabled && useNuclearCraftRadiation;
+    }
+
+    public static double getNuclearCraftSourceScale() {
+        return nuclearCraftSourceScale;
     }
 
     public static boolean allowsRadioactiveFluidConversion() {
@@ -96,6 +112,8 @@ public final class NuclearRadiationConfig {
 
     static void resetDefaults() {
         radiationEnabled = true;
+        useNuclearCraftRadiation = true;
+        nuclearCraftSourceScale = DEFAULT_NC_SCALE;
         radioactiveFluidConversion = false;
         radiationChunkCheckRadius = 5;
         sourceDecayRate = 0.9995D;

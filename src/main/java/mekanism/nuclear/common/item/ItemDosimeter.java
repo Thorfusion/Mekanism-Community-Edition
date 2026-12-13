@@ -2,11 +2,10 @@ package mekanism.nuclear.common.item;
 
 import java.util.List;
 import javax.annotation.Nonnull;
+import mekanism.api.radiation.RadiationAPI;
 import mekanism.common.item.ItemMekanism;
 import mekanism.nuclear.common.MekanismNuclear;
 import mekanism.nuclear.common.config.NuclearRadiationConfig;
-import mekanism.nuclear.common.radiation.IRadiationExposure;
-import mekanism.nuclear.common.radiation.PlayerRadiationHandler;
 import mekanism.nuclear.common.radiation.RadiationDisplay;
 import mekanism.nuclear.common.radiation.RadiationManager;
 import net.minecraft.client.util.ITooltipFlag;
@@ -67,12 +66,11 @@ public final class ItemDosimeter extends ItemMekanism {
     }
 
     private static void sendReading(EntityPlayer target, EntityPlayer recipient, String translation) {
-        IRadiationExposure exposure = PlayerRadiationHandler.getExposure(target);
-        double dose = exposure == null || !NuclearRadiationConfig.isRadiationEnabled()
-              ? RadiationManager.BASELINE : exposure.getRadiation();
+        boolean nuclearCraft = RadiationAPI.getBackend() == RadiationAPI.Backend.NUCLEARCRAFT;
+        double dose = RadiationAPI.isEnabled() ? RadiationAPI.getDose(target) : RadiationManager.BASELINE;
         recipient.sendMessage(new TextComponentTranslation(translation, target.getDisplayName(),
-              RadiationDisplay.formatDose(dose)));
-        if (dose >= RadiationManager.MIN_MAGNITUDE) {
+              RadiationDisplay.formatDose(dose, nuclearCraft)));
+        if (!nuclearCraft && dose >= RadiationManager.MIN_MAGNITUDE) {
             recipient.sendMessage(new TextComponentTranslation("message.mekanismnuclear.radiation.decay",
                   RadiationDisplay.formatDuration(RadiationDisplay.getDecaySeconds(dose,
                         NuclearRadiationConfig.getTargetDecayRate()))));

@@ -1,5 +1,7 @@
 package mekanism.mekasuit.common.item;
 
+import mekanism.api.radiation.IRadiationGear;
+import mekanism.mekasuit.common.content.gear.MekaSuitRadiationIntegration;
 import cofh.redstoneflux.api.IEnergyContainerItem;
 import ic2.api.item.IElectricItemManager;
 import ic2.api.item.ISpecialElectricItem;
@@ -59,7 +61,7 @@ import net.minecraftforge.fml.relauncher.SideOnly;
       @Interface(iface = "cofh.redstoneflux.api.IEnergyContainerItem", modid = MekanismHooks.REDSTONEFLUX_MOD_ID)
 })
 public class ItemMekaSuitArmor extends ItemArmor implements IEnergizedItem, ISpecialElectricItem,
-      IEnergyContainerItem, IModuleContainerItem, ILaserDissipation {
+      IEnergyContainerItem, IModuleContainerItem, IRadiationGear, ILaserDissipation {
 
     private static final ArmorMaterial MEKASUIT_MATERIAL = EnumHelper.addArmorMaterial(
           "MEKANISM_MEKASUIT", MekanismMekaSuit.MODID + ":mekasuit", 0,
@@ -319,5 +321,20 @@ public class ItemMekaSuitArmor extends ItemArmor implements IEnergizedItem, ISpe
             default:
                 throw new IllegalArgumentException("Unsupported MekaSuit slot: " + slot);
         }
+    }
+
+    @Override
+    public double getRadiationShielding(ItemStack stack) {
+        return MekaSuitRadiationIntegration.getShielding(stack);
+    }
+
+    @Override
+    public boolean hasGeiger(ItemStack stack) {
+        return MekaSuitRadiationIntegration.hasGeiger(stack);
+    }
+
+    @Override
+    public boolean hasDosimeter(ItemStack stack) {
+        return MekaSuitRadiationIntegration.hasDosimeter(stack);
     }
 }

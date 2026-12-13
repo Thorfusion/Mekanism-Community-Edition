@@ -37,7 +37,7 @@ public class NuclearCommonProxy implements IGuiProvider {
               PacketFissionReactorControl.class, 1, Side.SERVER);
     }
 
-    public void handleRadiationData(double environmental, double dose) {
+    public void handleRadiationData(double environmental, double dose, boolean nuclearCraft) {
     }
 
     public void registerTileEntities() {

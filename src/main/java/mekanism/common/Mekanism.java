@@ -62,6 +62,7 @@ import mekanism.common.recipe.BiofuelRecipes;
 import mekanism.common.recipe.GasConversionHandler;
 import mekanism.common.recipe.RecipeHandler;
 import mekanism.common.integration.NuclearCraftIntegration;
+import mekanism.common.integration.NuclearCraftRadiation;
 import mekanism.common.recipe.RotaryRecipes;
 import mekanism.common.recipe.RecipeHandler.Recipe;
 import mekanism.common.recipe.inputs.ItemStackInput;
@@ -876,6 +877,7 @@ public class Mekanism {
         RotaryRecipes.registerAdditionalGases();
         if (Loader.isModLoaded("nuclearcraft")) {
             NuclearCraftIntegration.register();
+            NuclearCraftRadiation.register();
         }
 
         MinecraftForge.EVENT_BUS.post(new BoxBlacklistEvent());
