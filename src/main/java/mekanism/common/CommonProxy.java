@@ -1,5 +1,7 @@
 package mekanism.common;
 
+import mekanism.common.recipe.RotaryRecipes;
+
 import java.io.File;
 import java.lang.ref.WeakReference;
 
@@ -310,6 +312,7 @@ public class CommonProxy implements IGuiProvider
 		general.heatPerFuelTick = Mekanism.configuration.get(Configuration.CATEGORY_GENERAL, "HeatPerFuelTick", 4D).getDouble();
 		general.allowTransmitterAlloyUpgrade = Mekanism.configuration.get(Configuration.CATEGORY_GENERAL, "AllowTransmitterAlloyUpgrade", true).getBoolean();
 		general.allowProtection = Mekanism.configuration.get(Configuration.CATEGORY_GENERAL, "AllowProtection", true).getBoolean();
+		RotaryRecipes.load(Mekanism.configurationce);
 		boolean reworkedBiofuel = Mekanism.configurationce.get("mekce", "ReworkedBiofuel", true,
 				"Use yeast fermentation and gas-fed Bio-Generators. Disable for direct Bio Fuel to ethylene and legacy Bio-Generator fueling.")
 				.setRequiresMcRestart(true).getBoolean();

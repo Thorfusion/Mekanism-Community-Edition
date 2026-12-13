@@ -4,6 +4,7 @@ import net.minecraft.nbt.NBTTagCompound;
 import net.minecraft.util.IIcon;
 import net.minecraft.util.StatCollector;
 import net.minecraftforge.fluids.Fluid;
+import net.minecraftforge.fluids.FluidStack;
 import net.minecraftforge.fluids.FluidRegistry;
 
 /**
@@ -18,6 +19,8 @@ public class Gas
 	private String unlocalizedName;
 
 	private Fluid fluid;
+	private boolean ownsFluid;
+	private boolean fluidEnabled = true;
 
 	private IIcon icon;
 
@@ -90,6 +93,10 @@ public class Gas
 	 */
 	public String getLocalizedName()
 	{
+		if(from_fluid)
+		{
+			return fluid.getLocalizedName(new FluidStack(fluid, 1000));
+		}
 		return StatCollector.translateToLocal(getUnlocalizedName());
 	}
 
@@ -113,7 +120,7 @@ public class Gas
 	{
 		if(from_fluid)
 		{
-			return this.getFluid().getIcon();
+			return fluid.getIcon();
 		}
 		
 		return icon;
@@ -128,7 +135,7 @@ public class Gas
 	{
 		icon = i;
 
-		if(hasFluid())
+		if(ownsFluid)
 		{
 			fluid.setIcons(getIcon());
 		}
@@ -180,7 +187,7 @@ public class Gas
 	 */
 	public boolean hasFluid()
 	{
-		return fluid != null;
+		return fluidEnabled && fluid != null;
 	}
 
 	/**
@@ -189,7 +196,18 @@ public class Gas
 	 */
 	public Fluid getFluid()
 	{
-		return fluid;
+		return fluidEnabled ? fluid : null;
+	}
+
+	/** Keep the Forge fluid registered for saved tanks even when conversion is disabled. */
+	public void setFluidEnabled(boolean enabled)
+	{
+		fluidEnabled = enabled;
+	}
+
+	public boolean isFluid(Fluid candidate)
+	{
+		return fluid == candidate;
 	}
 
 	/**
@@ -198,18 +216,24 @@ public class Gas
 	 */
 	public Gas registerFluid()
 	{
+		return registerFluid(getName());
+	}
+
+	public Gas registerFluid(String fluidName)
+	{
 		if(fluid == null)
 		{
-			if(FluidRegistry.getFluid(getName()) == null)
+			fluid = FluidRegistry.getFluid(fluidName);
+			if(fluid == null)
 			{
-				fluid = new Fluid(getName()).setGaseous(true);
-				FluidRegistry.registerFluid(fluid);
-			}
-			else {
-				fluid = FluidRegistry.getFluid(getName());
+				fluid = new Fluid(fluidName).setGaseous(true);
+				ownsFluid = FluidRegistry.registerFluid(fluid);
+				if(!ownsFluid)
+				{
+					fluid = FluidRegistry.getFluid(fluidName);
+				}
 			}
 		}
-
 		return this;
 	}
 

@@ -75,6 +75,7 @@ public final class MekanismNuclear implements IModule
               "mekanism/MekanismNuclear.cfg"));
         configuration.load();
         loadConfiguration();
+        NuclearChemicals.registerFluids(NuclearRadiationConfig.allowsRadioactiveFluidConversion());
     }
 
     @EventHandler

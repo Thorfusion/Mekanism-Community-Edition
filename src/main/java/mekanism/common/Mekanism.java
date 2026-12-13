@@ -60,6 +60,7 @@ import mekanism.common.network.PacketTransmitterUpdate.TransmitterUpdateMessage;
 import mekanism.common.recipe.BinRecipe;
 import mekanism.common.recipe.BiofuelRecipes;
 import mekanism.common.recipe.RecipeHandler;
+import mekanism.common.recipe.RotaryRecipes;
 import mekanism.common.recipe.RecipeHandler.Recipe;
 import mekanism.common.recipe.ShapedMekanismRecipe;
 import mekanism.common.recipe.ShapelessMekanismRecipe;
@@ -1435,8 +1436,11 @@ public class Mekanism
 
 		for(Resource resource : Resource.values()) {
 
-			OreGas clean = (OreGas) GasRegistry.register(new OreGas("clean" + resource.getOredictName(), "oregas." + resource.getOredictName().toLowerCase()).setVisible(false));
-			GasRegistry.register(new OreGas(resource.getOredictName().toLowerCase(), "oregas." + resource.getOredictName().toLowerCase()).setCleanGas(clean).setVisible(false));
+			String ore = resource.getOredictName().toLowerCase(java.util.Locale.ROOT);
+			OreGas clean = new OreGas("clean" + resource.getOredictName(), "oregas." + ore);
+			GasRegistry.register(clean.setVisible(false)).registerFluid("clean_" + ore + "_slurry");
+			GasRegistry.register(new OreGas(ore, "oregas." + ore).setCleanGas(clean).setVisible(false))
+			      .registerFluid("dirty_" + ore + "_slurry");
 		}
 
 		//Register Gasifyable Items
@@ -1554,6 +1558,7 @@ public class Mekanism
 		logger.info("Fake player readout: UUID = " + gameProfile.getId().toString() + ", name = " + gameProfile.getName());
 
 		hooks.hook();
+		RotaryRecipes.registerAdditionalGases();
 
 		MinecraftForge.EVENT_BUS.post(new BoxBlacklistEvent());
 

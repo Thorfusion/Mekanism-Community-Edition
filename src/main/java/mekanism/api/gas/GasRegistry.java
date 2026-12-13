@@ -36,10 +36,14 @@ public class GasRegistry {
      * @return the gas associated with the fluid
      */
     public static Gas getGas(Fluid f) {
-        return registeredGasses.stream()
-                .filter(gas -> gas.hasFluid() && gas.getFluid() == f)
-                .findAny()
-                .orElse(null);
+        if (f != null) {
+            for (Gas gas : registeredGasses) {
+                if (gas.getFluid() == f) {
+                    return gas;
+                }
+            }
+        }
+        return null;
     }
 
     /**
