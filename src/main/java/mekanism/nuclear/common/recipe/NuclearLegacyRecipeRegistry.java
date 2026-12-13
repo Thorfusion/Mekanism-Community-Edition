@@ -204,6 +204,19 @@ public final class NuclearLegacyRecipeRegistry
               new GasStack(NuclearChemicals.SpentNuclearWaste, 1000), 0, 100);
     }
 
+    /** One normal uranium ingot makes two yellow cakes, each worth 250 mB. */
+    public static void registerUraniumOxides() {
+        for (String name : new String[] {"ingotUraniumOxide", "dustUraniumOxide"}) {
+            for (ItemStack oxide : OreDictionary.getOres(name, false)) {
+                ItemStackInput input = new ItemStackInput(sized(oxide, 1));
+                if (RecipeHandler.getOxidizerRecipe(input) == null) {
+                    RecipeHandler.addChemicalOxidizerRecipe(input.ingredient,
+                          new GasStack(NuclearChemicals.UraniumOxide, 500));
+                }
+            }
+        }
+    }
+
     private static void addEnrichmentIfAbsent(ItemStack input, ItemStack output)
     {
         ItemStackInput recipeInput = new ItemStackInput(input);

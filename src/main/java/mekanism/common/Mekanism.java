@@ -60,6 +60,7 @@ import mekanism.common.network.PacketTransmitterUpdate.TransmitterUpdateMessage;
 import mekanism.common.recipe.BinRecipe;
 import mekanism.common.recipe.BiofuelRecipes;
 import mekanism.common.recipe.RecipeHandler;
+import mekanism.common.integration.NuclearCraftIntegration;
 import mekanism.common.recipe.RotaryRecipes;
 import mekanism.common.recipe.RecipeHandler.Recipe;
 import mekanism.common.recipe.ShapedMekanismRecipe;
@@ -1559,6 +1560,9 @@ public class Mekanism
 
 		hooks.hook();
 		RotaryRecipes.registerAdditionalGases();
+		if (Loader.isModLoaded("NuclearCraft")) {
+			NuclearCraftIntegration.register();
+		}
 
 		MinecraftForge.EVENT_BUS.post(new BoxBlacklistEvent());
 
