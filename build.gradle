@@ -163,7 +163,7 @@ tasks.register('coreJar', Jar) {
     archiveClassifier.set('Core')
     destinationDirectory.set(artifactOutputDir)
     from('etc/core') {
-        include '*.info'
+        include 'mcmod.info'
         expand 'version': mod_version, 'mc_version': minecraft_version, 'fmp_version': FMP_version
     }
     from(reobfuscatedContents) {
@@ -181,7 +181,7 @@ tasks.register('alltJar', Jar) {
     archiveClassifier.set('ALL')
     destinationDirectory.set(artifactOutputDir)
     from('etc/all') {
-        include '*.info'
+        include 'mcmod.info'
         expand 'version': mod_version, 'mc_version': minecraft_version, 'fmp_version': FMP_version
     }
     from(reobfuscatedContents) {
@@ -289,7 +289,7 @@ tasks.register('devJar', Jar) {
     destinationDirectory.set(artifactOutputDir)
     from sourceSets.main.java.srcDirs
     from('etc/all') {
-        include '*.info'
+        include 'mcmod.info'
         expand 'version': mod_version, 'mc_version': minecraft_version, 'fmp_version': FMP_version
     }
     from(reobfuscatedContents) {
