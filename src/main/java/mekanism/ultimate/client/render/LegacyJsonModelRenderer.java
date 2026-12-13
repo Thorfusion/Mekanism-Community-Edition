@@ -1,11 +1,13 @@
 package mekanism.ultimate.client.render;
 
+import com.gtnewhorizons.angelica.api.ThreadSafeISBRH;
 import cpw.mods.fml.client.registry.ISimpleBlockRenderingHandler;
 import cpw.mods.fml.client.registry.RenderingRegistry;
 import cpw.mods.fml.common.eventhandler.SubscribeEvent;
 import cpw.mods.fml.relauncher.Side;
 import cpw.mods.fml.relauncher.SideOnly;
 import java.io.IOException;
+import java.util.Collections;
 import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
 import java.util.Map;
@@ -31,6 +33,7 @@ import org.lwjgl.opengl.GL11;
 
 /** Renders the selected modern JSON cuboid models through the 1.7 atlas. */
 @SideOnly(Side.CLIENT)
+@ThreadSafeISBRH(perThread = false)
 public final class LegacyJsonModelRenderer
       implements ISimpleBlockRenderingHandler
 {
@@ -40,8 +43,8 @@ public final class LegacyJsonModelRenderer
     private final int renderId = RenderingRegistry.getNextAvailableRenderId();
     private final Set<String> registeredModels =
           new LinkedHashSet<String>();
-    private final Map<String, LegacyJsonModel> models =
-          new LinkedHashMap<String, LegacyJsonModel>();
+    private volatile Map<String, LegacyJsonModel> models = Collections.emptyMap();
+    private Map<String, LegacyJsonModel> pendingModels;
 
     private LegacyJsonModelRenderer()
     {
@@ -69,20 +72,31 @@ public final class LegacyJsonModelRenderer
         {
             return;
         }
-        models.clear();
+        // Chunk workers keep the previous snapshot until the new atlas has UVs.
+        pendingModels = new LinkedHashMap<String, LegacyJsonModel>();
         for (String location : registeredModels)
         {
             try
             {
                 LegacyJsonModel model = LegacyJsonModel.load(location);
                 model.stitch(event.map);
-                models.put(location, model);
+                pendingModels.put(location, model);
             }
             catch (IOException exception)
             {
                 Mekanism.logger.error("Unable to load legacy block model "
                       + location, exception);
             }
+        }
+    }
+
+    @SubscribeEvent
+    public void onTextureStitched(TextureStitchEvent.Post event)
+    {
+        if (event.map.getTextureType() == 0 && pendingModels != null)
+        {
+            models = Collections.unmodifiableMap(pendingModels);
+            pendingModels = null;
         }
     }
 

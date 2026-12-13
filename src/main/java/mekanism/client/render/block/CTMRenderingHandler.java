@@ -46,10 +46,13 @@ public class CTMRenderingHandler implements ISimpleBlockRenderingHandler
 		{
 			rendererCTM.facingOverride = -1;
 
-			if(blockCTM.hasFacingOverride() && world.getTileEntity(x, y, z) instanceof TileEntityBasicBlock)
+			if(blockCTM.hasFacingOverride())
 			{
-				TileEntityBasicBlock tile = (TileEntityBasicBlock)world.getTileEntity(x, y, z);
-				rendererCTM.facingOverride = tile.facing;
+				TileEntity tile = world.getTileEntity(x, y, z);
+				if(tile instanceof TileEntityBasicBlock)
+				{
+					rendererCTM.facingOverride = ((TileEntityBasicBlock)tile).facing;
+				}
 			}
 			
 			rendererCTM.blockAccess = world;
@@ -73,10 +76,10 @@ public class CTMRenderingHandler implements ISimpleBlockRenderingHandler
 			
 			if(tile instanceof TileEntityBasicBlock)
 			{
-				if(((TileEntityBasicBlock)tile).facing >= 2)
+				int facing = ((TileEntityBasicBlock)tile).facing;
+				if(facing >= 2 && facing - 2 < MekanismRenderer.directionMap.length)
 				{
-					rendererOld.uvRotateTop = MekanismRenderer.directionMap[((TileEntityBasicBlock)tile).facing-2];
-					rendererOld.uvRotateBottom = MekanismRenderer.directionMap[((TileEntityBasicBlock)tile).facing-2];
+					rendererOld.uvRotateTop = rendererOld.uvRotateBottom = MekanismRenderer.directionMap[facing-2];
 				}
 			}
 			

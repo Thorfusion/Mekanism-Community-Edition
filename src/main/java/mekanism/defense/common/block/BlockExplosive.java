@@ -1,5 +1,6 @@
 package defense.common.block;
 
+import java.util.Collections;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -43,7 +44,21 @@ import defense.common.tile.TileExplosive;
 
 public class BlockExplosive extends BlockBase
 {
-    private final Map<Integer, IIcon[]> explosiveIcons = new HashMap<Integer, IIcon[]>();
+    private volatile Map<Integer, BlockVisuals> visuals = Collections.emptyMap();
+
+    @SideOnly(Side.CLIENT)
+    private static final class BlockVisuals
+    {
+        final boolean hasModel;
+        final IIcon[] icons;
+
+        BlockVisuals(Explosive explosive, IIcon[] icons)
+        {
+            // Resolve client models here so chunk workers only read the result.
+            hasModel = explosive.getBlockModel() != null && explosive.getBlockResource() != null;
+            this.icons = icons;
+        }
+    }
 
     public BlockExplosive()
     {
@@ -186,32 +201,46 @@ public class BlockExplosive extends BlockBase
     @Override
     public IIcon getIcon(int side, int explosiveID)
     {
-        IIcon[] icons = explosiveIcons.get(explosiveID);
-        if(icons == null)
+        BlockVisuals visual = visuals.get(explosiveID);
+        if(visual == null || visual.icons == null)
         {
             return Blocks.tnt.getIcon(side, 0);
         }
 
-        return icons[side == 0 ? 0 : side == 1 ? 1 : 2];
+        return visual.icons[side == 0 ? 0 : side == 1 ? 1 : 2];
+    }
+
+    @SideOnly(Side.CLIENT)
+    public boolean hasBlockModel(int explosiveID)
+    {
+        BlockVisuals visual = visuals.get(explosiveID);
+        return visual != null && visual.hasModel;
     }
 
     @Override
     @SideOnly(Side.CLIENT)
     public void registerBlockIcons(IIconRegister iconRegister)
     {
-        explosiveIcons.clear();
+        Map<Integer, BlockVisuals> stitched = new HashMap<Integer, BlockVisuals>();
 
         for(Explosive explosive : ExplosiveRegistry.getExplosives())
         {
-            if(explosive.hasBlockForm() && explosive != Explosive.sMine)
+            if(!explosive.hasBlockForm())
             {
-                explosiveIcons.put(explosive.getID(), new IIcon[] {
+                continue;
+            }
+            IIcon[] icons = null;
+            if(explosive != Explosive.sMine)
+            {
+                icons = new IIcon[] {
                         registerFace(iconRegister, explosive, "bottom"),
                         registerFace(iconRegister, explosive, "top"),
                         registerFace(iconRegister, explosive, "side")
-                });
+                };
             }
+            stitched.put(explosive.getID(), new BlockVisuals(explosive, icons));
         }
+        visuals = Collections.unmodifiableMap(stitched);
     }
 
     @SideOnly(Side.CLIENT)

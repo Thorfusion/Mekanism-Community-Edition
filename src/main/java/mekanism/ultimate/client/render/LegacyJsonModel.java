@@ -20,7 +20,7 @@ import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.renderer.texture.TextureMap;
+import net.minecraft.client.renderer.texture.IIconRegister;
 import net.minecraft.client.resources.IResource;
 import net.minecraft.util.IIcon;
 import net.minecraft.util.ResourceLocation;
@@ -34,7 +34,7 @@ final class LegacyJsonModel
     private final Map<String, IIcon> icons = new HashMap<String, IIcon>();
     private final double[] bounds;
 
-    private LegacyJsonModel(List<Element> elements,
+    LegacyJsonModel(List<Element> elements,
           Map<String, String> textures)
     {
         this.elements = Collections.unmodifiableList(elements);
@@ -115,18 +115,17 @@ final class LegacyJsonModel
         return new LegacyJsonModel(elements, textures);
     }
 
-    void stitch(TextureMap map)
+    void stitch(IIconRegister map)
     {
         icons.clear();
         for (Element element : elements)
         {
             for (Face face : element.faces.values())
             {
-                String texture = resolveTexture(face.texture);
-                if (!icons.containsKey(texture))
+                if (!icons.containsKey(face.texture))
                 {
-                    icons.put(texture, map.registerIcon(
-                          atlasLocation(texture)));
+                    icons.put(face.texture, map.registerIcon(
+                          atlasLocation(resolveTexture(face.texture))));
                 }
             }
         }
@@ -134,7 +133,7 @@ final class LegacyJsonModel
 
     IIcon getIcon(Face face)
     {
-        return icons.get(resolveTexture(face.texture));
+        return icons.get(face.texture);
     }
 
     List<Element> getElements()

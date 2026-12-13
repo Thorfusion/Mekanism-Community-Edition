@@ -1,5 +1,6 @@
 package defense.client.render.tile;
 
+import com.gtnewhorizons.angelica.api.ThreadSafeISBRH;
 import net.minecraft.block.Block;
 import net.minecraft.client.renderer.RenderBlocks;
 import net.minecraft.client.renderer.tileentity.TileEntitySpecialRenderer;
@@ -15,11 +16,13 @@ import cpw.mods.fml.relauncher.Side;
 import cpw.mods.fml.relauncher.SideOnly;
 import defense.client.render.RenderUtils;
 import defense.common.DefenseTech;
+import defense.common.block.BlockExplosive;
 import defense.common.explosive.Explosive;
 import defense.common.explosive.ExplosiveRegistry;
 import defense.common.tile.TileExplosive;
 
 @SideOnly(Side.CLIENT)
+@ThreadSafeISBRH(perThread = false)
 public class RenderBombBlock extends TileEntitySpecialRenderer implements ISimpleBlockRenderingHandler
 {
     public static final int ID = RenderingRegistry.getNextAvailableRenderId();
@@ -68,19 +71,14 @@ public class RenderBombBlock extends TileEntitySpecialRenderer implements ISimpl
     @Override
     public boolean renderWorldBlock(IBlockAccess iBlockAccess, int x, int y, int z, Block block, int modelID, RenderBlocks renderer)
     {
-        if(modelID == ID)
+        if(modelID == ID && block instanceof BlockExplosive)
         {
             TileEntity tileEntity = iBlockAccess.getTileEntity(x, y, z);
 
-            if(tileEntity instanceof TileExplosive)
+            if(tileEntity instanceof TileExplosive
+                    && !((BlockExplosive)block).hasBlockModel(((TileExplosive)tileEntity).explosiveID))
             {
-                Explosive explosive = ExplosiveRegistry.get(((TileExplosive) tileEntity).explosiveID);
-
-                if(!(explosive.getBlockModel() != null && explosive.getBlockResource() != null))
-                {
-                    renderer.renderStandardBlock(block, x, y, z);
-                    return true;
-                }
+                return renderer.renderStandardBlock(block, x, y, z);
             }
         }
 
