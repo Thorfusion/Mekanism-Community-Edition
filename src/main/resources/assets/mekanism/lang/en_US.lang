@@ -877,6 +877,19 @@ tooltip.Chargepad=A universal chargepad that can charge any energized item from 
 tooltip.LogisticalSorter=A filter-based, advanced sorting machine that can auto-eject specified items out of and into adjacent inventories and Logistical Transporters.
 tooltip.RotaryCondensentrator=Switch modes with the top-left button. Use the left port for gas and the right port for fluid.
 tooltip.rotaryConversion=Converts gases to fluids and back.
+
+guide.mekanism.title=Machine Uses
+guide.mekanism.heavyWater.separator=Use a Filter Upgrade while separating water. Each operation has a 1 in %d chance to collect heavy water.
+guide.mekanism.heavyWater.pump=Pump water with a Filter Upgrade to collect heavy water. Separate it to make deuterium.
+guide.mekanism.fusion.start=Fill a Hohlraum with D-T Fuel and place it in the Fusion Reactor Controller before ignition.
+guide.mekanism.fusion.separate=Supply equal parts deuterium and tritium to the reactor ports. Set the injection rate in the controller.
+guide.mekanism.fusion.mixed=Feed D-T Fuel through a reactor port. Pre-mixed fuel burns as it arrives.
+guide.mekanism.heat=Supply lava to a Heat Generator to produce power.
+guide.mekanism.steam=Pipe steam into an Industrial Turbine through a Turbine Valve.
+guide.mekanism.bio=Feed this gas to the Bio-Generator through a Pressurized Tube.
+guide.mekanism.bio.legacy=The original biofuel cycle accepts solid Bio Fuel or liquid bioethanol.
+guide.mekanism.gas=Supply this gas to a Gas-Burning Generator to produce power.
+
 tooltip.ChemicalInjectionChamber=An elite machine capable of processing ores into four shards, serving as the initial stage of 400% ore processing.
 tooltip.ElectrolyticSeparator=A machine that uses the process of electrolysis to split apart a certain gas into two different gasses.
 tooltip.PrecisionSawmill=A machine used to process logs and other wood-based items more efficiently, as well as to obtain sawdust.

@@ -13,6 +13,9 @@ public class NEIMekanismConfig implements IConfigureNEI
 	@Override
 	public void loadConfig()
 	{
+		API.registerRecipeHandler(new MachineGuideRecipeHandler());
+		API.registerUsageHandler(new MachineGuideRecipeHandler());
+
 		API.registerRecipeHandler(new EnrichmentChamberRecipeHandler());
 		API.registerUsageHandler(new EnrichmentChamberRecipeHandler());
 
