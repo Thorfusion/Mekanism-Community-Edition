@@ -142,7 +142,7 @@ public class BlastRot extends Blast
             RadiationPosition center = new RadiationPosition(MathHelper.floor_double(position.xPos),
                   MathHelper.floor_double(position.yPos), MathHelper.floor_double(position.zPos));
             RadiationManager.INSTANCE.release(worldObj, center, NuclearChemicals.NuclearWaste,
-                  FluidContainerRegistry.BUCKET_VOLUME);
+                  FluidContainerRegistry.BUCKET_VOLUME, Settings.NUCLEAR_FALLOUT_DAYS * 24_000L);
         }
     }
 

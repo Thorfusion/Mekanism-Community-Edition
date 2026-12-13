@@ -54,6 +54,7 @@ message.mekanismnuclear.radiation.environment=Environmental radiation: %1$s
 message.mekanismnuclear.radiation.dose=%1$s's radiation dose: %2$s
 message.mekanismnuclear.radiation.dose_target=%1$s's radiation dose: %2$s
 message.mekanismnuclear.radiation.decay=Estimated time below hazardous levels: %1$s
+message.mekanismnuclear.radiation.fallout=Nearby fallout will stay at full strength for up to %1$s.
 fission.mekanismnuclear.formed=Fission Reactor formed: %1$s x %2$s x %3$s with %4$s fuel assemblies.
 fission.mekanismnuclear.invalid_not_port=Couldn't form, the selected block is not a Fission Reactor Port at %1$s.
 fission.mekanismnuclear.invalid_too_large=Couldn't form, the reactor exceeds 18 blocks on an axis near %1$s.

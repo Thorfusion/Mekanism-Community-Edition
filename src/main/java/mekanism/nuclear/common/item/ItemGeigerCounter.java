@@ -6,6 +6,7 @@ import java.util.List;
 import mekanism.nuclear.common.MekanismNuclear;
 import mekanism.nuclear.common.config.NuclearRadiationConfig;
 import mekanism.nuclear.common.radiation.RadiationDisplay;
+import mekanism.nuclear.common.radiation.RadiationLevelData;
 import mekanism.nuclear.common.radiation.RadiationManager;
 import mekanism.nuclear.common.radiation.RadiationPosition;
 import net.minecraft.client.renderer.texture.IIconRegister;
@@ -107,12 +108,18 @@ public final class ItemGeigerCounter extends Item
                   MathHelper.floor_double(player.posX),
                   MathHelper.floor_double(player.posY),
                   MathHelper.floor_double(player.posZ));
-            double level = RadiationManager.INSTANCE.getRadiationLevel(world,
-                  position);
+            RadiationLevelData.Reading reading = RadiationManager.INSTANCE.getReading(world, position);
+            double level = reading.getLevel();
             player.addChatMessage(new ChatComponentTranslation(
                   "message.mekanismnuclear.radiation.environment",
                   RadiationDisplay.formatDoseRate(level)));
-            if (level >= RadiationManager.MIN_MAGNITUDE)
+            if (reading.getRemainingHoldTicks() > 0 && NuclearRadiationConfig.getSourceDecayRate() < 1)
+            {
+                player.addChatMessage(new ChatComponentTranslation(
+                      "message.mekanismnuclear.radiation.fallout",
+                      RadiationDisplay.formatDuration((reading.getRemainingHoldTicks() + 19) / 20)));
+            }
+            else if (level >= RadiationManager.MIN_MAGNITUDE)
             {
                 player.addChatMessage(new ChatComponentTranslation(
                       "message.mekanismnuclear.radiation.decay",

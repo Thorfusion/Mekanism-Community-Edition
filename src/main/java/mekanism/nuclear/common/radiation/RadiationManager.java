@@ -18,6 +18,13 @@ public final class RadiationManager
 
     public void release(World world, RadiationPosition position, Gas gas, long amount)
     {
+        release(world, position, gas, amount, 0);
+    }
+
+    /** Delay only this release's decay. Exposure begins immediately. */
+    public void release(World world, RadiationPosition position, Gas gas, long amount,
+          long decayDelayTicks)
+    {
         if (world == null || world.isRemote || gas == null || amount <= 0)
         {
             return;
@@ -29,18 +36,23 @@ public final class RadiationManager
         }
         getOrCreateData(world).radiate(position, radioactivity * amount,
               world.getTotalWorldTime(), NuclearRadiationConfig.getSourceDecayRate(),
-              MIN_MAGNITUDE);
+              MIN_MAGNITUDE, decayDelayTicks);
     }
 
     public double getRadiationLevel(World world, RadiationPosition position)
     {
+        return getReading(world, position).getLevel();
+    }
+
+    public RadiationLevelData.Reading getReading(World world, RadiationPosition position)
+    {
         if (world == null || world.isRemote
               || !NuclearRadiationConfig.isRadiationEnabled())
         {
-            return BASELINE;
+            return new RadiationLevelData.Reading(BASELINE);
         }
         RadiationLevelData data = getData(world);
-        return data == null ? BASELINE : data.getRadiationLevel(position,
+        return data == null ? new RadiationLevelData.Reading(BASELINE) : data.getReading(position,
               world.getTotalWorldTime(),
               NuclearRadiationConfig.getRadiationChunkCheckRadius(),
               NuclearRadiationConfig.getSourceDecayRate(), MIN_MAGNITUDE, BASELINE);
