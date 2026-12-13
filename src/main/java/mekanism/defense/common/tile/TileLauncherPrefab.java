@@ -40,12 +40,20 @@ public abstract class TileLauncherPrefab extends TileEntityElectricBlock impleme
     {
     	FrequencyGrid.instance().register(this);
     }
-    
-    
+
+    @Override
+    public void onChunkUnload()
+    {
+        FrequencyGrid.instance().unregister(this);
+        initiated = false;
+        super.onChunkUnload();
+    }
+
     @Override
     public void invalidate()
     {
         FrequencyGrid.instance().unregister(this);
+        initiated = false;
         super.invalidate();
     }
     

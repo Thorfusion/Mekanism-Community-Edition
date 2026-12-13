@@ -61,6 +61,10 @@ public class TileCruiseLauncher extends TileLauncherPrefab implements IBlockActi
         {
             status = LangUtils.localize("gui.launcherCruise.statusInvalid");
         }
+        else if (isTooClose(targetPos))
+        {
+            status = LangUtils.localize("gui.launcherScreen.statusClose");
+        }
         else
         {
             color = "\u00a72";

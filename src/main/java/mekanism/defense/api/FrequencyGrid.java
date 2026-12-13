@@ -68,7 +68,6 @@ public class FrequencyGrid
 		synchronized(frequencyGrid)
 		{
 			frequencyGrid.remove(tileEntity);
-			cleanUp();
 		}
 	}
 
@@ -88,49 +87,35 @@ public class FrequencyGrid
 
 		for(IBlockFrequency tile : this.get())
 		{
-			if(tile != null && !((TileEntity) tile).isInvalid())
+			if(tile != null && tile.getFrequency() == frequency && isLoaded((TileEntity)tile))
 			{
-				if(tile.getFrequency() == frequency)
-				{
-					set.add(tile);
-				}
+				set.add(tile);
 			}
 		}
 
 		return set;
 	}
 
+	private static boolean isLoaded(TileEntity tile)
+	{
+		World world = tile.getWorldObj();
+		return !tile.isInvalid() && world != null && world.blockExists(tile.xCoord, tile.yCoord, tile.zCoord)
+				&& world.getTileEntity(tile.xCoord, tile.yCoord, tile.zCoord) == tile;
+	}
+
 	public void cleanUp()
 	{
-		Set<IBlockFrequency> tilesToRemove = new HashSet<IBlockFrequency>();
-		Iterator<IBlockFrequency> it = this.frequencyGrid.iterator();
-
-		while(it.hasNext())
+		synchronized(frequencyGrid)
 		{
-			IBlockFrequency frequency = it.next();
-
-			if(frequency == null)
+			Iterator<IBlockFrequency> it = frequencyGrid.iterator();
+			while(it.hasNext())
 			{
-				tilesToRemove.add(frequency);
-				continue;
+				IBlockFrequency entry = it.next();
+				if(entry == null || !isLoaded((TileEntity)entry))
+				{
+					it.remove();
+				}
 			}
-
-			if(((TileEntity)frequency).isInvalid())
-			{
-				tilesToRemove.add(frequency);
-				continue;
-			}
-
-			if(((TileEntity)frequency).getWorldObj().getTileEntity(((TileEntity)frequency).xCoord, ((TileEntity)frequency).yCoord, ((TileEntity)frequency).zCoord) != ((TileEntity)frequency))
-			{
-				tilesToRemove.add(frequency);
-				continue;
-			}
-		}
-
-		for(IBlockFrequency tile : tilesToRemove)
-		{
-			unregister(tile);
 		}
 	}
 

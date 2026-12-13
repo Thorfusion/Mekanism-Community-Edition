@@ -214,7 +214,8 @@ public class TileLauncherScreen extends TileLauncherPrefab implements IBlockActi
         {
             return clientStatus;
         }
-        if(launcherBase == null || launcherBase.isInvalid())
+        if(launcherBase == null || launcherBase.isInvalid()
+                || !worldObj.blockExists(launcherBase.xCoord, launcherBase.yCoord, launcherBase.zCoord))
         {
             return LaunchStatus.DISCONNECTED;
         }

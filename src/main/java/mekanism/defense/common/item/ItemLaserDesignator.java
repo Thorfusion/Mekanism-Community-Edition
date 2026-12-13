@@ -8,21 +8,20 @@ import java.util.List;
 import mekanism.api.Coord4D;
 import mekanism.api.EnumColor;
 import mekanism.api.Pos3D;
-import mekanism.common.Mekanism;
 import mekanism.common.item.ItemEnergized;
-import mekanism.common.network.PacketTileEntity.TileEntityMessage;
 import mekanism.common.util.LangUtils;
-import net.minecraft.block.Block;
 import net.minecraft.client.renderer.texture.IIconRegister;
 import net.minecraft.entity.Entity;
 import net.minecraft.entity.player.EntityPlayer;
 import net.minecraft.item.ItemStack;
 import net.minecraft.nbt.NBTTagCompound;
+import net.minecraft.nbt.NBTTagList;
 import net.minecraft.tileentity.TileEntity;
 import net.minecraft.util.ChatComponentText;
 import net.minecraft.util.MovingObjectPosition;
 import net.minecraft.util.MovingObjectPosition.MovingObjectType;
 import net.minecraft.world.World;
+import net.minecraftforge.common.util.Constants.NBT;
 import cpw.mods.fml.relauncher.Side;
 import cpw.mods.fml.relauncher.SideOnly;
 import defense.api.FrequencyGrid;
@@ -31,7 +30,6 @@ import defense.api.IItemFrequency;
 import defense.common.CreativeTabHandler;
 import defense.common.DefenseTech;
 import defense.common.DefenseTechBlocks;
-import defense.common.DefenseTechItems;
 import defense.common.Reference;
 import defense.common.Settings;
 import defense.common.base.IItemPacket;
@@ -43,6 +41,7 @@ import defense.common.tile.TileLauncherScreen;
 public class ItemLaserDesignator extends ItemEnergized implements IItemFrequency, IItemPacket
 {
     public static final int YONG_DIAN_LIANG = 8000;
+    private static final String PENDING_LAUNCHERS = "pendingLaunchers";
 
     public ItemLaserDesignator()
     {
@@ -155,72 +154,128 @@ public class ItemLaserDesignator extends ItemEnergized implements IItemFrequency
         par1ItemStack.stackTagCompound.setInteger("launcherDelay", value);
     }
 
-    /** Called each tick as long the item is on a player inventory. Uses by maps to check if is on a
-     * player hand and update it's contents. */
-    @Override
-    public void onUpdate(ItemStack itemStack, World world, Entity par3Entity, int par4, boolean par5)
+    private boolean isBusy(ItemStack stack)
     {
-        super.onUpdate(itemStack, world, par3Entity, par4, par5);
+        return getLauncherCountDown(stack) > 0 || getLauncherCount(stack) > 0;
+    }
 
-        if (!world.isRemote)
+    private void message(EntityPlayer player, String key)
+    {
+        player.addChatMessage(new ChatComponentText(Reference.CHAT_DESC + EnumColor.GREY + " " + LangUtils.localize("message.designator." + key)));
+    }
+
+    @Override
+    public void onUpdate(ItemStack stack, World world, Entity entity, int slot, boolean held)
+    {
+        super.onUpdate(stack, world, entity, slot, held);
+        if (world.isRemote || !(entity instanceof EntityPlayer) || !isBusy(stack))
         {
-            List<TileLauncherPrefab> connectedLaunchers = new ArrayList<TileLauncherPrefab>();
+            return;
+        }
 
-            if (this.getLauncherCountDown(itemStack) > 0 || this.getLauncherCount(itemStack) > 0)
+        EntityPlayer player = (EntityPlayer)entity;
+        NBTTagList pending = stack.getTagCompound().getTagList(PENDING_LAUNCHERS, NBT.TAG_COMPOUND);
+        int countdown = getLauncherCountDown(stack);
+
+        // Only use controllers that accepted this click, even if another chunk loads during the countdown.
+        int requested = pending.tagCount();
+        TileLauncherPrefab launcher = null;
+        while (pending.tagCount() > 0)
+        {
+            int index = pending.tagCount() - 1;
+            launcher = getPendingLauncher(player, stack, pending.getCompoundTagAt(index));
+            if (launcher != null)
             {
-                Pos3D position = new Pos3D(par3Entity.posX, par3Entity.posY, par3Entity.posZ);
-
-                for (IBlockFrequency blockFrequency : FrequencyGrid.instance().get(world, position, Settings.MAX_MISSILE_DISTANCE, this.getFrequency(itemStack)))
-                {
-                    if (blockFrequency instanceof TileLauncherPrefab)
-                    {
-                        // Do airstrike!
-                        TileLauncherPrefab missileLauncher = (TileLauncherPrefab) blockFrequency;
-
-                        if (missileLauncher.canLaunch())
-                        {
-                            connectedLaunchers.add(missileLauncher);
-                        }
-                    }
-                }
+                break;
             }
-
-            if (this.getLauncherCountDown(itemStack) > 0 && connectedLaunchers.size() > 0)
+            pending.removeTag(index);
+        }
+        int remaining = pending.tagCount();
+        if (remaining < requested)
+        {
+            message(player, "unavailable");
+            if (countdown == 0)
             {
-                if (this.getLauncherCountDown(itemStack) % 20 == 0)
-                {
-                    ((EntityPlayer) par3Entity).addChatMessage(new ChatComponentText(Reference.CHAT_DESC + EnumColor.GREY + " " + LangUtils.localize("message.designator.callTime") + " " + (int) Math.floor(this.getLauncherCountDown(itemStack) / 20)));
-                }
-
-                if (this.getLauncherCountDown(itemStack) == 1)
-                {
-                    this.setLauncherCount(itemStack, connectedLaunchers.size());
-                    this.setLauncherDelay(itemStack, 0);
-                    ((EntityPlayer) par3Entity).addChatMessage(new ChatComponentText(Reference.CHAT_DESC + EnumColor.GREY + " " + LangUtils.localize("message.designator.blast")));
-                }
-
-                this.setLauncherCountDown(itemStack, this.getLauncherCountDown(itemStack) - 1);
-            }
-
-            if (this.getLauncherCount(itemStack) > 0 && this.getLauncherCount(itemStack) <= connectedLaunchers.size() && connectedLaunchers.size() > 0)
-            {
-                // Launch a missile every two seconds from different launchers
-                if (this.getLauncherDelay(itemStack) % 40 == 0)
-                {
-                	System.out.println(connectedLaunchers.get(this.getLauncherCount(itemStack) - 1).getTarget());
-                    connectedLaunchers.get(this.getLauncherCount(itemStack) - 1).launch();
-                    this.setLauncherCount(itemStack, this.getLauncherCount(itemStack) - 1);
-                }
-
-                if (this.getLauncherCount(itemStack) == 0)
-                {
-                    this.setLauncherDelay(itemStack, 0);
-                    connectedLaunchers.clear();
-                }
-
-                this.setLauncherDelay(itemStack, this.getLauncherDelay(itemStack) + 1);
+                setLauncherCount(stack, remaining);
             }
         }
+        if (launcher == null)
+        {
+            clearRequest(stack);
+            return;
+        }
+
+        if (countdown > 0)
+        {
+            if (countdown % 20 == 0)
+            {
+                player.addChatMessage(new ChatComponentText(Reference.CHAT_DESC + EnumColor.GREY + " " + LangUtils.localize("message.designator.callTime") + " " + countdown / 20));
+            }
+            setLauncherCountDown(stack, countdown - 1);
+            if (countdown > 1)
+            {
+                return;
+            }
+        }
+        else if (getLauncherDelay(stack) > 0)
+        {
+            setLauncherDelay(stack, getLauncherDelay(stack) - 1);
+            return;
+        }
+
+        if (launcher.canLaunch())
+        {
+            if (countdown == 1)
+            {
+                message(player, "blast");
+            }
+            launcher.launch();
+        }
+        else
+        {
+            player.addChatMessage(new ChatComponentText(Reference.CHAT_DESC + " " + launcher.getStatus()));
+        }
+
+        if (remaining == 1)
+        {
+            clearRequest(stack);
+        }
+        else
+        {
+            pending.removeTag(remaining - 1);
+            setLauncherCount(stack, remaining - 1);
+            setLauncherDelay(stack, 39);
+        }
+    }
+
+    private TileLauncherPrefab getPendingLauncher(EntityPlayer player, ItemStack stack, NBTTagCompound entry)
+    {
+        World world = player.worldObj;
+        int x = entry.getInteger("x"), y = entry.getInteger("y"), z = entry.getInteger("z");
+        if (entry.getInteger("dimensionId") != world.provider.dimensionId || !world.blockExists(x, y, z))
+        {
+            return null;
+        }
+        TileEntity tile = world.getTileEntity(x, y, z);
+        if (!(tile instanceof TileLauncherPrefab) || tile.isInvalid())
+        {
+            return null;
+        }
+        TileLauncherPrefab launcher = (TileLauncherPrefab)tile;
+        if (launcher.getFrequency() != getFrequency(stack) || player.getDistance(x, y, z) > Settings.MAX_MISSILE_DISTANCE
+              || !launcher.getTarget().equals(Pos3D.read(entry.getCompoundTag("target"))))
+        {
+            return null;
+        }
+        return launcher;
+    }
+
+    private void clearRequest(ItemStack stack)
+    {
+        setLauncherCountDown(stack, 0);
+        setLauncherCount(stack, 0);
+        setLauncherDelay(stack, 0);
+        stack.getTagCompound().removeTag(PENDING_LAUNCHERS);
     }
 
     /** Callback for item usage. If the item does something special on right clicking, he will have
@@ -258,125 +313,94 @@ public class ItemLaserDesignator extends ItemEnergized implements IItemFrequency
     @Override
     public ItemStack onItemRightClick(ItemStack stack, World world, EntityPlayer player)
     {
-        if(world.isRemote)
+        if (world.isRemote && !isBusy(stack))
         {
-            MovingObjectPosition objectMouseOver = player.rayTrace(Settings.MAX_MISSILE_DISTANCE * 2, 1);
-
-            if(objectMouseOver != null && objectMouseOver.typeOfHit == MovingObjectType.BLOCK)
+            MovingObjectPosition hit = player.rayTrace(Settings.MAX_MISSILE_DISTANCE * 2D, 1);
+            if (hit != null && hit.typeOfHit == MovingObjectType.BLOCK
+                  && world.getBlock(hit.blockX, hit.blockY, hit.blockZ) != DefenseTechBlocks.blockMachine)
             {
-                Block block = world.getBlock(objectMouseOver.blockX, objectMouseOver.blockY, objectMouseOver.blockZ);
-                int blockMetadata = world.getBlockMetadata(objectMouseOver.blockX, objectMouseOver.blockY, objectMouseOver.blockZ);
-
-                if(getLauncherCountDown(stack) > 0)
-                {
-                    return stack;
-                }
-
-                /*
-                 * Prevents calling air strike if the user is trying to set the frequency of the
-                 * remote.
-                 */
-                if(block == DefenseTechBlocks.blockMachine)
-                {
-                    return stack;
-                }
-                else {
-                    int airStrikeFreq = this.getFrequency(stack);
-
-                    // Check if it is possible to do an air strike.
-                    if(airStrikeFreq > 0)
-                    {
-                        if(getEnergy(stack) >= YONG_DIAN_LIANG)
-                        {
-                            Pos3D position = new Pos3D(player.posX, player.posY, player.posZ);
-
-                            boolean doAirStrike = false;
-                            int errorCount = 0;
-
-                            for(IBlockFrequency blockFrequency : FrequencyGrid.instance().get(world, position, Settings.MAX_MISSILE_DISTANCE, airStrikeFreq))
-                            {
-                                if(blockFrequency instanceof TileLauncherPrefab)
-                                {
-                                    // Do airstrike!
-                                    TileLauncherPrefab missileLauncher = (TileLauncherPrefab)blockFrequency;
-
-                                    double yHit = objectMouseOver.blockY;
-
-                                    if(missileLauncher instanceof TileLauncherScreen)
-                                    {
-                                        if(missileLauncher.getTarget() != null)
-                                        {
-                                            yHit = missileLauncher.getTarget().yPos;
-                                        }
-                                        else {
-                                            yHit = 0;
-                                        }
-                                    }
-
-                                    missileLauncher.setTarget(new Pos3D(objectMouseOver.blockX, yHit, objectMouseOver.blockZ));
-                                    
-                                    ArrayList data = new ArrayList();
-                                    
-                                    data.add(2);
-                                    data.add((int)missileLauncher.getTarget().xPos);
-                                    data.add((int)missileLauncher.getTarget().yPos);
-                                    data.add((int)missileLauncher.getTarget().zPos);
-                                    
-                                    Mekanism.packetHandler.sendToServer(new TileEntityMessage(Coord4D.get(missileLauncher), data));
-
-                                    if(missileLauncher.canLaunch())
-                                    {
-                                        doAirStrike = true;
-                                    }
-                                    else {
-                                        errorCount++;
-                                        player.addChatMessage(new ChatComponentText("#" + errorCount + " Missile Launcher Error: " + missileLauncher.getStatus()));
-                                    }
-                                }
-                            }
-
-                            if(doAirStrike && this.getLauncherCountDown(stack) >= 0)
-                            {
-                            	ArrayList data = new ArrayList();
-                            	
-                            	data.add(objectMouseOver.blockX);
-                            	data.add(objectMouseOver.blockY);
-                            	data.add(objectMouseOver.blockZ);
-                            	
-                            	DefenseTech.netHandler.sendToServer(new ItemMessage(data));
-                                player.addChatMessage(new ChatComponentText(Reference.CHAT_DESC + EnumColor.GREY + " " + LangUtils.localize("message.designator.callBlast")));
-                            }
-                        }
-                        else {
-                            player.addChatMessage(new ChatComponentText(Reference.CHAT_DESC + EnumColor.GREY + " " + LangUtils.localize("message.designator.nopower")));
-                        }
-                    }
-                    else {
-                        player.addChatMessage(new ChatComponentText(Reference.CHAT_DESC + EnumColor.GREY + " " + LangUtils.localize("message.designator.noFreq")));
-                    }
-                }
+                // The client may have an old GUI status or no copy of the controller's chunk.
+                ArrayList<Integer> data = new ArrayList<>(3);
+                data.add(hit.blockX);
+                data.add(hit.blockY);
+                data.add(hit.blockZ);
+                DefenseTech.netHandler.sendToServer(new ItemMessage(data));
             }
         }
-
         return stack;
     }
 
     @Override
     public void handlePacket(EntityPlayer player, ByteBuf data)
     {
-        ItemStack itemStack = (ItemStack)player.getCurrentEquippedItem();
-        Pos3D position = new Pos3D(data.readInt(), data.readInt(), data.readInt());
-
-        ((ItemLaserDesignator)DefenseTechItems.itemLaserDesignator).setLauncherCountDown(itemStack, 119);
-
-        player.worldObj.playSoundEffect(position.xPos, player.worldObj.getHeightValue((int)position.yPos, (int)position.zPos), position.zPos, Reference.PREFIX + "airstrike", 5.0F, (1.0F + (player.worldObj.rand.nextFloat() - player.worldObj.rand.nextFloat()) * 0.2F) * 0.7F);
-        player.worldObj.spawnEntityInWorld(new EntityLightBeam(player.worldObj, position, 5 * 20, 0F, 1F, 0F));
-       
-        if(itemStack.getItem() instanceof ItemEnergized)
+        ItemStack stack = player.getCurrentEquippedItem();
+        World world = player.worldObj;
+        if (world.isRemote || stack == null || stack.getItem() != this || isBusy(stack) || data.readableBytes() != 12)
         {
-        	ItemEnergized item = (ItemEnergized)itemStack.getItem();
-        	
-            item.setEnergy(itemStack, item.getEnergy(itemStack) - ItemRadarGun.YONG_DIAN_LIANG);
+            return;
         }
+        int frequency = getFrequency(stack);
+        if (frequency <= 0)
+        {
+            message(player, "noFreq");
+            return;
+        }
+        if (getEnergy(stack) < YONG_DIAN_LIANG)
+        {
+            message(player, "nopower");
+            return;
+        }
+
+        int x = data.readInt(), y = data.readInt(), z = data.readInt();
+        if (!world.blockExists(x, y, z) || player.getDistance(x, y, z) > Settings.MAX_MISSILE_DISTANCE * 2D
+              || world.getBlock(x, y, z) == DefenseTechBlocks.blockMachine)
+        {
+            return;
+        }
+
+        NBTTagList pending = new NBTTagList();
+        boolean found = false;
+        for (IBlockFrequency block : FrequencyGrid.instance().get(world, new Pos3D(player), Settings.MAX_MISSILE_DISTANCE, frequency))
+        {
+            if (!(block instanceof TileLauncherPrefab))
+            {
+                continue;
+            }
+            TileLauncherPrefab launcher = (TileLauncherPrefab)block;
+            found = true;
+            Pos3D previous = launcher.getTarget();
+            double targetY = y;
+            if (launcher instanceof TileLauncherScreen)
+            {
+                targetY = ((TileLauncherScreen)launcher).getTier() < 2 ? 0 : previous.yPos;
+            }
+            launcher.setTarget(new Pos3D(x, targetY, z));
+            if (!launcher.canLaunch())
+            {
+                player.addChatMessage(new ChatComponentText(Reference.CHAT_DESC + " " + launcher.getStatus()));
+                launcher.setTarget(previous);
+                continue;
+            }
+
+            launcher.markDirty();
+            NBTTagCompound entry = Coord4D.get(launcher).write(new NBTTagCompound());
+            entry.setTag("target", launcher.getTarget().write(new NBTTagCompound()));
+            pending.appendTag(entry);
+        }
+        if (!found)
+        {
+            message(player, "noLauncher");
+        }
+        if (pending.tagCount() == 0)
+        {
+            return;
+        }
+
+        stack.getTagCompound().setTag(PENDING_LAUNCHERS, pending);
+        setLauncherCountDown(stack, 119);
+        setEnergy(stack, getEnergy(stack) - ItemRadarGun.YONG_DIAN_LIANG);
+        message(player, "callBlast");
+        world.playSoundEffect(x, world.getHeightValue(x, z), z, Reference.PREFIX + "airstrike", 5.0F, (1.0F + (world.rand.nextFloat() - world.rand.nextFloat()) * 0.2F) * 0.7F);
+        world.spawnEntityInWorld(new EntityLightBeam(world, new Pos3D(x, y, z), 5 * 20, 0F, 1F, 0F));
     }
 }
