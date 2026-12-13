@@ -1,12 +1,15 @@
 package mekanism.nuclear.common.radiation;
 
 import mekanism.api.gas.Gas;
+import mekanism.api.radiation.RadiationAPI;
+import net.minecraft.entity.EntityLivingBase;
+import net.minecraft.entity.player.EntityPlayer;
 import mekanism.nuclear.common.NuclearChemicals;
 import mekanism.nuclear.common.config.NuclearRadiationConfig;
 import net.minecraft.world.World;
 
 /** Entry point for persisted environmental radiation in the Nuclear module. */
-public final class RadiationManager
+public final class RadiationManager implements RadiationAPI.Provider
 {
     public static final RadiationManager INSTANCE = new RadiationManager();
     public static final double BASELINE = 0.000000100D;
@@ -25,18 +28,47 @@ public final class RadiationManager
     public void release(World world, RadiationPosition position, Gas gas, long amount,
           long decayDelayTicks)
     {
-        if (world == null || world.isRemote || gas == null || amount <= 0)
-        {
-            return;
+        if (position != null && gas != null && amount > 0) {
+            release(world, position.getX(), position.getY(), position.getZ(), radioactivity(gas.getName()) * amount, decayDelayTicks);
         }
-        double radioactivity = NuclearChemicals.getRadioactivityPerMb(gas.getName());
-        if (radioactivity <= 0)
-        {
-            return;
+    }
+
+    @Override
+    public RadiationAPI.Backend getBackend() {
+        return NuclearRadiationConfig.isRadiationEnabled() ? RadiationAPI.Backend.MEKANISM : RadiationAPI.Backend.DISABLED;
+    }
+
+    @Override
+    public double level(World world, int x, int y, int z) {
+        return getRadiationLevel(world, new RadiationPosition(x, y, z));
+    }
+
+    @Override
+    public double dose(EntityPlayer player) {
+        IRadiationExposure exposure = PlayerRadiationHandler.getExposure(player);
+        return exposure == null ? BASELINE : exposure.getRadiation();
+    }
+
+    @Override
+    public double shielding(EntityLivingBase entity) {
+        return RadiationShielding.getResistance(entity);
+    }
+
+    @Override
+    public double radioactivity(String gasName) {
+        return NuclearChemicals.getRadioactivityPerMb(gasName);
+    }
+
+    @Override
+    public boolean release(World world, int x, int y, int z, double magnitude, long holdTicks) {
+        if (world == null || world.isRemote || !NuclearRadiationConfig.isRadiationEnabled()
+              || !Double.isFinite(magnitude) || magnitude <= 0 || holdTicks < 0) {
+            return false;
         }
-        getOrCreateData(world).radiate(position, radioactivity * amount,
-              world.getTotalWorldTime(), NuclearRadiationConfig.getSourceDecayRate(),
-              MIN_MAGNITUDE, decayDelayTicks);
+        RadiationPosition position = new RadiationPosition(x, y, z);
+        getOrCreateData(world).radiate(position, magnitude, world.getTotalWorldTime(),
+              NuclearRadiationConfig.getSourceDecayRate(), MIN_MAGNITUDE, holdTicks);
+        return true;
     }
 
     public double getRadiationLevel(World world, RadiationPosition position)

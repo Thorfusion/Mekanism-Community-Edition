@@ -1,5 +1,7 @@
 package mekanism.nuclear.common;
 
+import mekanism.api.radiation.RadiationAPI;
+import mekanism.nuclear.common.radiation.RadiationManager;
 import cpw.mods.fml.client.event.ConfigChangedEvent.OnConfigChangedEvent;
 import cpw.mods.fml.common.FMLCommonHandler;
 import cpw.mods.fml.common.Mod;
@@ -77,6 +79,7 @@ public final class MekanismNuclear implements IModule
         configuration.load();
         loadConfiguration();
         NuclearChemicals.registerFluids(NuclearRadiationConfig.allowsRadioactiveFluidConversion());
+        RadiationAPI.register(RadiationManager.INSTANCE);
     }
 
     @EventHandler

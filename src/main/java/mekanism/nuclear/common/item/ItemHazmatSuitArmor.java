@@ -1,5 +1,6 @@
 package mekanism.nuclear.common.item;
 
+import mekanism.api.radiation.IRadiationGear;
 import cpw.mods.fml.relauncher.Side;
 import cpw.mods.fml.relauncher.SideOnly;
 import mekanism.nuclear.common.MekanismNuclear;
@@ -11,7 +12,7 @@ import net.minecraft.item.ItemStack;
 import net.minecraftforge.common.util.EnumHelper;
 
 /** Source-faithful zero-armor Hazmat equipment. */
-public final class ItemHazmatSuitArmor extends ItemArmor
+public final class ItemHazmatSuitArmor extends ItemArmor implements IRadiationGear
 {
     private static final ArmorMaterial HAZMAT_MATERIAL =
           EnumHelper.addArmorMaterial("MEKANISM_NUCLEAR_HAZMAT", 0,
@@ -37,6 +38,11 @@ public final class ItemHazmatSuitArmor extends ItemArmor
     public String getRegistryName()
     {
         return registryName;
+    }
+
+    @Override
+    public double getRadiationShielding(ItemStack stack) {
+        return getRadiationShielding();
     }
 
     public double getRadiationShielding()

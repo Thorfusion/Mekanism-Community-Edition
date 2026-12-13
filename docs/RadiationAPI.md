@@ -1,0 +1,44 @@
+# Module APIs and radiation
+
+Compile against the `-API.jar` for the Minecraft and CE versions you target. Use a compile-only dependency. Leave the interfaces out of your add-on JAR so Forge loads the installed mod's classes. The MDK ZIP contains the same sources. The Core JAR provides `mekanism.api`, including the radiation service. Guard references to packages owned by optional modules behind a check for the corresponding mod.
+
+| Package | Owner | Use |
+| --- | --- | --- |
+| `mekanism.api.radiation` | Core | Read the active backend, environmental level, player dose and equipment coverage. Nuclear supplies the service. |
+| `mekanism.mekasuit.api.gear` | MekaSuit | Look up module types, installation targets and module data. |
+| `mekanism.ultimate.api` | Ultimate | Use the public chemical, fluid, energy, recipe and security interfaces. |
+| `defense.api` | DefenseTech | Use the existing module interfaces. |
+
+## Reading and releasing radiation
+
+Call the API from the logical server thread after mods have initialized. In the absence of Nuclear, or when its `radiation.Enabled` setting is false, the backend is `DISABLED`. Environmental and player readings return zero and releases return false. Item shielding remains queryable independently of Nuclear.
+
+```java
+import mekanism.api.radiation.RadiationAPI;
+import net.minecraft.entity.player.EntityPlayer;
+import net.minecraft.world.World;
+
+class ExampleIntegration {
+    static boolean releaseWaste(World world, int x, int y, int z, long millibuckets) {
+        return RadiationAPI.releaseGas(world, x, y, z, "nuclear_waste", millibuckets);
+    }
+
+    static double readDose(EntityPlayer player) {
+        return RadiationAPI.getDose(player);
+    }
+}
+```
+
+- `getBackend()` identifies the units for `getLevel(world, x, y, z)` and `getDose(player)`. CE uses Sv/h and Sv.
+- `releaseGas` uses the gas registry name and amount in mB. Unknown or nonradioactive gases produce no source. `release` takes a positive finite CE source strength. Both methods have a final optional hold time in ticks. Decay waits for that period while exposure starts immediately.
+- A release creates one environmental source. The selected system calculates exposure, armor and damage. Applying a second player dose would count the same release twice.
+- `getShielding(entity)` returns the CE coverage fraction. `getItemShielding(stack)` reads one item. Implement `IRadiationGear` on armor and use the stack's current module settings. The optional `hasGeiger` and `hasDosimeter` methods control instrument lines on chest armor.
+- Nuclear registers the provider. Add-ons call the static methods and do not need to import Nuclear implementation classes.
+
+## NuclearCraft
+
+NuclearCraft 1.9g has no native radiation system. CE handles radiation on this version. DefenseTech uses the same optional API for its existing fallout, so gear providing CE coverage also protects against that exposure. Other add-ons can call the same service.
+
+With NuclearCraft present, one compatible hydrogen, deuterium or tritium cell exchanges 1,000 mB and returns the empty cell. Existing Forge container registrations take priority.
+
+With CE Nuclear installed, compatible `ingotUraniumOxide` and `dustUraniumOxide` entries yield 500 mB of uranium oxide in the Chemical Oxidizer unless a recipe already exists. See the [Rotary Condensentrator settings](RotaryCondensentrator.md) for the fluid mappings and separate radioactive conversion opt-in.

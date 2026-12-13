@@ -1,13 +1,7 @@
 package defense.common.explosive.blast;
 
-import cpw.mods.fml.common.Loader;
-import cpw.mods.fml.common.Optional;
 import mekanism.api.Pos3D;
-import mekanism.nuclear.common.MekanismNuclear;
-import mekanism.nuclear.common.NuclearChemicals;
-import mekanism.nuclear.common.config.NuclearRadiationConfig;
-import mekanism.nuclear.common.radiation.RadiationManager;
-import mekanism.nuclear.common.radiation.RadiationPosition;
+import mekanism.api.radiation.RadiationAPI;
 import net.minecraft.block.Block;
 import net.minecraft.entity.Entity;
 import net.minecraft.init.Blocks;
@@ -127,22 +121,11 @@ public class BlastRot extends Blast
     @Override
     public void doPostExplode()
     {
-        if (!worldObj.isRemote && thread != null && thread.isComplete && Settings.POLLUTIVE_NUCLEAR
-              && Loader.isModLoaded(MekanismNuclear.MODID))
+        if (!worldObj.isRemote && thread != null && thread.isComplete && Settings.POLLUTIVE_NUCLEAR)
         {
-            releaseFallout();
-        }
-    }
-
-    @Optional.Method(modid = MekanismNuclear.MODID)
-    private void releaseFallout()
-    {
-        if (NuclearRadiationConfig.isRadiationEnabled())
-        {
-            RadiationPosition center = new RadiationPosition(MathHelper.floor_double(position.xPos),
-                  MathHelper.floor_double(position.yPos), MathHelper.floor_double(position.zPos));
-            RadiationManager.INSTANCE.release(worldObj, center, NuclearChemicals.NuclearWaste,
-                  FluidContainerRegistry.BUCKET_VOLUME, Settings.NUCLEAR_FALLOUT_DAYS * 24_000L);
+            RadiationAPI.releaseGas(worldObj, MathHelper.floor_double(position.xPos),
+                  MathHelper.floor_double(position.yPos), MathHelper.floor_double(position.zPos),
+                  "nuclear_waste", FluidContainerRegistry.BUCKET_VOLUME, Settings.NUCLEAR_FALLOUT_DAYS * 24_000L);
         }
     }
 

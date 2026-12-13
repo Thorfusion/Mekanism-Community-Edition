@@ -276,11 +276,23 @@ tasks.register('mekasuitJar', Jar) {
     }
 }
 
+def apiSources = copySpec {
+    from sourceSets.main.java.srcDirs
+    include 'mekanism/api/**', 'mekanism/*/api/**'
+    // These types appear in the public DefenseTech interfaces.
+    include 'mekanism/defense/common/Vector2.java', 'mekanism/defense/client/model/missile/ModelMissileBase.java'
+    eachFile { entry ->
+        // DefenseTech sources live under mekanism/ but use the defense package.
+        if (entry.path.startsWith('mekanism/defense/')) {
+            entry.path = entry.path.substring('mekanism/'.length())
+        }
+    }
+}
+
 tasks.register('MDKZip', Zip) {
     archiveClassifier.set('MDK')
     destinationDirectory.set(artifactOutputDir)
-    from sourceSets.main.java.srcDirs
-    include 'mekanism/api/**'
+    with apiSources
 }
 
 tasks.register('devJar', Jar) {
@@ -301,9 +313,11 @@ tasks.register('apiJar', Jar) {
     dependsOn tasks.named('classes')
     archiveClassifier.set('API')
     destinationDirectory.set(artifactOutputDir)
-    from sourceSets.main.java.srcDirs
-    from sourceSets.main.output
-    include 'mekanism/api/**', 'defense/api/**'
+    with apiSources
+    from(sourceSets.main.output) {
+        include 'mekanism/api/**', 'mekanism/*/api/**', 'defense/api/**'
+        include 'defense/common/Vector2.class', 'defense/client/model/missile/ModelMissileBase.class'
+    }
 }
 
 def distributionArtifacts = [

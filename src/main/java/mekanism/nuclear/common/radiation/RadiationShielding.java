@@ -1,6 +1,6 @@
 package mekanism.nuclear.common.radiation;
 
-import mekanism.nuclear.common.item.ItemHazmatSuitArmor;
+import mekanism.api.radiation.RadiationAPI;
 import net.minecraft.entity.EntityLivingBase;
 import net.minecraft.item.ItemStack;
 
@@ -34,15 +34,7 @@ public final class RadiationShielding
         }
         for (ItemStack stack : armor)
         {
-            if (stack != null && stack.getItem() instanceof ItemHazmatSuitArmor)
-            {
-                resistance += ((ItemHazmatSuitArmor)stack.getItem())
-                      .getRadiationShielding();
-            }
-            else if (stack != null)
-            {
-                resistance += MekaSuitRadiationBridge.getShielding(stack);
-            }
+            resistance += RadiationAPI.getItemShielding(stack);
             if (resistance >= 1)
             {
                 return 1;
