@@ -1,26 +1,17 @@
 package mekanism.nuclear.client.nei;
 
-import codechicken.lib.gui.GuiDraw;
-import codechicken.nei.NEIClientConfig;
 import codechicken.nei.NEIServerUtils;
 import codechicken.nei.PositionedStack;
-import codechicken.nei.recipe.GuiRecipe;
 import codechicken.nei.recipe.TemplateRecipeHandler;
-import java.awt.Point;
 import java.awt.Rectangle;
 import java.util.Collection;
-import java.util.List;
-import javax.annotation.Nullable;
 import mekanism.api.gas.GasStack;
 import mekanism.client.nei.BaseRecipeHandler;
-import mekanism.common.ObfuscatedNames;
 import mekanism.common.util.LangUtils;
-import mekanism.common.util.MekanismUtils;
 import mekanism.nuclear.client.gui.GuiAntiprotonicNucleosynthesizer;
 import mekanism.nuclear.common.recipe.NuclearRecipeRegistry;
 import mekanism.ultimate.common.integration.mekanism.MekGasChemicalType;
 import mekanism.ultimate.common.recipe.type.ItemChemicalToItemRecipeCE;
-import net.minecraft.client.gui.inventory.GuiContainer;
 import net.minecraft.item.ItemStack;
 import org.lwjgl.opengl.GL11;
 
@@ -170,69 +161,10 @@ public class NucleosynthesizingRecipeHandler extends BaseRecipeHandler
     }
 
     @Override
-    protected void addRecipeTooltips(GuiRecipe gui,
-          List<String> tooltip, int recipe)
+    protected void findGauge(int recipe, GaugeHit hit)
     {
-        GasStack gas = getGasUnderMouse(gui, recipe);
-        if (gas != null)
-        {
-            tooltip.add(LangUtils.localizeGasStack(gas));
-        }
-    }
-
-    @Override
-    public boolean keyTyped(GuiRecipe gui, char keyChar, int keyCode,
-          int recipe)
-    {
-        GasStack gas = getGasUnderMouse(gui, recipe);
-        if (gas != null)
-        {
-            if (keyCode == NEIClientConfig.getKeyBinding("gui.recipe")
-                  && doGasLookup(gas, false))
-            {
-                return true;
-            }
-            if (keyCode == NEIClientConfig.getKeyBinding("gui.usage")
-                  && doGasLookup(gas, true))
-            {
-                return true;
-            }
-        }
-        return super.keyTyped(gui, keyChar, keyCode, recipe);
-    }
-
-    @Override
-    public boolean mouseClicked(GuiRecipe gui, int button, int recipe)
-    {
-        GasStack gas = getGasUnderMouse(gui, recipe);
-        if (gas != null)
-        {
-            if (button == 0 && doGasLookup(gas, false))
-            {
-                return true;
-            }
-            if (button == 1 && doGasLookup(gas, true))
-            {
-                return true;
-            }
-        }
-        return super.mouseClicked(gui, button, recipe);
-    }
-
-    @Nullable
-    private GasStack getGasUnderMouse(GuiRecipe gui, int recipe)
-    {
-        Point point = GuiDraw.getMousePosition();
-        Point offset = gui.getRecipePosition(recipe);
-        int x = point.x - (Integer)MekanismUtils.getPrivateValue(gui,
-              GuiContainer.class, ObfuscatedNames.GuiContainer_guiLeft)
-              - offset.x;
-        int y = point.y - (Integer)MekanismUtils.getPrivateValue(gui,
-              GuiContainer.class, ObfuscatedNames.GuiContainer_guiTop)
-              - offset.y;
-        return x >= 45 && x <= 51 && y >= 32 && y <= 44
-              ? ((CachedNucleosynthesizingRecipe)arecipes.get(recipe)).gas
-              : null;
+        CachedNucleosynthesizingRecipe cached = (CachedNucleosynthesizingRecipe)arecipes.get(recipe);
+        hit.gas(45, 32, 6, 12, cached.gas);
     }
 
     @Override

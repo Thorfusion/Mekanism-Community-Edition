@@ -93,6 +93,7 @@ public class NEIMekanismConfig implements IConfigureNEI
 		API.setGuiOffset(GuiThermalEvaporationController.class, ThermalEvaporationRecipeHandler.xOffset, ThermalEvaporationRecipeHandler.yOffset);
 		API.setGuiOffset(GuiSolarNeutronActivator.class, SolarNeutronRecipeHandler.xOffset, SolarNeutronRecipeHandler.yOffset);
 		
+		NEIFluidDisplay.register();
 		GuiContainerManager.addSlotClickHandler(new MekanismSlotClickHandler());
 		SawingFactoryRecipeHandler.register();
 		

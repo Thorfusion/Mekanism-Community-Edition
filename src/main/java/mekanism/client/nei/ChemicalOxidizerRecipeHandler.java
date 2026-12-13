@@ -1,10 +1,7 @@
 package mekanism.client.nei;
 
-import codechicken.lib.gui.GuiDraw;
-import codechicken.nei.NEIClientConfig;
 import codechicken.nei.NEIServerUtils;
 import codechicken.nei.PositionedStack;
-import codechicken.nei.recipe.GuiRecipe;
 import codechicken.nei.recipe.TemplateRecipeHandler;
 import mekanism.api.gas.GasStack;
 import mekanism.client.gui.GuiChemicalOxidizer;
@@ -13,19 +10,16 @@ import mekanism.client.gui.element.GuiProgress.IProgressInfoHandler;
 import mekanism.client.gui.element.GuiProgress.ProgressBar;
 import mekanism.client.gui.element.GuiSlot.SlotOverlay;
 import mekanism.client.gui.element.GuiSlot.SlotType;
-import mekanism.common.ObfuscatedNames;
 import mekanism.common.recipe.RecipeHandler.Recipe;
 import mekanism.common.recipe.machines.OxidationRecipe;
 import mekanism.common.util.LangUtils;
 import mekanism.common.util.MekanismUtils;
 import mekanism.common.util.MekanismUtils.ResourceType;
-import net.minecraft.client.gui.inventory.GuiContainer;
 import net.minecraft.item.ItemStack;
 import org.lwjgl.opengl.GL11;
 
 import java.awt.*;
 import java.util.Collection;
-import java.util.List;
 
 import static codechicken.lib.gui.GuiDraw.changeTexture;
 import static codechicken.lib.gui.GuiDraw.drawTexturedModalRect;
@@ -157,82 +151,10 @@ public class ChemicalOxidizerRecipeHandler extends BaseRecipeHandler
 	}
 
 	@Override
-	protected void addRecipeTooltips(GuiRecipe gui, List<String> currenttip, int recipe)
+	protected void findGauge(int recipe, GaugeHit hit)
 	{
-		Point point = GuiDraw.getMousePosition();
-		Point offset = gui.getRecipePosition(recipe);
-
-		int xAxis = point.x-(Integer)MekanismUtils.getPrivateValue(gui, GuiContainer.class, ObfuscatedNames.GuiContainer_guiLeft)-offset.x;
-		int yAxis = point.y-(Integer)MekanismUtils.getPrivateValue(gui, GuiContainer.class, ObfuscatedNames.GuiContainer_guiTop)-offset.y;
-
-		if(xAxis >= 134-5 && xAxis <= 150-5 && yAxis >= 14-11 && yAxis <= 72-11)
-		{
-			currenttip.add(LangUtils.localizeGasStack(((CachedIORecipe)arecipes.get(recipe)).outputStack));
-		}
-	}
-
-	@Override
-	public boolean keyTyped(GuiRecipe gui, char keyChar, int keyCode, int recipe)
-	{
-		Point point = GuiDraw.getMousePosition();
-		Point offset = gui.getRecipePosition(recipe);
-
-		int xAxis = point.x-(Integer)MekanismUtils.getPrivateValue(gui, GuiContainer.class, ObfuscatedNames.GuiContainer_guiLeft)-offset.x;
-		int yAxis = point.y-(Integer)MekanismUtils.getPrivateValue(gui, GuiContainer.class, ObfuscatedNames.GuiContainer_guiTop)-offset.y;
-
-		if(xAxis >= 134-5 && xAxis <= 150-5 && yAxis >= 14-11 && yAxis <= 72-11)
-		{
-			GasStack stack = ((CachedIORecipe)arecipes.get(recipe)).outputStack;
-
-			if(keyCode == NEIClientConfig.getKeyBinding("gui.recipe"))
-			{
-				if(doGasLookup(stack, false))
-				{
-					return true;
-				}
-			}
-			else if(keyCode == NEIClientConfig.getKeyBinding("gui.usage"))
-			{
-				if(doGasLookup(stack, true))
-				{
-					return true;
-				}
-			}
-		}
-
-		return super.keyTyped(gui, keyChar, keyCode, recipe);
-	}
-
-	@Override
-	public boolean mouseClicked(GuiRecipe gui, int button, int recipe)
-	{
-		Point point = GuiDraw.getMousePosition();
-		Point offset = gui.getRecipePosition(recipe);
-
-		int xAxis = point.x - (Integer)MekanismUtils.getPrivateValue(gui, GuiContainer.class, ObfuscatedNames.GuiContainer_guiLeft)-offset.x;
-		int yAxis = point.y - (Integer)MekanismUtils.getPrivateValue(gui, GuiContainer.class, ObfuscatedNames.GuiContainer_guiTop)-offset.y;
-
-		if(xAxis >= 134-5 && xAxis <= 150-5 && yAxis >= 14-11 && yAxis <= 72-11)
-		{
-			GasStack stack = ((CachedIORecipe)arecipes.get(recipe)).outputStack;
-
-			if(button == 0)
-			{
-				if(doGasLookup(stack, false))
-				{
-					return true;
-				}
-			}
-			else if(button == 1)
-			{
-				if(doGasLookup(stack, true))
-				{
-					return true;
-				}
-			}
-		}
-
-		return super.mouseClicked(gui, button, recipe);
+		CachedIORecipe cached = (CachedIORecipe)arecipes.get(recipe);
+		hit.gas(134 - xOffset, 14 - yOffset, 58, cached.outputStack);
 	}
 
 	@Override

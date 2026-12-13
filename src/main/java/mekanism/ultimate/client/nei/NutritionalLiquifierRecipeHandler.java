@@ -3,25 +3,18 @@ package mekanism.ultimate.client.nei;
 import static codechicken.lib.gui.GuiDraw.changeTexture;
 import static codechicken.lib.gui.GuiDraw.drawTexturedModalRect;
 
-import codechicken.lib.gui.GuiDraw;
 import codechicken.nei.ItemList;
-import codechicken.nei.NEIClientConfig;
 import codechicken.nei.NEIServerUtils;
 import codechicken.nei.PositionedStack;
-import codechicken.nei.recipe.GuiRecipe;
 import codechicken.nei.recipe.TemplateRecipeHandler;
-import java.awt.Point;
 import java.awt.Rectangle;
 import java.util.ArrayList;
 import java.util.List;
 import mekanism.client.nei.BaseRecipeHandler;
-import mekanism.common.ObfuscatedNames;
 import mekanism.common.util.LangUtils;
-import mekanism.common.util.MekanismUtils;
 import mekanism.ultimate.client.gui.GuiNutritionalLiquifier;
 import mekanism.ultimate.common.UltimateFluids;
 import mekanism.ultimate.common.nutrition.UltimateNutrition;
-import net.minecraft.client.gui.inventory.GuiContainer;
 import net.minecraft.item.ItemStack;
 import net.minecraftforge.fluids.FluidStack;
 import org.lwjgl.opengl.GL11;
@@ -148,69 +141,10 @@ public final class NutritionalLiquifierRecipeHandler
     }
 
     @Override
-    protected void addRecipeTooltips(GuiRecipe gui,
-          List<String> tooltip, int recipe)
+    protected void findGauge(int recipe, GaugeHit hit)
     {
-        FluidStack fluid = getFluidUnderMouse(gui, recipe);
-        if (fluid != null)
-        {
-            tooltip.add(fluid.getLocalizedName());
-            tooltip.add(fluid.amount + " mB");
-        }
-    }
-
-    @Override
-    public boolean keyTyped(GuiRecipe gui, char keyChar, int keyCode,
-          int recipe)
-    {
-        FluidStack fluid = getFluidUnderMouse(gui, recipe);
-        if (fluid != null)
-        {
-            if (keyCode == NEIClientConfig.getKeyBinding("gui.recipe")
-                  && doFluidLookup(fluid, false))
-            {
-                return true;
-            }
-            if (keyCode == NEIClientConfig.getKeyBinding("gui.usage")
-                  && doFluidLookup(fluid, true))
-            {
-                return true;
-            }
-        }
-        return super.keyTyped(gui, keyChar, keyCode, recipe);
-    }
-
-    @Override
-    public boolean mouseClicked(GuiRecipe gui, int button, int recipe)
-    {
-        FluidStack fluid = getFluidUnderMouse(gui, recipe);
-        if (fluid != null)
-        {
-            if (button == 0 && doFluidLookup(fluid, false))
-            {
-                return true;
-            }
-            if (button == 1 && doFluidLookup(fluid, true))
-            {
-                return true;
-            }
-        }
-        return super.mouseClicked(gui, button, recipe);
-    }
-
-    private FluidStack getFluidUnderMouse(GuiRecipe gui, int recipe)
-    {
-        Point point = GuiDraw.getMousePosition();
-        Point offset = gui.getRecipePosition(recipe);
-        int x = point.x - (Integer)MekanismUtils.getPrivateValue(gui,
-              GuiContainer.class, ObfuscatedNames.GuiContainer_guiLeft)
-              - offset.x;
-        int y = point.y - (Integer)MekanismUtils.getPrivateValue(gui,
-              GuiContainer.class, ObfuscatedNames.GuiContainer_guiTop)
-              - offset.y;
-        return x >= 78 - X_OFFSET && x <= 94 - X_OFFSET
-              && y >= 13 - Y_OFFSET && y <= 71 - Y_OFFSET
-              ? ((CachedNutritionRecipe)arecipes.get(recipe)).paste : null;
+        CachedNutritionRecipe cached = (CachedNutritionRecipe)arecipes.get(recipe);
+        hit.fluid(78 - X_OFFSET, 13 - Y_OFFSET, 58, cached.paste);
     }
 
     private void addAllFoods()

@@ -1,10 +1,7 @@
 package mekanism.client.nei;
 
-import codechicken.lib.gui.GuiDraw;
-import codechicken.nei.NEIClientConfig;
 import codechicken.nei.NEIServerUtils;
 import codechicken.nei.PositionedStack;
-import codechicken.nei.recipe.GuiRecipe;
 import codechicken.nei.recipe.TemplateRecipeHandler;
 import mekanism.api.gas.GasStack;
 import mekanism.client.gui.GuiPRC;
@@ -14,20 +11,17 @@ import mekanism.client.gui.element.GuiProgress.IProgressInfoHandler;
 import mekanism.client.gui.element.GuiProgress.ProgressBar;
 import mekanism.client.gui.element.GuiSlot.SlotOverlay;
 import mekanism.client.gui.element.GuiSlot.SlotType;
-import mekanism.common.ObfuscatedNames;
 import mekanism.common.recipe.RecipeHandler.Recipe;
 import mekanism.common.recipe.inputs.PressurizedInput;
 import mekanism.common.recipe.machines.PressurizedRecipe;
 import mekanism.common.util.LangUtils;
 import mekanism.common.util.MekanismUtils;
 import mekanism.common.util.MekanismUtils.ResourceType;
-import net.minecraft.client.gui.inventory.GuiContainer;
 import net.minecraft.item.ItemStack;
 import net.minecraftforge.fluids.FluidStack;
 import org.lwjgl.opengl.GL11;
 
 import java.awt.*;
-import java.util.List;
 import java.util.Map;
 import java.util.Map.Entry;
 import java.util.Set;
@@ -183,7 +177,7 @@ public class PRCRecipeHandler extends BaseRecipeHandler
 		{
 			for(Map.Entry<PressurizedInput, PressurizedRecipe> irecipe : getRecipes())
 			{
-				if(irecipe.getValue().getOutput().getGasOutput().isGasEqual((GasStack)results[0]))
+				if(((GasStack)results[0]).isGasEqual(irecipe.getValue().getOutput().getGasOutput()))
 				{
 					arecipes.add(new CachedIORecipe(irecipe));
 				}
@@ -254,154 +248,14 @@ public class PRCRecipeHandler extends BaseRecipeHandler
 	}
 
 	@Override
-	protected void addRecipeTooltips(GuiRecipe gui, List<String> currenttip, int recipe)
+	protected void findGauge(int recipe, GaugeHit hit)
 	{
-		Point point = GuiDraw.getMousePosition();
-		Point offset = gui.getRecipePosition(recipe);
-
-		int xAxis = point.x-(Integer)MekanismUtils.getPrivateValue(gui, GuiContainer.class, ObfuscatedNames.GuiContainer_guiLeft)-offset.x;
-		int yAxis = point.y-(Integer)MekanismUtils.getPrivateValue(gui, GuiContainer.class, ObfuscatedNames.GuiContainer_guiTop)-offset.y;
-
-		if(xAxis >= 6-5 && xAxis <= 22-5 && yAxis >= 11-10 && yAxis <= 69-10)
-		{
-			currenttip.add(LangUtils.localizeFluidStack(((CachedIORecipe)arecipes.get(recipe)).pressurizedRecipe.getInput().getFluid()));
-		}
-		else if(xAxis >= 29-5 && xAxis <= 45-5 && yAxis >= 11-10 && yAxis <= 69-10)
-		{
-			currenttip.add(LangUtils.localizeGasStack(((CachedIORecipe)arecipes.get(recipe)).pressurizedRecipe.getInput().getGas()));
-		}
-		else if(xAxis >= 141-5 && xAxis <= 157-5 && yAxis >= 41-10 && yAxis <= 69-10)
-		{
-			currenttip.add(LangUtils.localizeGasStack(((CachedIORecipe)arecipes.get(recipe)).pressurizedRecipe.getOutput().getGasOutput()));
-		}
+		CachedIORecipe cached = (CachedIORecipe)arecipes.get(recipe);
+		hit.fluid(6 - xOffset, 11 - yOffset, 58, cached.pressurizedRecipe.getInput().getFluid());
+		hit.gas(29 - xOffset, 11 - yOffset, 58, cached.pressurizedRecipe.getInput().getGas());
+		hit.gas(141 - xOffset, 41 - yOffset, 28, cached.pressurizedRecipe.getOutput().getGasOutput());
 	}
-	
-	@Override
-	public boolean keyTyped(GuiRecipe gui, char keyChar, int keyCode, int recipe)
-	{
-		Point point = GuiDraw.getMousePosition();
-		Point offset = gui.getRecipePosition(recipe);
 
-		int xAxis = point.x-(Integer)MekanismUtils.getPrivateValue(gui, GuiContainer.class, ObfuscatedNames.GuiContainer_guiLeft)-offset.x;
-		int yAxis = point.y-(Integer)MekanismUtils.getPrivateValue(gui, GuiContainer.class, ObfuscatedNames.GuiContainer_guiTop)-offset.y;
-
-		GasStack gas = null;
-		FluidStack fluid = null;
-
-		if(xAxis >= 6-5 && xAxis <= 22-5 && yAxis >= 11-10 && yAxis <= 69-10)
-		{
-			fluid = ((CachedIORecipe)arecipes.get(recipe)).pressurizedRecipe.getInput().getFluid();
-		}
-		else if(xAxis >= 29-5 && xAxis <= 45-5 && yAxis >= 11-10 && yAxis <= 69-10)
-		{
-			gas = ((CachedIORecipe)arecipes.get(recipe)).pressurizedRecipe.getInput().getGas();
-		}
-		else if(xAxis >= 141-5 && xAxis <= 157-5 && yAxis >= 41-10 && yAxis <= 69-10)
-		{
-			gas = ((CachedIORecipe)arecipes.get(recipe)).pressurizedRecipe.getOutput().getGasOutput();
-		}
-
-		if(gas != null)
-		{
-			if(keyCode == NEIClientConfig.getKeyBinding("gui.recipe"))
-			{
-				if(doGasLookup(gas, false))
-				{
-					return true;
-				}
-			}
-			else if(keyCode == NEIClientConfig.getKeyBinding("gui.usage"))
-			{
-				if(doGasLookup(gas, true))
-				{
-					return true;
-				}
-			}
-		}
-		else if(fluid != null)
-		{
-			if(keyCode == NEIClientConfig.getKeyBinding("gui.recipe"))
-			{
-				if(doFluidLookup(fluid, false))
-				{
-					return true;
-				}
-			}
-			else if(keyCode == NEIClientConfig.getKeyBinding("gui.usage"))
-			{
-				if(doFluidLookup(fluid, true))
-				{
-					return true;
-				}
-			}
-		}
-
-		return super.keyTyped(gui, keyChar, keyCode, recipe);
-	}
-	
-	@Override
-	public boolean mouseClicked(GuiRecipe gui, int button, int recipe)
-	{
-		Point point = GuiDraw.getMousePosition();
-		Point offset = gui.getRecipePosition(recipe);
-
-		int xAxis = point.x - (Integer)MekanismUtils.getPrivateValue(gui, GuiContainer.class, ObfuscatedNames.GuiContainer_guiLeft)-offset.x;
-		int yAxis = point.y - (Integer)MekanismUtils.getPrivateValue(gui, GuiContainer.class, ObfuscatedNames.GuiContainer_guiTop)-offset.y;
-
-		GasStack gas = null;
-		FluidStack fluid = null;
-
-		if(xAxis >= 6-5 && xAxis <= 22-5 && yAxis >= 11-10 && yAxis <= 69-10)
-		{
-			fluid = ((CachedIORecipe)arecipes.get(recipe)).pressurizedRecipe.getInput().getFluid();
-		}
-		else if(xAxis >= 29-5 && xAxis <= 45-5 && yAxis >= 11-10 && yAxis <= 69-10)
-		{
-			gas = ((CachedIORecipe)arecipes.get(recipe)).pressurizedRecipe.getInput().getGas();
-		}
-		else if(xAxis >= 141-5 && xAxis <= 157-5 && yAxis >= 41-10 && yAxis <= 69-10)
-		{
-			gas = ((CachedIORecipe)arecipes.get(recipe)).pressurizedRecipe.getOutput().getGasOutput();
-		}
-
-		if(gas != null)
-		{
-			if(button == 0)
-			{
-				if(doGasLookup(gas, false))
-				{
-					return true;
-				}
-			}
-			else if(button == 1)
-			{
-				if(doGasLookup(gas, true))
-				{
-					return true;
-				}
-			}
-		}
-		else if(fluid != null)
-		{
-			if(button == 0)
-			{
-				if(doFluidLookup(fluid, false))
-				{
-					return true;
-				}
-			}
-			else if(button == 1)
-			{
-				if(doFluidLookup(fluid, true))
-				{
-					return true;
-				}
-			}
-		}
-
-		return super.mouseClicked(gui, button, recipe);
-	}
-	
 	public class CachedIORecipe extends TemplateRecipeHandler.CachedRecipe
 	{
 		public PressurizedRecipe pressurizedRecipe;
