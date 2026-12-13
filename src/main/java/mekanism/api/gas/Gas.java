@@ -1,5 +1,6 @@
 package mekanism.api.gas;
 
+import java.util.Locale;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.texture.TextureAtlasSprite;
 import net.minecraft.client.renderer.texture.TextureMap;
@@ -285,7 +286,10 @@ public class Gas {
      */
     public Gas registerFluid(String name) {
         if (fluid == null) {
-            if (FluidRegistry.getFluid(name) == null) {
+            // Forge lowercases the ID but keeps the original casing in the translation key.
+            String id = name.toLowerCase(Locale.ENGLISH);
+            fluid = FluidRegistry.getFluid(id);
+            if (fluid == null) {
                 int tint = getTint();
                 //Fluids use ARGB so make sure that we are not using a fully transparent tint.
                 // This fixes issues with some mods rendering our fluids as invisible
@@ -293,9 +297,9 @@ public class Gas {
                     tint = 0xFF000000 | tint;
                 }
                 fluid = new Fluid(name, getIcon(), getIcon(), tint);
-                FluidRegistry.registerFluid(fluid);
-            } else {
-                fluid = FluidRegistry.getFluid(name);
+                if (!FluidRegistry.registerFluid(fluid)) {
+                    fluid = FluidRegistry.getFluid(id);
+                }
             }
         }
 

@@ -20,6 +20,7 @@ The list creates a matching Mekanism gas. It preserves the original Forge fluid,
 Install matching configs on clients and servers and restart after editing the list. Empty any tanks containing custom gases before removing entries.
 
 With CraftTweaker you can also use `mods.mekanism.rotarycondensentrator.addFluid(<liquid:compressedair>);` in a startup script. Install the same script on both sides.
+
 ## Built-in conversions
 
 Clean and dirty slurries are separate. For example, `clean_iron_slurry` and `dirty_iron_slurry` cannot be exchanged for molten iron.
