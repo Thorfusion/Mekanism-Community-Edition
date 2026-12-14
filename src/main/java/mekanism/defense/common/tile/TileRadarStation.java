@@ -448,15 +448,26 @@ public class TileRadarStation extends TileEntityElectricBlock implements IChunkL
         return true;
     }
 
+    private static final String[] methods = new String[] { "getEntities", "getBlocks" };
+    private static final String[] computerMethods = EnvironmentalReadings.appendTo(methods);
+
+    @Override
+    public boolean requiresServerThread(int method) {
+        return method >= methods.length;
+    }
+
     @Override
     public String[] getMethods()
     {
-        return new String[] { "getEntities", "getBlocks" };
+        return computerMethods.clone();
     }
 
     @Override
     public Object[] invoke(int method, Object[] arguments) throws Exception
     {
+        if (method >= methods.length) {
+            return new Object[]{EnvironmentalReadings.METHODS.read(this, method - methods.length)};
+        }
         if(getEnergy() < ENERGY_USAGE)
         {
             throw new Exception("Radar has insufficient electricity!");

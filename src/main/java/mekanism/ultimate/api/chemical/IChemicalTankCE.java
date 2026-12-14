@@ -9,6 +9,12 @@ public interface IChemicalTankCE
     @Nullable
     IChemicalStackCE getStack();
 
+    /** Stable chemical registry name for automation, or an empty string for an empty tank. */
+    default String getChemicalName() {
+        IChemicalStackCE stack = getStack();
+        return stack == null ? "" : stack.getType().getRegistryName();
+    }
+
     long getStored();
 
     long getCapacity();

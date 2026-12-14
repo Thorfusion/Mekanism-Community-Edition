@@ -147,6 +147,12 @@ public class Mekanism
 
     /** Mekanism hooks instance */
     public static MekanismHooks hooks = new MekanismHooks();
+    private static volatile Thread serverThread;
+
+    /** Minecraft 1.7 has no MinecraftServer.isCallingFromMinecraftThread(). */
+    public static boolean isServerThread() {
+        return Thread.currentThread() == serverThread;
+    }
 
     /** Mekanism configuration instance */
     public static Configuration configuration;
@@ -1345,6 +1351,7 @@ public class Mekanism
 	@EventHandler
 	public void serverStarting(FMLServerStartingEvent event)
 	{
+		serverThread = Thread.currentThread();
 
 		//Load cached furnace recipes
 		Recipe.ENERGIZED_SMELTER.get().clear();
@@ -1362,6 +1369,7 @@ public class Mekanism
 	@EventHandler
 	public void serverStopping(FMLServerStoppingEvent event)
 	{
+		serverThread = null;
 
 		//Clear all cache data
 		jetpackOn.clear();

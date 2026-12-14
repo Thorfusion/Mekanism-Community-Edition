@@ -1,6 +1,5 @@
 package mekanism.common.integration;
 
-import java.util.Arrays;
 import java.util.Locale;
 
 import li.cil.oc.api.Network;
@@ -11,6 +10,7 @@ import li.cil.oc.api.network.ManagedPeripheral;
 import li.cil.oc.api.network.Visibility;
 import li.cil.oc.api.prefab.DriverTileEntity;
 import li.cil.oc.api.prefab.ManagedEnvironment;
+import mekanism.api.computer.IComputerPeripheral;
 import net.minecraft.tileentity.TileEntity;
 import net.minecraft.world.World;
 
@@ -22,7 +22,7 @@ public class OCDriver extends DriverTileEntity
     @Override
     public Class<?> getTileEntityClass()
     {
-        return IComputerIntegration.class;
+        return IComputerPeripheral.class;
     }
 
     @Override
@@ -30,9 +30,9 @@ public class OCDriver extends DriverTileEntity
     {
         TileEntity tile = world.getTileEntity(x, y, z);
 
-        if(tile instanceof IComputerIntegration)
+        if(tile instanceof IComputerPeripheral)
         {
-            return new OCManagedEnvironment((IComputerIntegration)tile);
+            return new OCManagedEnvironment((IComputerPeripheral)tile);
         }
 
         return null;
@@ -40,14 +40,14 @@ public class OCDriver extends DriverTileEntity
 
     public class OCManagedEnvironment extends ManagedEnvironment implements NamedBlock, ManagedPeripheral
     {
-        public IComputerIntegration computerTile;
+        public IComputerPeripheral computerTile;
 
         public String name;
 
-        public OCManagedEnvironment(IComputerIntegration tile)
+        public OCManagedEnvironment(IComputerPeripheral tile)
         {
             computerTile = tile;
-            name = tile.getInventoryName().toLowerCase(Locale.ENGLISH).replace(" ", "_");
+            name = tile.getComputerName().toLowerCase(Locale.ENGLISH).replace(" ", "_");
 
             setNode(Network.newNode(this, Visibility.Network).withComponent(name, Visibility.Network).create());
         }
@@ -61,7 +61,7 @@ public class OCDriver extends DriverTileEntity
         @Override
         public Object[] invoke(String method, Context context, Arguments args) throws Exception
         {
-            return computerTile.invoke(Arrays.asList(methods()).indexOf(method), args.toArray());
+            return computerTile.invoke(method, args.toArray());
         }
 
         @Override

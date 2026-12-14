@@ -1,17 +1,20 @@
 package mekanism.nuclear.common.tile;
 
 import javax.annotation.Nullable;
+import mekanism.api.computer.ComputerMethods;
+import mekanism.api.computer.IComputerMonitor;
 import mekanism.common.tile.TileEntityBasicBlock;
 import mekanism.common.util.MekanismUtils;
 import mekanism.nuclear.common.content.fission.FissionReactorLogicMode;
 import mekanism.nuclear.common.content.fission.FissionReactorPosition;
 import mekanism.nuclear.common.content.fission.FissionReactorState;
+import mekanism.nuclear.common.content.fission.FissionReactorStatus;
 import net.minecraft.nbt.NBTTagCompound;
 import net.minecraft.tileentity.TileEntity;
 import net.minecraftforge.common.util.ForgeDirection;
 
 /** Server-authoritative redstone control/status surface for a formed reactor. */
-public class TileEntityFissionReactorLogicAdapter extends TileEntityBasicBlock
+public class TileEntityFissionReactorLogicAdapter extends TileEntityBasicBlock implements IComputerMonitor
 {
     private static final String NBT_CONTROLLER = "Controller";
     private static final String NBT_MODE = "LogicMode";
@@ -173,5 +176,18 @@ public class TileEntityFissionReactorLogicAdapter extends TileEntityBasicBlock
     {
         return new FissionReactorPosition(tag.getInteger("X"),
               tag.getInteger("Y"), tag.getInteger("Z"));
+    }
+
+    private static final ComputerMethods<TileEntityFissionReactorLogicAdapter> COMPUTER_METHODS =
+          FissionComputer.methods(TileEntityFissionReactorLogicAdapter.class, "fission_reactor_logic_adapter",
+                tile -> FissionReactorStatus.from(tile.getControllerState()))
+                .add("getMode", tile -> tile.getMode().name())
+                .add("isOutputting", tile -> tile.mode.shouldOutput(tile.getControllerState()))
+                .build();
+
+    @Override
+    public ComputerMethods<TileEntityFissionReactorLogicAdapter> getComputerMethods()
+    {
+        return COMPUTER_METHODS;
     }
 }

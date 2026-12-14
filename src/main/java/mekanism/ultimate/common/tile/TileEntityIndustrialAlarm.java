@@ -8,6 +8,8 @@ import mekanism.api.Coord4D;
 import mekanism.api.MekanismConfig.client;
 import mekanism.api.Pos3D;
 import mekanism.api.Range4D;
+import mekanism.api.computer.ComputerMethods;
+import mekanism.api.computer.IComputerMonitor;
 import mekanism.client.sound.ISoundSource;
 import mekanism.common.Mekanism;
 import mekanism.common.base.IHasSound;
@@ -23,7 +25,7 @@ import net.minecraft.util.ResourceLocation;
 
 /** Redstone-controlled alarm with client-local looping audio. */
 public final class TileEntityIndustrialAlarm extends TileEntityBasicBlock
-      implements IHasSound, ISoundSource
+      implements IHasSound, ISoundSource, IComputerMonitor
 {
     private boolean active;
 
@@ -201,5 +203,16 @@ public final class TileEntityIndustrialAlarm extends TileEntityBasicBlock
     public String getInventoryName()
     {
         return LangUtils.localize("tile.IndustrialAlarm.name");
+    }
+
+    private static final ComputerMethods<TileEntityIndustrialAlarm> COMPUTER_METHODS =
+          ComputerMethods.builder(TileEntityIndustrialAlarm.class, "industrial_alarm")
+                .add("isActive", TileEntityIndustrialAlarm::isActive)
+                .build();
+
+    @Override
+    public ComputerMethods<TileEntityIndustrialAlarm> getComputerMethods()
+    {
+        return COMPUTER_METHODS;
     }
 }

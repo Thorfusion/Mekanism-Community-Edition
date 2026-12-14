@@ -9,6 +9,10 @@ Compile against the `-API.jar` for the Minecraft and CE versions you target. Use
 | `mekanism.ultimate.api` | Ultimate | Use the public chemical, fluid, energy, recipe and security interfaces. |
 | `defense.api` | DefenseTech | Use the existing module interfaces. |
 
+## Computer integration
+
+The [computer API and Lua examples](ComputerIntegration.md) cover reactor and machine readings. `RadiationAPI.getLevel(tile)` reads the ambient value at the tile. Check the backend for the units.
+
 ## Reading and releasing radiation
 
 Call the API from the logical server thread after mods have initialized. In the absence of Nuclear, or when its `radiation.Enabled` setting is false, the backend is `DISABLED`. Environmental and player readings return zero and releases return false. Item shielding remains queryable independently of Nuclear.

@@ -3,6 +3,8 @@ package mekanism.ultimate.common.tile;
 import io.netty.buffer.ByteBuf;
 import java.util.ArrayList;
 import javax.annotation.Nullable;
+import mekanism.api.computer.ComputerMethods;
+import mekanism.api.computer.IComputerMonitor;
 import mekanism.common.base.IUpgradeItem;
 import mekanism.common.util.ChargeUtils;
 import mekanism.common.util.MekanismUtils;
@@ -21,7 +23,7 @@ import net.minecraft.nbt.NBTTagCompound;
 import net.minecraftforge.common.util.ForgeDirection;
 
 /** Consumes an item and pigment to produce the matching colored item. */
-public final class TileEntityPaintingMachine extends TileEntityPigmentMachine
+public final class TileEntityPaintingMachine extends TileEntityPigmentMachine implements IComputerMonitor
 {
     public static final int INPUT_SLOT = 0;
     public static final int PIGMENT_CONTAINER_SLOT = 1;
@@ -262,5 +264,21 @@ public final class TileEntityPaintingMachine extends TileEntityPigmentMachine
         super.getNetworkedData(data);
         addTankSnapshot(data, pigmentTank);
         return data;
+    }
+
+    private static final ComputerMethods<TileEntityPaintingMachine> COMPUTER_METHODS =
+          ComputerMethods.powered(TileEntityPaintingMachine.class, "painting_machine")
+                .add("isActive", tile -> tile.getActive())
+                .add("getEnergyUsage", tile -> tile.clientEnergyUsed)
+                .add("getProgress", tile -> tile.getProgress(BASE_TICKS))
+                .add("getInputStored", tile -> tile.pigmentTank.getStored())
+                .add("getInputCapacity", tile -> tile.pigmentTank.getCapacity())
+                .add("getInputChemical", tile -> tile.pigmentTank.getChemicalName())
+                .build();
+
+    @Override
+    public ComputerMethods<TileEntityPaintingMachine> getComputerMethods()
+    {
+        return COMPUTER_METHODS;
     }
 }

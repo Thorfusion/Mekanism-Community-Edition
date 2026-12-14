@@ -65,8 +65,7 @@ public class TileEntityTurbineCasing extends TileEntityMultiblock<SynchronizedTu
 					if(stored > 0 && getEnergy() < structure.getEnergyCapacity())
 					{
 						double energyMultiplier = (general.maxEnergyPerSteam/TurbineUpdateProtocol.MAX_BLADES)*Math.min(structure.blades, structure.coils*generators.turbineBladesPerCoil);
-						double maxRate = (double)structure.lowerVolume * structure.getDispersers() * generators.turbineDisperserGasFlow;
-						maxRate = Math.min(maxRate, (double)structure.vents * generators.turbineVentGasFlow);
+						double maxRate = structure.getMaxFlow();
 						int available = (int)Math.min(Math.min(stored, maxRate), (getMaxEnergy()-getEnergy())/energyMultiplier);
 						// Round once, including the final mB, so steam use, power and condensate agree.
 						int flow = (int)Math.ceil(available * proportion);

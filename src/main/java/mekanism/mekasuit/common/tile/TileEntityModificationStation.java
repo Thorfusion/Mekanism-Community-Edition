@@ -4,6 +4,8 @@ import io.netty.buffer.ByteBuf;
 import java.util.ArrayList;
 import java.util.EnumSet;
 import mekanism.api.Coord4D;
+import mekanism.api.computer.ComputerMethods;
+import mekanism.api.computer.IComputerMonitor;
 import mekanism.common.MekanismBlocks;
 import mekanism.common.base.IBoundingBlock;
 import mekanism.common.security.ISecurityTile;
@@ -28,7 +30,7 @@ import net.minecraftforge.common.util.ForgeDirection;
 
 /** Energy-backed installer for MekaSuit units. */
 public final class TileEntityModificationStation extends TileEntityElectricBlock
-      implements ISecurityTile, IBoundingBlock
+      implements ISecurityTile, IBoundingBlock, IComputerMonitor
 {
     public static final int MODULE_SLOT = 0;
     public static final int CONTAINER_SLOT = 1;
@@ -339,5 +341,19 @@ public final class TileEntityModificationStation extends TileEntityElectricBlock
     public TileComponentSecurity getSecurity()
     {
         return securityComponent;
+    }
+
+    private static final ComputerMethods<TileEntityModificationStation> COMPUTER_METHODS =
+          ComputerMethods.powered(TileEntityModificationStation.class, "modification_station")
+                .add("getEnergyUsage", tile -> tile.clientEnergyUsed)
+                .add("getOperatingTicks", TileEntityModificationStation::getOperatingTicks)
+                .add("getTicksRequired", tile -> TICKS_REQUIRED)
+                .add("getProgress", tile -> tile.getScaledProgress())
+                .build();
+
+    @Override
+    public ComputerMethods<TileEntityModificationStation> getComputerMethods()
+    {
+        return COMPUTER_METHODS;
     }
 }

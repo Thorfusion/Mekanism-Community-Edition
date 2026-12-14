@@ -9,12 +9,14 @@ import ic2.api.energy.tile.IEnergyTile;
 import java.util.EnumSet;
 import mekanism.api.Coord4D;
 import mekanism.api.MekanismConfig.general;
+import mekanism.common.integration.IComputerIntegration;
 import mekanism.common.base.IEnergyWrapper;
 import mekanism.common.tile.TileEntityGasTank.GasMode;
 import mekanism.common.util.CableUtils;
 import mekanism.common.util.LangUtils;
 import mekanism.common.util.MekanismUtils;
 import mekanism.common.util.PipeUtils;
+import mekanism.generators.common.content.turbine.SynchronizedTurbineData;
 import mekanism.generators.common.content.turbine.TurbineFluidTank;
 import net.minecraft.tileentity.TileEntity;
 import net.minecraftforge.common.MinecraftForge;
@@ -33,7 +35,7 @@ import cpw.mods.fml.common.Optional.Method;
 	@Interface(iface = "ic2.api.energy.tile.IEnergySource", modid = "IC2"),
 	@Interface(iface = "ic2.api.tile.IEnergyStorage", modid = "IC2")
 })
-public class TileEntityTurbineValve extends TileEntityTurbineCasing implements IFluidHandler, IEnergyWrapper
+public class TileEntityTurbineValve extends TileEntityTurbineCasing implements IFluidHandler, IEnergyWrapper, IComputerIntegration
 {
 	public boolean ic2Registered = false;
 	
@@ -397,4 +399,54 @@ public class TileEntityTurbineValve extends TileEntityTurbineCasing implements I
 	{
 		return LangUtils.localize("gui.industrialTurbine");
 	}
+
+    private static final String[] COMPUTER_METHODS = {
+          "isFormed", "getSteam", "getFlowRate", "getMaxFlow", "getSteamInput", "getSteamCapacity",
+          "getEnergy", "getMaxEnergy", "getDumpingMode", "getCondensateCapacity",
+          "getEnergyJoules", "getMaxEnergyJoules"
+    };
+
+    @Override
+    public String[] getMethods() {
+        return COMPUTER_METHODS.clone();
+    }
+
+    @Override
+    public Object[] invoke(int method, Object[] arguments) throws NoSuchMethodException {
+        if (method < 0 || method >= COMPUTER_METHODS.length) {
+            throw new NoSuchMethodException();
+        }
+        SynchronizedTurbineData data = structure;
+        if (method == 0) {
+            return new Object[]{data != null};
+        }
+        if (data == null) {
+            return new Object[]{"Unformed"};
+        }
+        switch (method) {
+            case 1:
+                FluidStack steam = data.fluidStored;
+                return new Object[]{steam == null ? 0 : steam.amount};
+            case 2:
+                return new Object[]{data.clientFlow};
+            case 3:
+                return new Object[]{data.getMaxFlow()};
+            case 4:
+                return new Object[]{data.lastSteamInput};
+            case 5:
+                return new Object[]{data.getFluidCapacity()};
+            case 6:
+            case 10:
+                return new Object[]{data.electricityStored};
+            case 7:
+            case 11:
+                return new Object[]{data.getEnergyCapacity()};
+            case 8:
+                return new Object[]{data.dumpMode.name()};
+            case 9:
+                return new Object[]{data.getCondensateCapacity()};
+            default:
+                throw new NoSuchMethodException();
+        }
+    }
 }

@@ -16,6 +16,7 @@ import mekanism.api.gas.IGasItem;
 import mekanism.api.gas.IGasTankInfoProvider;
 import mekanism.api.gas.ITubeConnection;
 import mekanism.api.transmitters.TransmissionType;
+import mekanism.common.integration.IComputerIntegration;
 import mekanism.common.Mekanism;
 import mekanism.common.SideData;
 import mekanism.common.Tier.BaseTier;
@@ -64,7 +65,7 @@ import net.minecraftforge.common.util.ForgeDirection;
 public class TileEntityChemicalTank extends TileEntityContainerBlock
       implements IGasHandler, IGasTankInfoProvider, ITubeConnection,
       IChemicalHandlerCE, IRedstoneControl, ISideConfiguration,
-      ISecurityTile, ITierUpgradeable
+      ISecurityTile, ITierUpgradeable, IComputerIntegration
 {
     private static final String NBT_TIER = "ChemicalTankTier";
     private static final String NBT_TANK = "ChemicalTank";
@@ -710,6 +711,33 @@ public class TileEntityChemicalTank extends TileEntityContainerBlock
         {
             GasMode[] values = values();
             return index >= 0 && index < values.length ? values[index] : IDLE;
+        }
+    }
+
+    private static final String[] COMPUTER_METHODS = {
+          "getCapacity", "getStored", "getChemical", "getDumpingMode", "getTier"
+    };
+
+    @Override
+    public String[] getMethods() {
+        return COMPUTER_METHODS.clone();
+    }
+
+    @Override
+    public Object[] invoke(int method, Object[] arguments) throws NoSuchMethodException {
+        switch (method) {
+            case 0:
+                return new Object[]{chemicalTank.getCapacity()};
+            case 1:
+                return new Object[]{chemicalTank.getStored()};
+            case 2:
+                return new Object[]{chemicalTank.getChemicalName()};
+            case 3:
+                return new Object[]{dumping.name()};
+            case 4:
+                return new Object[]{tier.name()};
+            default:
+                throw new NoSuchMethodException();
         }
     }
 }

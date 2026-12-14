@@ -7,6 +7,8 @@ import java.util.HashSet;
 import java.util.Set;
 import mekanism.api.Coord4D;
 import mekanism.api.Range4D;
+import mekanism.api.computer.ComputerMethods;
+import mekanism.api.computer.IComputerMonitor;
 import mekanism.common.Mekanism;
 import mekanism.common.Upgrade;
 import mekanism.common.base.IActiveState;
@@ -35,7 +37,7 @@ import net.minecraftforge.common.util.ForgeDirection;
 /** Energy-backed selectable 5x5 chunk loader. */
 public final class TileEntityDimensionalStabilizer
       extends TileEntityElectricBlock implements IChunkLoader, IUpgradeTile,
-      IRedstoneControl, IActiveState, ISecurityTile
+      IRedstoneControl, IActiveState, ISecurityTile, IComputerMonitor
 {
     public static final int MAX_LOAD_RADIUS = 2;
     public static final int DIAMETER = MAX_LOAD_RADIUS * 2 + 1;
@@ -472,5 +474,21 @@ public final class TileEntityDimensionalStabilizer
     public String getInventoryName()
     {
         return LangUtils.localize("tile.DimensionalStabilizer.name");
+    }
+
+    private static final ComputerMethods<TileEntityDimensionalStabilizer> COMPUTER_METHODS =
+          ComputerMethods.powered(TileEntityDimensionalStabilizer.class, "dimensional_stabilizer")
+                .add("isActive", tile -> tile.getActive())
+                .add("getEnergyUsage", tile -> tile.clientEnergyUsed)
+                .add("getSelectedChunks", TileEntityDimensionalStabilizer::getChunksLoaded)
+                .add("getChunksLoaded", tile -> tile.chunkTicket == null ? 0
+                      : tile.chunkTicket.getChunkList().size())
+                .add("getRequiredEnergy", tile -> tile.getEnergyUsage())
+                .build();
+
+    @Override
+    public ComputerMethods<TileEntityDimensionalStabilizer> getComputerMethods()
+    {
+        return COMPUTER_METHODS;
     }
 }

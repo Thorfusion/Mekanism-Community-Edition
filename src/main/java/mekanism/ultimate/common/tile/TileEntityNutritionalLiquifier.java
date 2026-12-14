@@ -8,6 +8,8 @@ import mekanism.api.Coord4D;
 import mekanism.api.EnumColor;
 import mekanism.api.IConfigCardAccess;
 import mekanism.api.Range4D;
+import mekanism.api.computer.ComputerMethods;
+import mekanism.api.computer.IComputerMonitor;
 import mekanism.api.transmitters.TransmissionType;
 import mekanism.common.Mekanism;
 import mekanism.common.SideData;
@@ -51,7 +53,7 @@ public final class TileEntityNutritionalLiquifier
       extends TileEntityNoisyElectricBlock
       implements IFluidHandler, ISideConfiguration, IConfigCardAccess,
       ITankManager, IUpgradeTile, IUpgradeInfoHandler, IRedstoneControl,
-      IActiveState, ISecurityTile
+      IActiveState, ISecurityTile, IComputerMonitor
 {
     public static final int MAX_FLUID = 10_000;
     public static final int BASE_TICKS_REQUIRED = 100;
@@ -626,5 +628,22 @@ public final class TileEntityNutritionalLiquifier
     public String getInventoryName()
     {
         return LangUtils.localize("tile.NutritionalLiquifier.name");
+    }
+
+    private static final ComputerMethods<TileEntityNutritionalLiquifier> COMPUTER_METHODS =
+          ComputerMethods.powered(TileEntityNutritionalLiquifier.class, "nutritional_liquifier")
+                .add("isActive", tile -> tile.getActive())
+                .add("getEnergyUsage", tile -> tile.clientEnergyUsed)
+                .add("getProgress", tile -> tile.getScaledProgress())
+                .add("getFluidAmount", tile -> tile.fluidTank.getFluidAmount())
+                .add("getFluidCapacity", tile -> tile.fluidTank.getCapacity())
+                .add("getFluidName", tile -> tile.fluidTank.getFluid() == null ? ""
+                      : tile.fluidTank.getFluid().getFluid().getName())
+                .build();
+
+    @Override
+    public ComputerMethods<TileEntityNutritionalLiquifier> getComputerMethods()
+    {
+        return COMPUTER_METHODS;
     }
 }

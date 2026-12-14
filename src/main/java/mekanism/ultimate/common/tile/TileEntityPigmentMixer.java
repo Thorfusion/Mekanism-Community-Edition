@@ -5,6 +5,8 @@ import cpw.mods.fml.relauncher.SideOnly;
 import io.netty.buffer.ByteBuf;
 import java.util.ArrayList;
 import javax.annotation.Nullable;
+import mekanism.api.computer.ComputerMethods;
+import mekanism.api.computer.IComputerMonitor;
 import mekanism.common.Upgrade;
 import mekanism.common.base.IUpgradeItem;
 import mekanism.common.util.ChargeUtils;
@@ -25,7 +27,7 @@ import net.minecraft.util.AxisAlignedBB;
 import net.minecraftforge.common.util.ForgeDirection;
 
 /** Mixes two pigments symmetrically with speed-scaled operations per tick. */
-public final class TileEntityPigmentMixer extends TileEntityPigmentMachine
+public final class TileEntityPigmentMixer extends TileEntityPigmentMachine implements IComputerMonitor
 {
     public static final int LEFT_CONTAINER_SLOT = 0;
     public static final int RIGHT_CONTAINER_SLOT = 1;
@@ -301,5 +303,26 @@ public final class TileEntityPigmentMixer extends TileEntityPigmentMachine
     {
         return AxisAlignedBB.getBoundingBox(xCoord, yCoord, zCoord,
               xCoord + 1, yCoord + 2, zCoord + 1);
+    }
+
+    private static final ComputerMethods<TileEntityPigmentMixer> COMPUTER_METHODS =
+          ComputerMethods.powered(TileEntityPigmentMixer.class, "pigment_mixer")
+                .add("isActive", tile -> tile.getActive())
+                .add("getEnergyUsage", tile -> tile.clientEnergyUsed)
+                .add("getLeftStored", tile -> tile.leftTank.getStored())
+                .add("getLeftCapacity", tile -> tile.leftTank.getCapacity())
+                .add("getLeftChemical", tile -> tile.leftTank.getChemicalName())
+                .add("getRightStored", tile -> tile.rightTank.getStored())
+                .add("getRightCapacity", tile -> tile.rightTank.getCapacity())
+                .add("getRightChemical", tile -> tile.rightTank.getChemicalName())
+                .add("getOutputStored", tile -> tile.outputTank.getStored())
+                .add("getOutputCapacity", tile -> tile.outputTank.getCapacity())
+                .add("getOutputChemical", tile -> tile.outputTank.getChemicalName())
+                .build();
+
+    @Override
+    public ComputerMethods<TileEntityPigmentMixer> getComputerMethods()
+    {
+        return COMPUTER_METHODS;
     }
 }

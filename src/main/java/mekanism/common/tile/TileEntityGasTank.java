@@ -20,6 +20,7 @@ import mekanism.api.gas.IGasItem;
 import mekanism.api.gas.IGasTankInfoProvider;
 import mekanism.api.gas.ITubeConnection;
 import mekanism.api.transmitters.TransmissionType;
+import mekanism.common.integration.IComputerIntegration;
 import mekanism.common.Mekanism;
 import mekanism.common.SideData;
 import mekanism.common.Tier.BaseTier;
@@ -42,7 +43,7 @@ import net.minecraft.nbt.NBTTagCompound;
 import net.minecraft.util.MathHelper;
 import net.minecraftforge.common.util.ForgeDirection;
 
-public class TileEntityGasTank extends TileEntityContainerBlock implements IGasHandler, IGasTankInfoProvider, ITubeConnection, IRedstoneControl, ISideConfiguration, ISecurityTile, ITierUpgradeable
+public class TileEntityGasTank extends TileEntityContainerBlock implements IGasHandler, IGasTankInfoProvider, ITubeConnection, IRedstoneControl, ISideConfiguration, ISecurityTile, ITierUpgradeable, IComputerIntegration
 {
 	public enum GasMode
 	{
@@ -403,4 +404,34 @@ public class TileEntityGasTank extends TileEntityContainerBlock implements IGasH
 	{
 		return securityComponent;
 	}
+
+    private static final String[] COMPUTER_METHODS = {
+          "getMaxGas", "getStoredGas", "getGas", "getGasName", "getDumpingMode"
+    };
+
+    @Override
+    public String[] getMethods() {
+        return COMPUTER_METHODS.clone();
+    }
+
+    @Override
+    public Object[] invoke(int method, Object[] arguments) throws NoSuchMethodException {
+        switch (method) {
+            case 0:
+                return new Object[]{gasTank.getMaxGas()};
+            case 1:
+                return new Object[]{gasTank.getStored()};
+            case 2:
+            case 3:
+                GasStack gas = gasTank.getGas();
+                if (method == 2) {
+                    return new Object[]{gas == null ? null : gas.copy()};
+                }
+                return new Object[]{gas == null ? "" : gas.getGas().getName()};
+            case 4:
+                return new Object[]{dumping.name()};
+            default:
+                throw new NoSuchMethodException();
+        }
+    }
 }
