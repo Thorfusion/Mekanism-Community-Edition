@@ -116,7 +116,7 @@ public class FluidNetwork extends IntegerBufferNetwork<IFluidHandler, FluidNetwo
 
 	public int getFluidNeeded()
 	{
-		return getCapacity()-(buffer != null ? buffer.amount : 0);
+		return Math.max(0, getCapacity() - (buffer != null ? buffer.amount : 0));
 	}
 
 	public int tickEmit(FluidStack fluidToSend, boolean doTransfer)
@@ -173,14 +173,14 @@ public class FluidNetwork extends IntegerBufferNetwork<IFluidHandler, FluidNetwo
 
 	public int emit(FluidStack fluidToSend, boolean doTransfer)
 	{
-		if(fluidToSend == null || (buffer != null && buffer.getFluid() != fluidToSend.getFluid()))
+		if(fluidToSend == null || fluidToSend.amount <= 0 || (buffer != null && !buffer.isFluidEqual(fluidToSend)))
 		{
 			return 0;
 		}
 
 		int toUse = Math.min(getFluidNeeded(), fluidToSend.amount);
 
-		if(doTransfer)
+		if(doTransfer && toUse > 0)
 		{
 			if(buffer == null)
 			{

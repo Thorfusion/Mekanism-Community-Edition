@@ -127,7 +127,7 @@ public class GasNetwork extends IntegerBufferNetwork<IGasHandler, GasNetwork>
 
 	public int getGasNeeded()
 	{
-		return getCapacity()-(buffer != null ? buffer.amount : 0);
+		return Math.max(0, getCapacity() - (buffer != null ? buffer.amount : 0));
 	}
 
 	public int tickEmit(GasStack stack)
@@ -185,14 +185,14 @@ public class GasNetwork extends IntegerBufferNetwork<IGasHandler, GasNetwork>
 
 	public int emit(GasStack stack, boolean doTransfer)
 	{
-		if(buffer != null && buffer.getGas() != stack.getGas())
+		if(stack == null || stack.amount <= 0 || (buffer != null && !buffer.isGasEqual(stack)))
 		{
 			return 0;
 		}
 
 		int toUse = Math.min(getGasNeeded(), stack.amount);
 
-		if(doTransfer)
+		if(doTransfer && toUse > 0)
 		{
 			if(buffer == null)
 			{

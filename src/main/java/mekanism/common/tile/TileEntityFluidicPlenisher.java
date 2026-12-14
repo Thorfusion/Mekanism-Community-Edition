@@ -455,9 +455,9 @@ public class TileEntityFluidicPlenisher extends TileEntityElectricBlock implemen
 	@Override
 	public int fill(ForgeDirection from, FluidStack resource, boolean doFill)
 	{
-		if(from == ForgeDirection.UP && resource.getFluid().canBePlacedInWorld())
+		if(resource != null && resource.amount > 0 && canFill(from, resource.getFluid()))
 		{
-			return fluidTank.fill(resource, true);
+			return fluidTank.fill(resource, doFill);
 		}
 		
 		return 0;
@@ -472,7 +472,7 @@ public class TileEntityFluidicPlenisher extends TileEntityElectricBlock implemen
 	@Override
 	public boolean canFill(ForgeDirection from, Fluid fluid)
 	{
-		return from == ForgeDirection.UP && fluid.canBePlacedInWorld();
+		return from == ForgeDirection.UP && fluid != null && fluid.canBePlacedInWorld();
 	}
 
 	@Override

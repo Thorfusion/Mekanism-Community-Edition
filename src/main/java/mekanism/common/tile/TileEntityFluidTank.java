@@ -488,7 +488,7 @@ public class TileEntityFluidTank extends TileEntityContainerBlock implements IAc
 	@Override
 	public int fill(ForgeDirection from, FluidStack resource, boolean doFill) 
 	{
-		if(resource != null && canFill(from, resource.getFluid()))
+		if(resource != null && resource.amount > 0 && canFill(from, resource.getFluid()))
 		{
 			int filled = fluidTank.fill(resource, doFill);
 			
@@ -497,7 +497,7 @@ public class TileEntityFluidTank extends TileEntityContainerBlock implements IAc
 				filled += pushUp(PipeUtils.copy(resource, resource.amount-filled), doFill);
 			}
 			
-			if(filled > 0 && from == ForgeDirection.UP)
+			if(doFill && filled > 0 && from == ForgeDirection.UP)
 			{
 				if(valve == 0)
 				{
@@ -517,7 +517,7 @@ public class TileEntityFluidTank extends TileEntityContainerBlock implements IAc
 	@Override
 	public FluidStack drain(ForgeDirection from, FluidStack resource, boolean doDrain) 
 	{
-		if(resource != null && canDrain(from, resource.getFluid()))
+		if(resource != null && resource.amount > 0 && resource.isFluidEqual(fluidTank.getFluid()) && canDrain(from, resource.getFluid()))
 		{
 			return fluidTank.drain(resource.amount, doDrain);
 		}
@@ -528,7 +528,7 @@ public class TileEntityFluidTank extends TileEntityContainerBlock implements IAc
 	@Override
 	public FluidStack drain(ForgeDirection from, int maxDrain, boolean doDrain) 
 	{
-		if(canDrain(from, null))
+		if(maxDrain > 0 && canDrain(from, null))
 		{
 			return fluidTank.drain(maxDrain, doDrain);
 		}
