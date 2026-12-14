@@ -59,6 +59,9 @@ public class MekanismConfig
 		public static int maxPumpRange;
 		public static boolean pumpWaterSources;
 		public static int maxPlenisherNodes;
+		public static final int DEFAULT_ENTANGLOPORTER_BUFFER = 512000;
+		public static int quantumEntangloporterFluidBuffer = DEFAULT_ENTANGLOPORTER_BUFFER;
+		public static int quantumEntangloporterGasBuffer = DEFAULT_ENTANGLOPORTER_BUFFER;
 		public static double evaporationHeatDissipation = 0.02;
 		public static double evaporationTempMultiplier = 0.1;
 		public static double evaporationSolarMultiplier = 0.2;

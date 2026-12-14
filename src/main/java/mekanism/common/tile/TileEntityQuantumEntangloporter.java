@@ -10,6 +10,7 @@ import javax.annotation.Nonnull;
 
 import mekanism.api.Coord4D;
 import mekanism.api.IHeatTransfer;
+import mekanism.api.MekanismConfig.general;
 import mekanism.api.gas.Gas;
 import mekanism.api.gas.GasStack;
 import mekanism.api.gas.GasTankInfo;
@@ -88,7 +89,8 @@ public class TileEntityQuantumEntangloporter extends TileEntityElectricBlock imp
 		configComponent.getOutputs(TransmissionType.FLUID).get(2).availableSlots = new int[] {0};
 		configComponent.getOutputs(TransmissionType.GAS).get(2).availableSlots = new int[] {1};
 		
-		ejectorComponent = new TileComponentEjector(this);
+		ejectorComponent = new TileComponentEjector(this,
+				() -> general.quantumEntangloporterGasBuffer, () -> general.quantumEntangloporterFluidBuffer);
 		ejectorComponent.setOutputData(TransmissionType.ITEM, configComponent.getOutputs(TransmissionType.ITEM).get(2));
 		ejectorComponent.setOutputData(TransmissionType.FLUID, configComponent.getOutputs(TransmissionType.FLUID).get(2));
 		ejectorComponent.setOutputData(TransmissionType.GAS, configComponent.getOutputs(TransmissionType.GAS).get(2));
@@ -440,13 +442,17 @@ public class TileEntityQuantumEntangloporter extends TileEntityElectricBlock imp
 	@Override
 	public int fill(ForgeDirection from, FluidStack resource, boolean doFill)
 	{
-		return !hasFrequency() ? 0 : frequency.storedFluid.fill(resource, doFill);
+		if(!hasFrequency() || resource == null || resource.amount <= 0 || frequency.storedFluid.getFluidAmount() >= frequency.storedFluid.getCapacity())
+		{
+			return 0;
+		}
+		return frequency.storedFluid.fill(resource, doFill);
 	}
 
 	@Override
 	public FluidStack drain(ForgeDirection from, FluidStack resource, boolean doDrain)
 	{
-		if(hasFrequency() && resource.isFluidEqual(frequency.storedFluid.getFluid()))
+		if(hasFrequency() && resource != null && resource.amount > 0 && resource.isFluidEqual(frequency.storedFluid.getFluid()))
 		{
 			return frequency.storedFluid.drain(resource.amount, doDrain);
 		}
@@ -457,7 +463,7 @@ public class TileEntityQuantumEntangloporter extends TileEntityElectricBlock imp
 	@Override
 	public FluidStack drain(ForgeDirection from, int maxDrain, boolean doDrain)
 	{
-		if(hasFrequency())
+		if(hasFrequency() && maxDrain > 0)
 		{
 			return frequency.storedFluid.drain(maxDrain, doDrain);
 		}

@@ -230,6 +230,8 @@ public class PacketConfigSync implements IMessageHandler<ConfigSyncMessage, IMes
 					module.writeConfig(dataStream);
 				}
 				dataStream.writeBoolean(mekce.reworkedBiofuel);
+				dataStream.writeInt(general.quantumEntangloporterFluidBuffer);
+				dataStream.writeInt(general.quantumEntangloporterGasBuffer);
 			} catch(Exception e) {
 				e.printStackTrace();
 			}
@@ -438,6 +440,10 @@ public class PacketConfigSync implements IMessageHandler<ConfigSyncMessage, IMes
 				}
 				// Earlier 9.10.52 servers only had the reworked fuel cycle.
 				mekce.reworkedBiofuel = !dataStream.isReadable() || dataStream.readBoolean();
+				// Older servers used fixed one-bucket buffers.
+				boolean hasBuffers = dataStream.readableBytes() >= 8;
+				general.quantumEntangloporterFluidBuffer = hasBuffers ? dataStream.readInt() : 1000;
+				general.quantumEntangloporterGasBuffer = hasBuffers ? dataStream.readInt() : 1000;
 			} catch(Exception e) {
 				e.printStackTrace();
 			}

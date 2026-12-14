@@ -7,6 +7,7 @@ import java.util.Arrays;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.function.IntSupplier;
 
 import mekanism.api.Coord4D;
 import mekanism.api.EnumColor;
@@ -52,9 +53,19 @@ public class TileComponentEjector implements ITileComponent
 	public static final int GAS_OUTPUT = 256;
 	public static final int FLUID_OUTPUT = 256;
 
+	private final IntSupplier gasOutput;
+	private final IntSupplier fluidOutput;
+
 	public TileComponentEjector(TileEntityContainerBlock tile)
 	{
+		this(tile, () -> GAS_OUTPUT, () -> FLUID_OUTPUT);
+	}
+
+	public TileComponentEjector(TileEntityContainerBlock tile, IntSupplier gasOutput, IntSupplier fluidOutput)
+	{
 		tileEntity = tile;
+		this.gasOutput = gasOutput;
+		this.fluidOutput = fluidOutput;
 
 		tile.components.add(this);
 	}
@@ -121,7 +132,7 @@ public class TileComponentEjector implements ITileComponent
 					
 					if(tank.getStored() > 0)
 					{
-						GasStack toEmit = tank.getGas().copy().withAmount(Math.min(GAS_OUTPUT, tank.getStored()));
+						GasStack toEmit = tank.getGas().copy().withAmount(Math.min(gasOutput.getAsInt(), tank.getStored()));
 						int emit = GasTransmission.emit(toEmit, tileEntity, outputSides);
 						tank.draw(emit, true);
 					}
@@ -139,7 +150,7 @@ public class TileComponentEjector implements ITileComponent
 					
 					if(tank.getFluidAmount() > 0)
 					{
-						FluidStack toEmit = PipeUtils.copy(tank.getFluid(), Math.min(FLUID_OUTPUT, tank.getFluidAmount()));
+						FluidStack toEmit = PipeUtils.copy(tank.getFluid(), Math.min(fluidOutput.getAsInt(), tank.getFluidAmount()));
 						int emit = PipeUtils.emit(outputSides, toEmit, tileEntity);
 						tank.drain(emit, true);
 					}
