@@ -66,6 +66,7 @@ public final class MekanismHooks
 		if(IC2Loaded)
 		{
 			hookIC2Recipes();
+			IC2RadiationIntegration.register();
 			Mekanism.logger.info("Hooked into IC2 successfully.");
 		}
 

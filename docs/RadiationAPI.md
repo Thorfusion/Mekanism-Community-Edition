@@ -35,6 +35,12 @@ class ExampleIntegration {
 - `getShielding(entity)` returns the CE coverage fraction. `getItemShielding(stack)` reads one item. Implement `IRadiationGear` on armor and use the stack's current module settings. The optional `hasGeiger` and `hasDosimeter` methods control instrument lines on chest armor.
 - Nuclear registers the provider. Add-ons call the static methods and do not need to import Nuclear implementation classes.
 
+## IC2 equipment
+
+IC2's hazmat helmet, chestplate, leggings and boots contribute 25%, 40%, 20% and 15% CE shielding respectively. Durability does not change these values. CE hazmat and enabled MekaSuit shielding units can cover the other slots. When the total reaches 100% and at least one equipped piece provides active `IRadiationGear` shielding, CE blocks IC2 radiation damage while the armor is worn. IC2 keeps its own potion timer. Removing protection can expose a player to any remaining effect. CE leaves purely IC2 suits and other damage sources alone.
+
+Call `RadiationAPI.registerItemShielding(item, coverage)` during mod initialization to register a fixed fraction between 0 and 1 for another mod's armor. The item's own `IRadiationGear` implementation takes priority, so disabling a module still removes its coverage.
+
 ## NuclearCraft
 
 NuclearCraft 1.9g has no native radiation system. CE handles radiation on this version. DefenseTech uses the same optional API for its existing fallout, so gear providing CE coverage also protects against that exposure. Other add-ons can call the same service.
