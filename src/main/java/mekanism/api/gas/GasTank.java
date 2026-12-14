@@ -77,7 +77,7 @@ public class GasTank implements GasTankInfo {
      * @return the amount of gas accepted by this tank
      */
     public int receive(GasStack amount, boolean doReceive) {
-        if (amount == null || (stored != null && !stored.isGasEqual(amount))) {
+        if (amount == null || amount.amount <= 0 || getStored() >= getMaxGas() || (stored != null && !stored.isGasEqual(amount))) {
             return 0;
         }
 
@@ -85,9 +85,9 @@ public class GasTank implements GasTankInfo {
 
         if (doReceive) {
             if (stored == null) {
-                stored = amount.copy().withAmount(getStored() + toFill);
+                stored = amount.copy().withAmount(toFill);
             } else {
-                stored.amount = Math.min(getMaxGas(), getStored() + amount.amount);
+                stored.amount += toFill;
             }
         }
 
@@ -133,7 +133,7 @@ public class GasTank implements GasTankInfo {
      * @return Amount of gas needed
      */
     public int getNeeded() {
-        return getMaxGas() - getStored();
+        return Math.max(0, getMaxGas() - getStored());
     }
 
     /**

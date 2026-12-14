@@ -450,13 +450,16 @@ public class TileEntityQuantumEntangloporter extends TileEntityElectricBlock imp
 
     @Override
     public int fill(EnumFacing from, @Nonnull FluidStack resource, boolean doFill) {
+        if (!hasFrequency() || resource == null || resource.amount <= 0 || frequency.storedFluid.getFluidAmount() >= frequency.storedFluid.getCapacity()) {
+            return 0;
+        }
         return frequency.storedFluid.fill(resource, doFill);
     }
 
     @Override
     @Nullable
     public FluidStack drain(EnumFacing from, int maxDrain, boolean doDrain) {
-        return frequency.storedFluid.drain(maxDrain, doDrain);
+        return hasFrequency() && maxDrain > 0 ? frequency.storedFluid.drain(maxDrain, doDrain) : null;
     }
 
     @Override
