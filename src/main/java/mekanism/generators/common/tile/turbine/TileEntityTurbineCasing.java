@@ -54,24 +54,23 @@ public class TileEntityTurbineCasing extends TileEntityMultiblock<SynchronizedTu
                     structure.newSteamInput = 0;
 
                     int stored = structure.fluidStored != null ? structure.fluidStored.amount : 0;
-                    double proportion = (double) stored / (double) structure.getFluidCapacity();
+                    double proportion = Math.min(1, (double) stored / structure.getFluidCapacity());
                     double flowRate = 0;
 
                     if (stored > 0 && getEnergy() < structure.getEnergyCapacity()) {
                         double energyMultiplier = (MekanismConfig.current().general.maxEnergyPerSteam.val() / TurbineUpdateProtocol.MAX_BLADES) *
                                                   Math.min(structure.blades, structure.coils * MekanismConfig.current().generators.turbineBladesPerCoil.val());
-                        double rate = structure.lowerVolume * (structure.getDispersers() * MekanismConfig.current().generators.turbineDisperserGasFlow.val());
-                        rate = Math.min(rate, structure.vents * MekanismConfig.current().generators.turbineVentGasFlow.val());
+                        double maxRate = (double) structure.lowerVolume * structure.getDispersers() * MekanismConfig.current().generators.turbineDisperserGasFlow.val();
+                        maxRate = Math.min(maxRate, (double) structure.vents * MekanismConfig.current().generators.turbineVentGasFlow.val());
+                        int available = (int) Math.min(Math.min(stored, maxRate), (getMaxEnergy() - getEnergy()) / energyMultiplier);
+                        // Round once, including the final mB, so steam use, power and condensate agree.
+                        int flow = (int) Math.ceil(available * proportion);
+                        flowRate = maxRate > 0 ? flow / maxRate : 0;
+                        setEnergy(getEnergy() + flow * energyMultiplier);
 
-                        double origRate = rate;
-                        rate = Math.min(Math.min(stored, rate), (getMaxEnergy() - getEnergy()) / energyMultiplier) * proportion;
-
-                        flowRate = rate / origRate;
-                        setEnergy(getEnergy() + (int) rate * energyMultiplier);
-
-                        structure.fluidStored.amount -= rate;
-                        structure.clientFlow = (int) rate;
-                        structure.flowRemaining = Math.min((int) rate, structure.condensers * MekanismConfig.current().generators.condenserRate.val());
+                        structure.fluidStored.amount -= flow;
+                        structure.clientFlow = flow;
+                        structure.flowRemaining = Math.min(flow, structure.getCondensateCapacity());
                         if (structure.fluidStored.amount == 0) {
                             structure.fluidStored = null;
                         }

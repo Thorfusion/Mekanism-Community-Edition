@@ -50,13 +50,13 @@ public class TileEntityBoilerValve extends TileEntityBoilerCasing implements IFl
     public void onUpdate() {
         super.onUpdate();
         if (!world.isRemote) {
-            if (structure != null && structure.upperRenderLocation != null && getPos().getY() >= structure.upperRenderLocation.y - 1) {
+            if (isUpperValve()) {
                 if (structure.steamStored != null && structure.steamStored.amount > 0) {
                     EmitUtils.forEachSide(getWorld(), getPos(), EnumSet.allOf(EnumFacing.class), (tile, side) -> {
-                        if (!(tile instanceof TileEntityBoilerValve)) {
+                        if (structure.steamStored != null && !(tile instanceof TileEntityBoilerValve)) {
                             IFluidHandler handler = CapabilityUtils.getCapability(tile, CapabilityFluidHandler.FLUID_HANDLER_CAPABILITY, side.getOpposite());
                             if (handler != null && PipeUtils.canFill(handler, structure.steamStored)) {
-                                structure.steamStored.amount -= handler.fill(structure.steamStored, true);
+                                structure.steamStored.amount -= handler.fill(structure.steamStored.copy(), true);
                                 if (structure.steamStored.amount <= 0) {
                                     structure.steamStored = null;
                                 }
@@ -83,8 +83,8 @@ public class TileEntityBoilerValve extends TileEntityBoilerCasing implements IFl
 
     @Override
     public FluidTankInfo[] getTankInfo(EnumFacing from) {
-        if ((!world.isRemote && structure != null) || (world.isRemote && clientHasStructure)) {
-            if (structure.upperRenderLocation != null && getPos().getY() >= structure.upperRenderLocation.y - 1) {
+        if (structure != null && (!world.isRemote || clientHasStructure)) {
+            if (isUpperValve()) {
                 return new FluidTankInfo[]{steamTank.getInfo()};
             }
             return new FluidTankInfo[]{waterTank.getInfo()};
@@ -99,7 +99,7 @@ public class TileEntityBoilerValve extends TileEntityBoilerCasing implements IFl
 
     @Override
     public int fill(EnumFacing from, @Nonnull FluidStack resource, boolean doFill) {
-        return waterTank.fill(resource, doFill);
+        return resource != null && canFill(from, resource) ? waterTank.fill(resource, doFill) : 0;
     }
 
     @Override
@@ -110,18 +110,12 @@ public class TileEntityBoilerValve extends TileEntityBoilerCasing implements IFl
 
     @Override
     public boolean canFill(EnumFacing from, @Nonnull FluidStack fluid) {
-        if ((!world.isRemote && structure != null) || (world.isRemote && clientHasStructure)) {
-            return structure.upperRenderLocation != null && getPos().getY() < structure.upperRenderLocation.y - 1 && fluid.getFluid() == FluidRegistry.WATER;
-        }
-        return false;
+        return isLowerValve() && fluid.getFluid() == FluidRegistry.WATER;
     }
 
     @Override
     public boolean canDrain(EnumFacing from, @Nullable FluidStack fluid) {
-        if ((!world.isRemote && structure != null) || (world.isRemote && clientHasStructure)) {
-            return structure.upperRenderLocation != null && getPos().getY() >= structure.upperRenderLocation.y - 1 && FluidContainerUtils.canDrain(structure.steamStored, fluid);
-        }
-        return false;
+        return isUpperValve() && FluidContainerUtils.canDrain(structure.steamStored, fluid);
     }
 
     @Override

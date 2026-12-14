@@ -85,10 +85,13 @@ public class TileEntityReactorPort extends TileEntityReactorBlock implements IFl
             if (fluidEject && getReactor() != null && getReactor().getSteamTank().getFluid() != null) {
                 IFluidTank tank = getReactor().getSteamTank();
                 EmitUtils.forEachSide(getWorld(), getPos(), EnumSet.allOf(EnumFacing.class), (tile, side) -> {
-                    if (!(tile instanceof TileEntityReactorPort)) {
+                    if (tank.getFluid() != null && !(tile instanceof TileEntityReactorPort)) {
                         IFluidHandler handler = CapabilityUtils.getCapability(tile, CapabilityFluidHandler.FLUID_HANDLER_CAPABILITY, side.getOpposite());
                         if (handler != null && PipeUtils.canFill(handler, tank.getFluid())) {
-                            tank.drain(handler.fill(tank.getFluid(), true), true);
+                            int accepted = handler.fill(tank.getFluid().copy(), true);
+                            if (accepted > 0) {
+                                tank.drain(accepted, true);
+                            }
                         }
                     }
                 });
@@ -98,13 +101,13 @@ public class TileEntityReactorPort extends TileEntityReactorBlock implements IFl
 
     @Override
     public int fill(EnumFacing from, @Nonnull FluidStack resource, boolean doFill) {
-        return getReactor().getWaterTank().fill(resource, doFill);
+        return resource != null && resource.amount > 0 && canFill(from, resource) ? getReactor().getWaterTank().fill(resource, doFill) : 0;
     }
 
     @Override
     @Nullable
     public FluidStack drain(EnumFacing from, int maxDrain, boolean doDrain) {
-        return getReactor().getSteamTank().drain(maxDrain, doDrain);
+        return maxDrain > 0 && getReactor() != null ? getReactor().getSteamTank().drain(maxDrain, doDrain) : null;
     }
 
     @Override

@@ -18,8 +18,6 @@ import net.minecraftforge.fluids.capability.IFluidHandler;
 
 public class TileEntityTurbineVent extends TileEntityTurbineCasing implements IFluidHandlerWrapper {
 
-    public FluidTankInfo fakeInfo = new FluidTankInfo(null, 1000);
-
     public TileEntityTurbineVent() {
         super("TurbineVent");
     }
@@ -30,6 +28,10 @@ public class TileEntityTurbineVent extends TileEntityTurbineCasing implements IF
         if (!world.isRemote && structure != null && structure.flowRemaining > 0) {
             FluidStack fluidStack = new FluidStack(FluidRegistry.WATER, structure.flowRemaining);
             EmitUtils.forEachSide(getWorld(), getPos(), EnumSet.allOf(EnumFacing.class), (tile, side) -> {
+                if (structure.flowRemaining <= 0) {
+                    return;
+                }
+                fluidStack.amount = structure.flowRemaining;
                 IFluidHandler handler = CapabilityUtils.getCapability(tile, CapabilityFluidHandler.FLUID_HANDLER_CAPABILITY, side.getOpposite());
                 if (handler != null && PipeUtils.canFill(handler, fluidStack)) {
                     structure.flowRemaining -= handler.fill(fluidStack, true);
@@ -40,7 +42,10 @@ public class TileEntityTurbineVent extends TileEntityTurbineCasing implements IF
 
     @Override
     public FluidTankInfo[] getTankInfo(EnumFacing from) {
-        return ((!world.isRemote && structure != null) || (world.isRemote && clientHasStructure)) ? new FluidTankInfo[]{fakeInfo} : PipeUtils.EMPTY;
+        if (structure == null) {
+            return PipeUtils.EMPTY;
+        }
+        return new FluidTankInfo[]{new FluidTankInfo(drain(from, Integer.MAX_VALUE, false), structure.getCondensateCapacity())};
     }
 
     @Override
@@ -51,6 +56,9 @@ public class TileEntityTurbineVent extends TileEntityTurbineCasing implements IF
     @Override
     @Nullable
     public FluidStack drain(EnumFacing from, int maxDrain, boolean doDrain) {
+        if (structure == null) {
+            return null;
+        }
         int amount = Math.min(maxDrain, structure.flowRemaining);
         if (amount <= 0) {
             return null;
@@ -64,7 +72,7 @@ public class TileEntityTurbineVent extends TileEntityTurbineCasing implements IF
 
     @Override
     public boolean canDrain(EnumFacing from, @Nullable FluidStack fluid) {
-        return structure != null && (fluid == null || fluid.getFluid() == FluidRegistry.WATER);
+        return structure != null && (fluid == null || (fluid.getFluid() == FluidRegistry.WATER && fluid.tag == null));
     }
 
     @Override

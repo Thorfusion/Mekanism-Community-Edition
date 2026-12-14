@@ -4,6 +4,7 @@ import java.util.HashMap;
 import java.util.Map;
 import javax.annotation.Nullable;
 import mekanism.api.Coord4D;
+import mekanism.common.config.MekanismConfig;
 import mekanism.common.multiblock.SynchronizedData;
 import mekanism.common.tile.TileEntityGasTank.GasMode;
 import net.minecraftforge.fluids.FluidStack;
@@ -47,6 +48,10 @@ public class SynchronizedTurbineData extends SynchronizedData<SynchronizedTurbin
 
     public int getFluidCapacity() {
         return lowerVolume * TurbineUpdateProtocol.FLUID_PER_TANK;
+    }
+
+    public int getCondensateCapacity() {
+        return (int) Math.min(Integer.MAX_VALUE, (long) condensers * MekanismConfig.current().generators.condenserRate.val());
     }
 
     public double getEnergyCapacity() {

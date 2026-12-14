@@ -312,22 +312,22 @@ public class TileEntityTurbineValve extends TileEntityTurbineCasing implements I
 
     @Override
     public int fill(EnumFacing from, @Nonnull FluidStack resource, boolean doFill) {
+        if (resource == null || resource.amount <= 0 || structure == null || world == null || world.isRemote || !canFill(from, resource)
+              || (structure.fluidStored != null && !structure.fluidStored.isFluidEqual(resource))) {
+            return 0;
+        }
         int filled = fluidTank.fill(resource, doFill);
         if (doFill) {
             structure.newSteamInput += filled;
         }
-        if (filled < structure.getFluidCapacity() && structure.dumpMode != GasMode.IDLE) {
-            filled = Math.min(structure.getFluidCapacity(), resource.amount);
-        }
-        return filled;
+        // Overflow may be discarded, but a pipe must never be charged for more than it offered.
+        return structure.dumpMode == GasMode.IDLE ? filled : Math.min(structure.getFluidCapacity(), resource.amount);
     }
 
     @Override
     public boolean canFill(EnumFacing from, @Nonnull FluidStack fluid) {
-        if (fluid.getFluid() == FluidRegistry.getFluid("steam")) {
-            return (!world.isRemote && structure != null) || (world.isRemote && clientHasStructure);
-        }
-        return false;
+        return fluid != null && fluid.getFluid() == FluidRegistry.getFluid("steam") && world != null
+              && (world.isRemote ? clientHasStructure : structure != null);
     }
 
     @Nonnull
