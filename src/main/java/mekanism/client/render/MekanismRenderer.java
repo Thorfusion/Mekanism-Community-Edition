@@ -13,13 +13,10 @@ import mekanism.api.infuse.InfuseRegistry;
 import mekanism.api.infuse.InfuseType;
 import mekanism.api.transmitters.TransmissionType;
 import mekanism.client.render.obj.TransmitterModel;
-import mekanism.client.render.tileentity.RenderConfigurableMachine;
 import mekanism.client.render.tileentity.RenderFluidTank;
-import mekanism.client.render.transmitter.RenderLogisticalTransporter;
 import mekanism.client.render.transmitter.RenderMechanicalPipe;
 import mekanism.common.Mekanism;
 import mekanism.common.base.IMetaItem;
-import mekanism.common.base.ISideConfiguration;
 import mekanism.common.tier.BaseTier;
 import net.minecraft.block.Block;
 import net.minecraft.client.Minecraft;
@@ -37,7 +34,6 @@ import net.minecraft.client.renderer.vertex.VertexFormat;
 import net.minecraft.init.Blocks;
 import net.minecraft.item.Item;
 import net.minecraft.item.ItemStack;
-import net.minecraft.tileentity.TileEntity;
 import net.minecraft.util.EnumFacing;
 import net.minecraft.util.ResourceLocation;
 import net.minecraftforge.client.event.TextureStitchEvent;
@@ -61,17 +57,12 @@ public class MekanismRenderer {
     public static TextureAtlasSprite laserIcon;
     public static TextureAtlasSprite whiteIcon;
     public static Map<TransmissionType, TextureAtlasSprite> overlays = new EnumMap<>(TransmissionType.class);
-    private static RenderConfigurableMachine machineRenderer = new RenderConfigurableMachine();
     public static TextureAtlasSprite missingIcon;
     private static TextureMap texMap = null;
 
     public static void init() {
         MinecraftForge.EVENT_BUS.register(new MekanismRenderer());
-    }
-
-    @SuppressWarnings("unchecked")
-    public static <S extends TileEntity & ISideConfiguration> RenderConfigurableMachine<S> machineRenderer() {
-        return machineRenderer;
+        MinecraftForge.EVENT_BUS.register(new RenderConfigurator());
     }
 
     public static void registerItemRender(String domain, Item item) {
@@ -390,7 +381,6 @@ public class MekanismRenderer {
     public void onStitch(TextureStitchEvent.Post event) {
         initFluidTextures(event.getMap());
 
-        RenderLogisticalTransporter.onStitch(event.getMap());
         RenderMechanicalPipe.onStitch();
 
         for (Gas gas : GasRegistry.getRegisteredGasses()) {

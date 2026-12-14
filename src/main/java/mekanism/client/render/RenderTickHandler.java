@@ -19,7 +19,7 @@ import mekanism.common.item.ItemFlamethrower;
 import mekanism.common.item.ItemJetpack;
 import mekanism.common.item.ItemScubaTank;
 import mekanism.common.util.MekanismUtils;
-import net.minecraft.block.Block;
+import net.minecraft.block.state.IBlockState;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.FontRenderer;
 import net.minecraft.client.gui.ScaledResolution;
@@ -27,6 +27,7 @@ import net.minecraft.client.particle.Particle;
 import net.minecraft.entity.player.EntityPlayer;
 import net.minecraft.inventory.EntityEquipmentSlot;
 import net.minecraft.item.ItemStack;
+import net.minecraft.tileentity.TileEntity;
 import net.minecraft.util.EnumParticleTypes;
 import net.minecraft.util.math.RayTraceResult;
 import net.minecraft.world.World;
@@ -54,23 +55,16 @@ public class RenderTickHandler {
 
                 EntityPlayer player = mc.player;
                 World world = mc.player.world;
-                RayTraceResult pos = player.rayTrace(40.0D, 1.0F);
-                if (pos != null) {
-                    Coord4D obj = new Coord4D(pos.getBlockPos(), world);
-                    Block block = obj.getBlock(world);
+                if (MekanismAPI.debug && mc.currentScreen == null && !mc.gameSettings.showDebugInfo) {
+                    RayTraceResult pos = player.rayTrace(40.0D, 1.0F);
+                    if (pos != null && pos.typeOfHit == RayTraceResult.Type.BLOCK && world.isBlockLoaded(pos.getBlockPos())) {
+                        Coord4D obj = new Coord4D(pos.getBlockPos(), world);
+                        IBlockState state = world.getBlockState(pos.getBlockPos());
+                        TileEntity tile = world.getTileEntity(pos.getBlockPos());
+                        String tileDisplay = tile == null ? "" : tile.getClass().getSimpleName();
 
-                    if (block != null && MekanismAPI.debug && mc.currentScreen == null
-                        && !mc.gameSettings.showDebugInfo) {
-                        String tileDisplay = "";
-
-                        if (obj.getTileEntity(world) != null) {
-                            if (obj.getTileEntity(world).getClass() != null) {
-                                tileDisplay = obj.getTileEntity(world).getClass().getSimpleName();
-                            }
-                        }
-
-                        font.drawStringWithShadow("Block: " + block.getTranslationKey(), 1, 1, 0x404040);
-                        font.drawStringWithShadow("Metadata: " + obj.getBlockState(world), 1, 10, 0x404040);
+                        font.drawStringWithShadow("Block: " + state.getBlock().getTranslationKey(), 1, 1, 0x404040);
+                        font.drawStringWithShadow("Metadata: " + state, 1, 10, 0x404040);
                         font.drawStringWithShadow("Location: " + MekanismUtils.getCoordDisplay(obj), 1, 19, 0x404040);
                         font.drawStringWithShadow("TileEntity: " + tileDisplay, 1, 28, 0x404040);
                         font.drawStringWithShadow("Side: " + pos.sideHit, 1, 37, 0x404040);
