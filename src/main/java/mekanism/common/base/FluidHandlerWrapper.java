@@ -33,7 +33,7 @@ public class FluidHandlerWrapper implements IFluidHandler {
 
     @Override
     public int fill(FluidStack resource, boolean doFill) {
-        if (side == null || resource == null) {
+        if (side == null || resource == null || resource.amount <= 0) {
             return 0;
         }
         if (wrapper.canFill(side, resource)) {
@@ -44,7 +44,7 @@ public class FluidHandlerWrapper implements IFluidHandler {
 
     @Override
     public FluidStack drain(FluidStack resource, boolean doDrain) {
-        if (side == null || resource == null) {
+        if (side == null || resource == null || resource.amount <= 0) {
             return null;
         }
         if (wrapper.canDrain(side, resource)) {
@@ -55,7 +55,7 @@ public class FluidHandlerWrapper implements IFluidHandler {
 
     @Override
     public FluidStack drain(int maxDrain, boolean doDrain) {
-        if (side == null) {
+        if (side == null || maxDrain <= 0) {
             return null;
         }
         if (wrapper.canDrain(side, null)) {

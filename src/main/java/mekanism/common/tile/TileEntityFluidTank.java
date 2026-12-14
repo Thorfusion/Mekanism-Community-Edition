@@ -398,7 +398,7 @@ public class TileEntityFluidTank extends TileEntityContainerBlock implements IAc
         if (filled < resource.amount && !isActive) {
             filled += pushUp(PipeUtils.copy(resource, resource.amount - filled), doFill);
         }
-        if (filled > 0 && from == EnumFacing.UP) {
+        if (doFill && filled > 0 && from == EnumFacing.UP) {
             if (valve == 0) {
                 needsPacket = true;
             }
@@ -431,7 +431,7 @@ public class TileEntityFluidTank extends TileEntityContainerBlock implements IAc
 
     @Override
     public boolean canDrain(EnumFacing from, @Nullable FluidStack fluid) {
-        return fluidTank != null && FluidContainerUtils.canDrain(fluidTank.getFluid(), fluid) && !isActive || from != EnumFacing.DOWN;
+        return fluidTank != null && FluidContainerUtils.canDrain(fluidTank.getFluid(), fluid) && (!isActive || from != EnumFacing.DOWN);
     }
 
     @Override
