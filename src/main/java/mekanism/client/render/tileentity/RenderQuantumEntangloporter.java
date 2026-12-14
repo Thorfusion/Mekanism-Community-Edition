@@ -3,7 +3,6 @@ package mekanism.client.render.tileentity;
 import cpw.mods.fml.relauncher.Side;
 import cpw.mods.fml.relauncher.SideOnly;
 import mekanism.client.model.ModelQuantumEntangloporter;
-import mekanism.client.render.MekanismRenderer;
 import mekanism.common.tile.TileEntityQuantumEntangloporter;
 import mekanism.common.util.MekanismUtils;
 import mekanism.common.util.MekanismUtils.ResourceType;
@@ -40,7 +39,5 @@ public class RenderQuantumEntangloporter extends TileEntitySpecialRenderer
 		GL11.glRotatef(180F, 0.0F, 0.0F, 1.0F);
 		model.render(0.0625F, field_147501_a.field_147553_e);
 		GL11.glPopMatrix();
-
-		MekanismRenderer.machineRenderer.renderAModelAt(tileEntity, x, y, z, partialTick);
 	}
 }

@@ -23,7 +23,7 @@ import net.minecraft.client.gui.ScaledResolution;
 import net.minecraft.client.particle.EntityFX;
 import net.minecraft.entity.player.EntityPlayer;
 import net.minecraft.item.ItemStack;
-import net.minecraft.util.MathHelper;
+import net.minecraft.tileentity.TileEntity;
 import net.minecraft.util.MovingObjectPosition;
 import net.minecraft.world.World;
 
@@ -47,28 +47,16 @@ public class RenderTickHandler
 	
 				FontRenderer font = mc.fontRenderer;
 	
-				MovingObjectPosition pos = player.rayTrace(40.0D, 1.0F);
-	
-				if(pos != null)
+				if (MekanismAPI.debug && mc.currentScreen == null && !mc.gameSettings.showDebugInfo)
 				{
-					int x = MathHelper.floor_double(pos.blockX);
-					int y = MathHelper.floor_double(pos.blockY);
-					int z = MathHelper.floor_double(pos.blockZ);
-	
-					Coord4D obj = new Coord4D(x, y, z, world.provider.dimensionId);
-	
-					if(MekanismAPI.debug && mc.currentScreen == null && !mc.gameSettings.showDebugInfo)
+					MovingObjectPosition pos = player.rayTrace(40.0D, 1.0F);
+					if (pos != null && pos.typeOfHit == MovingObjectPosition.MovingObjectType.BLOCK
+							&& world.blockExists(pos.blockX, pos.blockY, pos.blockZ))
 					{
-						String tileDisplay = "";
-	
-						if(obj.getTileEntity(world) != null)
-						{
-							if(obj.getTileEntity(world).getClass() != null)
-							{
-								tileDisplay = obj.getTileEntity(world).getClass().getSimpleName();
-							}
-						}
-	
+						Coord4D obj = new Coord4D(pos.blockX, pos.blockY, pos.blockZ, world.provider.dimensionId);
+						TileEntity tile = obj.getTileEntity(world);
+						String tileDisplay = tile == null ? "" : tile.getClass().getSimpleName();
+
 						font.drawStringWithShadow("Block: " + obj.getBlock(world).getUnlocalizedName(), 1, 1, 0x404040);
 						font.drawStringWithShadow("Metadata: " + obj.getMetadata(world), 1, 10, 0x404040);
 						font.drawStringWithShadow("Location: " + MekanismUtils.getCoordDisplay(obj), 1, 19, 0x404040);

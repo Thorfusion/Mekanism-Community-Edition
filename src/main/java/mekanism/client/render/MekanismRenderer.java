@@ -12,7 +12,6 @@ import mekanism.api.infuse.InfuseType;
 import mekanism.api.transmitters.TransmissionType;
 import mekanism.client.render.tileentity.*;
 import mekanism.common.ObfuscatedNames;
-import mekanism.common.Resource;
 import mekanism.common.base.ISpecialBounds;
 import mekanism.common.util.MekanismUtils;
 import net.minecraft.block.Block;
@@ -66,14 +65,13 @@ public class MekanismRenderer
 	private static boolean optifineBreak = false;
 	
 	public static int[] directionMap = new int[] {3, 0, 1, 2};
-	
-	public static RenderConfigurableMachine machineRenderer = new RenderConfigurableMachine();
-	
+
 	private static String[] simpleSides = new String[] {"Bottom", "Top", "Front", "Back", "Left", "Right"};
 	
 	public static void init()
 	{
 		MinecraftForge.EVENT_BUS.register(new MekanismRenderer());
+		MinecraftForge.EVENT_BUS.register(new RenderConfigurator());
 	}
 	
 	@SubscribeEvent
@@ -154,7 +152,6 @@ public class MekanismRenderer
 			RenderThermalEvaporationController.resetDisplayInts();
 			RenderFluidTank.resetDisplayInts();
 			RenderThermoelectricBoiler.resetDisplayInts();
-			RenderConfigurableMachine.resetDisplayInts();
 			RenderTeleporter.resetDisplayInts();
 			MinerVisualRenderer.resetDisplayInts();
 		}

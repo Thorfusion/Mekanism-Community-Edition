@@ -1,7 +1,6 @@
 package mekanism.ultimate.client;
 
 import mekanism.client.gui.GuiFactory;
-import mekanism.client.render.tileentity.RenderConfigurableMachine;
 import mekanism.ultimate.client.render.UltimateFactoryItemRenderer;
 import mekanism.ultimate.client.render.ArmoredFreeRunnersItemRenderer;
 import mekanism.ultimate.client.render.HDPEElytraRenderHandler;
@@ -50,12 +49,11 @@ public class UltimateClientProxy extends UltimateCommonProxy
     @Override
     public void registerTileEntities()
     {
-        ClientRegistry.registerTileEntity(TileEntityUltimateFactory.class, "MekanismUltimateUltimateFactory", new RenderConfigurableMachine());
+        GameRegistry.registerTileEntity(TileEntityUltimateFactory.class, "MekanismUltimateUltimateFactory");
         GameRegistry.registerTileEntity(TileEntityNutritionalLiquifier.class,
               "mekanismultimate:nutritional_liquifier");
-        ClientRegistry.registerTileEntity(TileEntityChemicalTank.class,
-              "mekanismultimate:chemical_tank",
-              new RenderConfigurableMachine());
+        GameRegistry.registerTileEntity(TileEntityChemicalTank.class,
+              "mekanismultimate:chemical_tank");
         GameRegistry.registerTileEntity(TileEntityPigmentExtractor.class,
               "mekanismultimate:pigment_extractor");
         ClientRegistry.registerTileEntity(TileEntityPigmentMixer.class,
