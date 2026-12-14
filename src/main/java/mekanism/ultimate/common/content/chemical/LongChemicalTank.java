@@ -23,6 +23,8 @@ public class LongChemicalTank implements IChemicalTankCE {
     private static final String NBT_AMOUNT = "Amount";
 
     private final Runnable contentsChanged;
+    @Nullable
+    private final IChemicalTypeResolverCE resolver;
     private long capacity;
 
     @Nullable
@@ -33,6 +35,12 @@ public class LongChemicalTank implements IChemicalTankCE {
     }
 
     public LongChemicalTank(long capacity, Runnable contentsChanged) {
+        this(capacity, contentsChanged, null);
+    }
+
+    /** Persistent storage must be able to resolve every accepted type again on load. */
+    public LongChemicalTank(long capacity, Runnable contentsChanged, @Nullable IChemicalTypeResolverCE resolver) {
+        this.resolver = resolver;
         this.contentsChanged = Objects.requireNonNull(contentsChanged, "contentsChanged");
         if (capacity <= 0) {
             throw new IllegalArgumentException("Chemical capacity must be positive: " + capacity);
@@ -80,10 +88,17 @@ public class LongChemicalTank implements IChemicalTankCE {
         if (stack.isEmpty() || stored != null && !isSameType(stored.getType(), stack.getType())) {
             return 0;
         }
+        IChemicalTypeCE type = stored == null ? stack.getType() : stored.getType();
+        if (stored == null && resolver != null) {
+            type = resolver.resolve(type.getKind(), type.getRegistryName());
+            if (type == null) {
+                return 0;
+            }
+        }
 
         long accepted = Math.min(capacity - getStored(), stack.getAmount());
         if (accepted > 0 && action.execute()) {
-            stored = new ChemicalStackCE(stack.getType(), getStored() + accepted);
+            stored = new ChemicalStackCE(type, getStored() + accepted);
             contentsChanged.run();
         }
         return accepted;

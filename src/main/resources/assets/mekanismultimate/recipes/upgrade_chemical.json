@@ -3,7 +3,7 @@
   "pattern": [" G ", "AIA", " G "],
   "key": {
     "G": {"type": "forge:ore_dict", "ore": "blockGlass"},
-    "A": {"type": "forge:ore_dict", "ore": "alloyInfused"},
+    "A": {"type": "forge:ore_dict", "ore": "alloyAdvanced"},
     "I": {"type": "forge:ore_dict", "ore": "dustIron"}
   },
   "result": {"item": "mekanismultimate:upgrade_chemical"}

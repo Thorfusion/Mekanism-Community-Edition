@@ -1,5 +1,9 @@
 {
   "type": "mekanism:ore_shaped",
+  "conditions": [
+    {"type": "mekanism:recipe_enabled", "ore": "pelletPolonium"},
+    {"type": "mekanism:recipe_enabled", "ore": "pelletAntimatter"}
+  ],
   "result": {"item": "mekanismmekasuit:module_elytra_unit"},
   "pattern": [
     "A#A",

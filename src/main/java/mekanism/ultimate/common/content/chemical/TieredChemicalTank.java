@@ -17,7 +17,12 @@ public final class TieredChemicalTank extends LongChemicalTank {
     }
 
     public TieredChemicalTank(long capacity, boolean creative, Runnable contentsChanged) {
-        super(capacity, contentsChanged);
+        this(capacity, creative, contentsChanged, null);
+    }
+
+    public TieredChemicalTank(long capacity, boolean creative, Runnable contentsChanged,
+          @Nullable IChemicalTypeResolverCE resolver) {
+        super(capacity, contentsChanged, resolver);
         this.creative = creative;
     }
 
@@ -58,8 +63,8 @@ public final class TieredChemicalTank extends LongChemicalTank {
         if (stack.isEmpty() || stored != null && !isSameType(stored.getType(), stack.getType())) {
             return 0;
         }
-        if (stored == null && action.execute()) {
-            super.insert(new ChemicalStackCE(stack.getType(), Long.MAX_VALUE), Action.EXECUTE);
+        if (stored == null && super.insert(new ChemicalStackCE(stack.getType(), Long.MAX_VALUE), action) == 0) {
+            return 0;
         }
         return stack.getAmount();
     }

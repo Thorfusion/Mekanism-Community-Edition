@@ -41,6 +41,8 @@ import mekanism.ultimate.api.chemical.IChemicalTankCE;
 import mekanism.ultimate.api.chemical.IChemicalTypeCE;
 import mekanism.ultimate.common.content.chemical.ChemicalStackCE;
 import mekanism.ultimate.common.content.chemical.LongChemicalTank;
+import mekanism.ultimate.common.content.chemical.SidedChemicalTank;
+import mekanism.ultimate.common.content.chemical.UltimateChemicalRegistry;
 import mekanism.ultimate.common.integration.mekanism.LongBackedMekGasTank;
 import mekanism.ultimate.common.integration.mekanism.MekGasChemicalType;
 import mekanism.ultimate.common.recipe.type.ItemChemicalToItemRecipeCE;
@@ -69,7 +71,7 @@ public class TileEntityAntiprotonicNucleosynthesizer extends TileEntityMachine i
     private static final int ENERGY_SLOT = 3;
     private static final int UPGRADE_SLOT = 4;
 
-    private final LongChemicalTank chemicalTank = new LongChemicalTank(MAX_GAS, this::onTankChanged);
+    private final LongChemicalTank chemicalTank = new LongChemicalTank(MAX_GAS, this::onTankChanged, UltimateChemicalRegistry.INSTANCE);
     public final LongBackedMekGasTank inputTank = new LongBackedMekGasTank(chemicalTank,
           TileEntityAntiprotonicNucleosynthesizer::type);
 
@@ -262,7 +264,7 @@ public class TileEntityAntiprotonicNucleosynthesizer extends TileEntityMachine i
     @Override
     public IChemicalTankCE getChemicalTank(int tank, @Nullable EnumFacing side) {
         if (tank == 0) {
-            return chemicalTank;
+            return SidedChemicalTank.view(this, tank, side, chemicalTank);
         }
         throw new IndexOutOfBoundsException("Chemical tank index: " + tank);
     }

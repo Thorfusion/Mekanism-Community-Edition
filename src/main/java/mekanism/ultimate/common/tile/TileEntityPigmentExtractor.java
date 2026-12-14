@@ -15,6 +15,7 @@ import mekanism.ultimate.api.chemical.IChemicalTankCE;
 import mekanism.ultimate.api.chemical.IChemicalTypeCE;
 import mekanism.ultimate.common.content.chemical.ChemicalStackCE;
 import mekanism.ultimate.common.content.chemical.LongChemicalTank;
+import mekanism.ultimate.common.content.chemical.SidedChemicalTank;
 import mekanism.ultimate.common.content.chemical.UltimateChemicalRegistry;
 import mekanism.ultimate.common.recipe.UltimatePigmentRecipes;
 import mekanism.ultimate.common.recipe.type.ItemToChemicalRecipeCE;
@@ -33,7 +34,7 @@ public final class TileEntityPigmentExtractor extends TileEntityPigmentMachine i
     public static final int BASE_TICKS = 100;
     private static final int[] SLOTS = {INPUT_SLOT, OUTPUT_CONTAINER_SLOT, ENERGY_SLOT};
 
-    public final LongChemicalTank outputTank = new LongChemicalTank(TANK_CAPACITY, this::onTankChanged);
+    public final LongChemicalTank outputTank = new LongChemicalTank(TANK_CAPACITY, this::onTankChanged, UltimateChemicalRegistry.INSTANCE);
 
     public TileEntityPigmentExtractor() {
         super("PigmentExtractor", "tile.PigmentExtractor.name", 40_000, 200, 3);
@@ -82,7 +83,7 @@ public final class TileEntityPigmentExtractor extends TileEntityPigmentMachine i
     @Override
     public IChemicalTankCE getChemicalTank(int tank, @Nullable EnumFacing side) {
         if (tank != 0) throw new IndexOutOfBoundsException("Chemical tank index: " + tank);
-        return outputTank;
+        return SidedChemicalTank.view(this, tank, side, outputTank);
     }
 
     @Override

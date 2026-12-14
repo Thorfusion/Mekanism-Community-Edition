@@ -15,10 +15,10 @@ import mekanism.common.util.ChargeUtils;
 import mekanism.common.util.LangUtils;
 import mekanism.common.util.MekanismUtils;
 import mekanism.mekasuit.api.gear.IModuleContainerItem;
+import mekanism.mekasuit.api.gear.ModuleRegistry;
 import mekanism.mekasuit.common.block.BlockModificationStation;
 import mekanism.mekasuit.common.config.MekaSuitConfig;
 import mekanism.mekasuit.common.content.gear.ModificationStationOperations;
-import mekanism.mekasuit.common.item.ItemMekaModule;
 import net.minecraft.inventory.Container;
 import net.minecraft.item.ItemStack;
 import net.minecraft.nbt.NBTTagCompound;
@@ -188,7 +188,7 @@ public final class TileEntityModificationStation extends TileEntityElectricBlock
     @Override
     public boolean isItemValidForSlot(int slot, @Nonnull ItemStack stack) {
         if (slot == MODULE_SLOT) {
-            return stack.getItem() instanceof ItemMekaModule;
+            return ModuleRegistry.getInstance().getModuleType(stack) != null;
         } else if (slot == CONTAINER_SLOT) {
             return stack.getItem() instanceof IModuleContainerItem;
         } else if (slot == ENERGY_SLOT) {

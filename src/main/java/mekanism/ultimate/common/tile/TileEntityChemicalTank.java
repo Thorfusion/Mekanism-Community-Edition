@@ -40,6 +40,7 @@ import mekanism.ultimate.common.UltimateBlocks;
 import mekanism.ultimate.common.block.BlockChemicalTank;
 import mekanism.ultimate.common.capability.UltimateChemicalCapabilities;
 import mekanism.ultimate.common.config.UltimateChemicalTankConfig;
+import mekanism.ultimate.common.content.chemical.SidedChemicalTank;
 import mekanism.ultimate.common.util.ChemicalTransferUtilsCE;
 import mekanism.ultimate.common.content.chemical.ChemicalStackCE;
 import mekanism.ultimate.common.content.chemical.TieredChemicalTank;
@@ -90,7 +91,7 @@ public class TileEntityChemicalTank extends TileEntityContainerBlock implements 
     public TileEntityChemicalTank(ChemicalTankTier tier) {
         super("ChemicalTank");
         this.tier = tier == null ? ChemicalTankTier.BASIC : tier;
-        chemicalTank = new TieredChemicalTank(this.tier.getStorage(), this.tier.isCreative(), this::onTankChanged);
+        chemicalTank = new TieredChemicalTank(this.tier.getStorage(), this.tier.isCreative(), this::onTankChanged, UltimateChemicalRegistry.INSTANCE);
         gasTank = new LongBackedMekGasTank(chemicalTank);
 
         configComponent = new TileComponentConfig(this, TransmissionType.GAS, TransmissionType.ITEM);
@@ -415,7 +416,7 @@ public class TileEntityChemicalTank extends TileEntityContainerBlock implements 
         if (tank != 0) {
             throw new IndexOutOfBoundsException("Chemical tank index: " + tank);
         }
-        return chemicalTank;
+        return SidedChemicalTank.view(this, tank, side, chemicalTank);
     }
 
     @Override
@@ -459,7 +460,7 @@ public class TileEntityChemicalTank extends TileEntityContainerBlock implements 
             return Capabilities.GAS_HANDLER_CAPABILITY.cast(this);
         }
         if (capability == UltimateChemicalCapabilities.CHEMICAL_HANDLER_CAPABILITY) {
-            return UltimateChemicalCapabilities.CHEMICAL_HANDLER_CAPABILITY.cast(this);
+            return UltimateChemicalCapabilities.CHEMICAL_HANDLER_CAPABILITY.cast(IChemicalHandlerCE.forSide(this, side));
         }
         return super.getCapability(capability, side);
     }

@@ -105,8 +105,7 @@ public class GuiPigmentMachine extends GuiMekanismTile<TileEntityPigmentMachine>
             addGuiElement(new GuiChemicalGauge(() -> painting.pigmentTank,
                   mekanism.client.gui.element.gauge.GuiGauge.Type.STANDARD,
                   this, resource, 25, 13));
-            addProgress(resource, () -> ((TileEntityPaintingMachine) tile).getProgress(
-                  TileEntityPaintingMachine.BASE_TICKS));
+            addProgress(resource, () -> ((TileEntityPaintingMachine) tile).getPaintingProgress());
         }
     }
 

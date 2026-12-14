@@ -19,6 +19,7 @@ import mekanism.common.tile.prefab.TileEntityBasicBlock;
 import mekanism.common.util.GasUtils;
 import mekanism.common.util.MekanismUtils;
 import mekanism.common.util.PipeUtils;
+import mekanism.nuclear.api.IFissionReactor;
 import mekanism.nuclear.common.NuclearChemicals;
 import mekanism.nuclear.common.config.NuclearFissionConfig;
 import mekanism.nuclear.common.content.fission.FissionPortMode;
@@ -43,7 +44,7 @@ import net.minecraftforge.fml.common.FMLCommonHandler;
 
 /** A physical Fission Reactor port and the server-authoritative controller node. */
 public class TileEntityFissionReactorPort extends TileEntityBasicBlock implements IGasHandler, IFluidHandlerWrapper,
-      IComputerMonitor {
+      IComputerMonitor, IFissionReactor {
 
     private static final String NBT_REACTOR = "FissionReactor";
     private static final String NBT_CONTROLLER = "Controller";
@@ -311,6 +312,7 @@ public class TileEntityFissionReactorPort extends TileEntityBasicBlock implement
         return mode;
     }
 
+    @Override
     public FissionReactorStatus getStatus() {
         if (world != null && world.isRemote) {
             return clientStatus;
@@ -653,10 +655,14 @@ public class TileEntityFissionReactorPort extends TileEntityBasicBlock implement
         return new BlockPos(tag.getInteger("X"), tag.getInteger("Y"), tag.getInteger("Z"));
     }
 
+    @Override
+    public String getModeName() {
+        return getMode().name();
+    }
+
     private static final ComputerMethods<TileEntityFissionReactorPort> COMPUTER_METHODS =
-          FissionComputer.methods(TileEntityFissionReactorPort.class, "fission_reactor_port",
-                TileEntityFissionReactorPort::getStatus)
-                .add("getMode", tile -> tile.getMode().name())
+          FissionComputer.methods(TileEntityFissionReactorPort.class, "fission_reactor_port")
+                .add("getMode", TileEntityFissionReactorPort::getModeName)
                 .add("isController", TileEntityFissionReactorPort::isController)
                 .build();
 

@@ -324,6 +324,7 @@ public final class DynamicTankChemicalIntegration implements DynamicTankChemical
         @Override
         public long insert(IChemicalStackCE stack, Action action) {
             if (stack == null || stack.isEmpty() || data.fluidStored != null
+                  || UltimateChemicalRegistry.INSTANCE.resolve(stack.getType().getKind(), stack.getType().getRegistryName()) == null
                   || !DynamicTankChemicalStack.isValidId(stack.getType().getKind().name())
                   || !DynamicTankChemicalStack.isValidId(stack.getType().getRegistryName())) {
                 return 0;

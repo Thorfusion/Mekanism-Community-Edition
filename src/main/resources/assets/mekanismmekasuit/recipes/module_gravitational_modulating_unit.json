@@ -1,5 +1,8 @@
 {
   "type": "mekanism:ore_shaped",
+  "conditions": [
+    {"type": "mekanism:recipe_enabled", "ore": "pelletAntimatter"}
+  ],
   "result": {
     "item": "mekanismmekasuit:module_gravitational_modulating_unit"
   },

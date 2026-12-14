@@ -5,10 +5,12 @@ import mekanism.common.Mekanism;
 import mekanism.common.Version;
 import mekanism.common.base.IModule;
 import mekanism.common.config.MekanismConfig;
+import mekanism.ultimate.api.UltimateAPI;
 import mekanism.ultimate.common.config.UltimateGearConfig;
 import mekanism.ultimate.common.config.UltimateNutritionConfig;
 import mekanism.ultimate.common.config.UltimateChemicalTankConfig;
 import mekanism.ultimate.common.capability.UltimateChemicalCapabilities;
+import mekanism.ultimate.common.content.chemical.UltimateChemicalRegistry;
 import mekanism.ultimate.common.recipe.UltimatePigmentRecipes;
 import mekanism.common.content.tank.DynamicTankChemicalHooks;
 import mekanism.ultimate.common.integration.mekanism.DynamicTankChemicalIntegration;
@@ -81,6 +83,7 @@ public class MekanismUltimate implements IModule {
     @EventHandler
     public void init(FMLInitializationEvent event) {
         UltimatePigmentRecipes.registerDefaults();
+        UltimateAPI.install(UltimateChemicalRegistry.INSTANCE);
         Mekanism.modulesLoaded.add(this);
         NetworkRegistry.INSTANCE.registerGuiHandler(this, new UltimateGuiHandler());
         MinecraftForge.EVENT_BUS.register(this);

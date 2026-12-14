@@ -20,6 +20,7 @@ import mekanism.common.integration.forgeenergy.ForgeEnergyIntegration;
 import mekanism.common.tile.prefab.TileEntityBasicBlock;
 import mekanism.common.util.GasUtils;
 import mekanism.common.util.MekanismUtils;
+import mekanism.nuclear.api.ISPS;
 import mekanism.nuclear.common.NuclearChemicals;
 import mekanism.nuclear.common.config.NuclearSPSConfig;
 import mekanism.nuclear.common.content.sps.SPSFormationManager;
@@ -40,7 +41,7 @@ import net.minecraftforge.fml.common.FMLCommonHandler;
 
 /** A physical SPS port and the server-authoritative structure controller node. */
 public class TileEntitySPSPort extends TileEntityBasicBlock implements IGasHandler,
-      IStrictEnergyAcceptor, IStrictEnergyStorage, IEnergyStorage, IComputerMonitor {
+      IStrictEnergyAcceptor, IStrictEnergyStorage, IEnergyStorage, IComputerMonitor, ISPS {
 
     private static final String NBT_SPS = "SPS";
     private static final String NBT_CONTROLLER = "Controller";
@@ -334,6 +335,7 @@ public class TileEntitySPSPort extends TileEntityBasicBlock implements IGasHandl
         return controllerPos != null && pos.equals(controllerPos);
     }
 
+    @Override
     public SPSStatus getStatus() {
         if (world != null && world.isRemote) {
             return clientStatus;
@@ -341,6 +343,7 @@ public class TileEntitySPSPort extends TileEntityBasicBlock implements IGasHandl
         return SPSStatus.from(getControllerState(), isController(), portEnergy, getPortEnergyCapacity());
     }
 
+    @Override
     public boolean isOutput() {
         return output;
     }

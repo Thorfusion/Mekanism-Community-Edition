@@ -31,6 +31,7 @@ import mekanism.mekasuit.common.content.gear.MekaSuitEnergyHelper;
 import mekanism.mekasuit.common.content.gear.MekaSuitInhalationHelper;
 import mekanism.mekasuit.common.content.gear.MekaSuitVisionHelper;
 import mekanism.mekasuit.common.content.gear.MekaSuitNutritionalHelper;
+import mekanism.mekasuit.common.content.gear.ModuleBehaviors;
 import mekanism.mekasuit.common.content.gear.ModuleContainer;
 import net.minecraft.client.util.ITooltipFlag;
 import net.minecraft.client.model.ModelBiped;
@@ -283,6 +284,9 @@ public class ItemMekaSuitArmor extends ItemArmor implements IEnergizedItem, ISpe
 
     @Override
     public void onArmorTick(World world, EntityPlayer player, ItemStack stack) {
+        if (!world.isRemote) {
+            ModuleBehaviors.tick(stack, player);
+        }
         if (moduleTarget == ModuleTarget.HELMET) {
             if (!world.isRemote) {
                 MekaSuitBreathingHelper.tick(stack, player);

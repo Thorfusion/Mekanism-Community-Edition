@@ -50,6 +50,21 @@ if [[ -f "$repo_root/src/main/java/mekanism/mekasuit/common/MekanismMekaSuit.jav
     has_mekasuit=true
 fi
 
+# Keep this list in sync with the optional module checks above. A Core-only
+# API archive is not sufficient for add-ons compiled against these modules.
+api_entries=(mekanism/api/computer/IComputerPeripheral mekanism/api/radiation/RadiationAPI
+             mekanism/ultimate/api/UltimateAPI mekanism/ultimate/api/recipe/IPigmentRecipes)
+if [[ "$has_nuclear" == true ]]; then
+    api_entries+=(mekanism/nuclear/api/IFissionReactor mekanism/nuclear/api/ISPS)
+fi
+if [[ "$has_mekasuit" == true ]]; then
+    api_entries+=(mekanism/mekasuit/api/gear/ModuleRegistry mekanism/mekasuit/api/gear/InstalledModule
+                  mekanism/mekasuit/api/gear/IModuleBehavior)
+fi
+if [[ "$minecraft_version" == '1.7.10' ]]; then
+    api_entries+=(defense/api/IExplosive)
+fi
+
 listing="$(mktemp)"
 trap 'rm -f -- "$listing"' EXIT
 
@@ -58,16 +73,6 @@ require_exact_entry() {
     local artifact="$2"
     if ! grep -Fqx "$entry" "$listing"; then
         echo "Required entry '$entry' is missing from $artifact" >&2
-        exit 1
-    fi
-}
-
-require_matching_entry() {
-    local pattern="$1"
-    local description="$2"
-    local artifact="$3"
-    if ! grep -Eq "$pattern" "$listing"; then
-        echo "Required $description is missing from $artifact" >&2
         exit 1
     fi
 }
@@ -107,6 +112,16 @@ for spec in "${expected[@]}"; do
         require_exact_entry 'pack.mcmeta' "$artifact"
     fi
 
+    for entry in "${api_entries[@]}"; do
+        case "$classifier:$entry" in
+            API:*|MDK:*) require_exact_entry "$entry.java" "$artifact" ;;
+        esac
+        case "$classifier:$entry" in
+            API:*|ALL:*|Core:mekanism/api/*|Nuclear:mekanism/nuclear/*|MekaSuit:mekanism/mekasuit/*|Ultimate:mekanism/ultimate/*|DefenseTech:defense/*)
+                require_exact_entry "$entry.class" "$artifact" ;;
+        esac
+    done
+
     case "$classifier" in
         Core)
             require_exact_entry 'mekanism/common/Mekanism.class' "$artifact"
@@ -132,13 +147,6 @@ for spec in "${expected[@]}"; do
                 require_exact_entry 'defense/common/DefenseTech.class' "$artifact"
             fi
             ;;
-        API)
-            require_matching_entry '^mekanism/api/.*\.class$' 'compiled Mekanism API class' "$artifact"
-
-            if [[ "$minecraft_version" == '1.12.2' ]]; then
-                require_matching_entry '^mekanism/api/.*\.java$' 'Mekanism API source' "$artifact"
-            fi
-            ;;
         DEV)
             require_exact_entry 'mekanism/common/Mekanism.class' "$artifact"
             require_exact_entry 'mekanism/common/Mekanism.java' "$artifact"
@@ -149,9 +157,6 @@ for spec in "${expected[@]}"; do
         Generators)
             require_exact_entry 'mcmod.info' "$artifact"
             require_exact_entry 'mekanism/generators/common/MekanismGenerators.class' "$artifact"
-            ;;
-        MDK)
-            require_matching_entry '^mekanism/api/.*\.java$' 'Mekanism API source' "$artifact"
             ;;
         Tools)
             require_exact_entry 'mcmod.info' "$artifact"

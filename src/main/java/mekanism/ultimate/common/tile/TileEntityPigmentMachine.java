@@ -92,7 +92,7 @@ public abstract class TileEntityPigmentMachine extends TileEntityMachine
     @Override
     public <T> T getCapability(@Nonnull Capability<T> capability, EnumFacing side) {
         if (capability == UltimateChemicalCapabilities.CHEMICAL_HANDLER_CAPABILITY) {
-            return UltimateChemicalCapabilities.CHEMICAL_HANDLER_CAPABILITY.cast(this);
+            return UltimateChemicalCapabilities.CHEMICAL_HANDLER_CAPABILITY.cast(IChemicalHandlerCE.forSide(this, side));
         }
         return super.getCapability(capability, side);
     }

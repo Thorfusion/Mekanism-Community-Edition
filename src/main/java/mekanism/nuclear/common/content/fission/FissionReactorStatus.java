@@ -3,9 +3,10 @@ package mekanism.nuclear.common.content.fission;
 import io.netty.buffer.ByteBuf;
 import javax.annotation.Nullable;
 import mekanism.api.TileNetworkList;
+import mekanism.nuclear.api.IFissionReactor;
 
 /** Compact read-only snapshot synchronized only to clients viewing a reactor port. */
-public final class FissionReactorStatus {
+public final class FissionReactorStatus implements IFissionReactor.Status {
 
     public static final FissionReactorStatus EMPTY = new FissionReactorStatus(false, false, false,
           0, 0, 0, 0, 0, 0, 0, 0, FissionReactorState.CoolantType.NONE,
@@ -183,6 +184,16 @@ public final class FissionReactorStatus {
 
     public FissionReactorState.HeatedCoolantType getHeatedCoolantType() {
         return heatedCoolantType;
+    }
+
+    @Override
+    public String getCoolantName() {
+        return getCoolantType().name();
+    }
+
+    @Override
+    public String getHeatedCoolantName() {
+        return getHeatedCoolantType().name();
     }
 
     public double getTemperature() {

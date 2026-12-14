@@ -15,6 +15,7 @@ import mekanism.ultimate.api.chemical.IChemicalStackCE;
 import mekanism.ultimate.api.chemical.IChemicalTankCE;
 import mekanism.ultimate.api.chemical.IChemicalTypeCE;
 import mekanism.ultimate.common.content.chemical.LongChemicalTank;
+import mekanism.ultimate.common.content.chemical.SidedChemicalTank;
 import mekanism.ultimate.common.content.chemical.UltimateChemicalRegistry;
 import mekanism.ultimate.common.recipe.UltimatePigmentRecipes;
 import mekanism.ultimate.common.recipe.type.ChemicalChemicalToChemicalRecipeCE;
@@ -34,9 +35,9 @@ public final class TileEntityPigmentMixer extends TileEntityPigmentMachine imple
     private static final int[] SLOTS = {LEFT_CONTAINER_SLOT, RIGHT_CONTAINER_SLOT,
           OUTPUT_CONTAINER_SLOT, ENERGY_SLOT};
 
-    public final LongChemicalTank leftTank = new LongChemicalTank(TANK_CAPACITY, this::onTankChanged);
-    public final LongChemicalTank rightTank = new LongChemicalTank(TANK_CAPACITY, this::onTankChanged);
-    public final LongChemicalTank outputTank = new LongChemicalTank(2 * TANK_CAPACITY, this::onTankChanged);
+    public final LongChemicalTank leftTank = new LongChemicalTank(TANK_CAPACITY, this::onTankChanged, UltimateChemicalRegistry.INSTANCE);
+    public final LongChemicalTank rightTank = new LongChemicalTank(TANK_CAPACITY, this::onTankChanged, UltimateChemicalRegistry.INSTANCE);
+    public final LongChemicalTank outputTank = new LongChemicalTank(2 * TANK_CAPACITY, this::onTankChanged, UltimateChemicalRegistry.INSTANCE);
 
     public TileEntityPigmentMixer() {
         super("PigmentMixer", "tile.PigmentMixer.name", 80_000, 200, 4);
@@ -63,8 +64,10 @@ public final class TileEntityPigmentMixer extends TileEntityPigmentMachine imple
                   != recipe.getOutput().getAmount()) {
                 break;
             }
-            boolean normal = recipe.getLeftInput().hasRequiredAmount(leftTank.getStack())
-                  && recipe.getRightInput().hasRequiredAmount(rightTank.getStack());
+            boolean normal = recipe.hasRequiredAmounts(leftTank.getStack(), rightTank.getStack());
+            if (!normal && !recipe.hasRequiredAmounts(rightTank.getStack(), leftTank.getStack())) {
+                break;
+            }
             long leftAmount = normal ? recipe.getLeftInput().getAmount() : recipe.getRightInput().getAmount();
             long rightAmount = normal ? recipe.getRightInput().getAmount() : recipe.getLeftInput().getAmount();
             IChemicalStackCE left = leftTank.extract(leftAmount, Action.SIMULATE);
@@ -93,16 +96,16 @@ public final class TileEntityPigmentMixer extends TileEntityPigmentMachine imple
 
     @Override
     public IChemicalTankCE getChemicalTank(int tank, @Nullable EnumFacing side) {
-        if (tank == 0) return leftTank;
-        if (tank == 1) return rightTank;
-        if (tank == 2) return outputTank;
+        if (tank == 0) return SidedChemicalTank.view(this, tank, side, leftTank);
+        if (tank == 1) return SidedChemicalTank.view(this, tank, side, rightTank);
+        if (tank == 2) return SidedChemicalTank.view(this, tank, side, outputTank);
         throw new IndexOutOfBoundsException("Chemical tank index: " + tank);
     }
 
     @Override
     public boolean canInsertChemical(int tank, IChemicalTypeCE type, @Nullable EnumFacing side) {
         return (tank == 0 || tank == 1) && type != null && type.getKind() == ChemicalKind.PIGMENT
-              && getChemicalTank(tank, side).insert(
+              && getChemicalTank(tank, null).insert(
                     new mekanism.ultimate.common.content.chemical.ChemicalStackCE(type, 1), Action.SIMULATE) > 0;
     }
 

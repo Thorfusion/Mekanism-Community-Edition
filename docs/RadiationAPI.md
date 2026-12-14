@@ -5,8 +5,11 @@ Compile against the `-API.jar` for the Minecraft and CE versions you target. Use
 | Package | Owner | Use |
 | --- | --- | --- |
 | `mekanism.api.radiation` | Core | Read the active backend, environmental level, player dose and equipment coverage. Nuclear supplies the service. |
-| `mekanism.mekasuit.api.gear` | MekaSuit | Look up module types, installation targets and module data. |
-| `mekanism.ultimate.api` | Ultimate | Use the public chemical, fluid, energy, recipe and security interfaces. |
+| `mekanism.nuclear.api` | Nuclear | Read fission and SPS status snapshots. |
+| `mekanism.mekasuit.api.gear` | MekaSuit | Register upgrades and inspect installed modules. |
+| `mekanism.ultimate.api` | Ultimate | Register chemicals and pigment recipes and access tanks. |
+
+See the [module API guide](ModuleAPI.md) for mod IDs, availability and add-on examples.
 
 ## Computer integration
 

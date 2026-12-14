@@ -41,6 +41,8 @@ import mekanism.ultimate.api.chemical.IChemicalTankCE;
 import mekanism.ultimate.api.chemical.IChemicalTypeCE;
 import mekanism.ultimate.common.content.chemical.ChemicalStackCE;
 import mekanism.ultimate.common.content.chemical.LongChemicalTank;
+import mekanism.ultimate.common.content.chemical.SidedChemicalTank;
+import mekanism.ultimate.common.content.chemical.UltimateChemicalRegistry;
 import mekanism.ultimate.common.content.machine.ChemicalToChemicalRecipeProcessorCE;
 import mekanism.ultimate.common.content.machine.RecipeProcessResultCE;
 import mekanism.ultimate.common.integration.mekanism.LongBackedMekGasTank;
@@ -66,8 +68,8 @@ public class TileEntityIsotopicCentrifuge extends TileEntityMachine implements I
     private static final int OUTPUT_TANK = 1;
 
     private final ChemicalToChemicalRecipeProcessorCE processor = new ChemicalToChemicalRecipeProcessorCE(
-          NuclearRecipeRegistry.CENTRIFUGING, new LongChemicalTank(MAX_GAS, this::onTankChanged),
-                new LongChemicalTank(MAX_GAS, this::onTankChanged));
+          NuclearRecipeRegistry.CENTRIFUGING, new LongChemicalTank(MAX_GAS, this::onTankChanged, UltimateChemicalRegistry.INSTANCE),
+                new LongChemicalTank(MAX_GAS, this::onTankChanged, UltimateChemicalRegistry.INSTANCE));
 
     /** Bounded legacy views; the processor's long tanks remain authoritative. */
     public final LongBackedMekGasTank inputTank = new LongBackedMekGasTank(processor.getInputTank(), TileEntityIsotopicCentrifuge::type);
@@ -245,9 +247,9 @@ public class TileEntityIsotopicCentrifuge extends TileEntityMachine implements I
     @Override
     public IChemicalTankCE getChemicalTank(int tank, @Nullable EnumFacing side) {
         if (tank == INPUT_TANK) {
-            return processor.getInputTank();
+            return SidedChemicalTank.view(this, tank, side, processor.getInputTank());
         } else if (tank == OUTPUT_TANK) {
-            return processor.getOutputTank();
+            return SidedChemicalTank.view(this, tank, side, processor.getOutputTank());
         }
         throw new IndexOutOfBoundsException("Chemical tank index: " + tank);
     }
