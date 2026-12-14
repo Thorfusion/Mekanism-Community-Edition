@@ -46,6 +46,12 @@ public class SynchronizedTurbineData extends SynchronizedData<SynchronizedTurbin
         return (volLength - 2) * (volWidth - 2) - 1;
     }
 
+    /** Same server-side flow limit for simulation and computer monitoring. */
+    public double getMaxFlow() {
+        return Math.min((double) lowerVolume * getDispersers() * MekanismConfig.current().generators.turbineDisperserGasFlow.val(),
+              (double) vents * MekanismConfig.current().generators.turbineVentGasFlow.val());
+    }
+
     public int getFluidCapacity() {
         return lowerVolume * TurbineUpdateProtocol.FLUID_PER_TANK;
     }

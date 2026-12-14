@@ -1,8 +1,12 @@
 package mekanism.api.radiation;
 
+import java.util.IdentityHashMap;
+import java.util.Map;
 import net.minecraft.entity.EntityLivingBase;
 import net.minecraft.entity.player.EntityPlayer;
+import net.minecraft.item.Item;
 import net.minecraft.item.ItemStack;
+import net.minecraft.tileentity.TileEntity;
 import net.minecraft.world.World;
 
 /**
@@ -29,6 +33,7 @@ public final class RadiationAPI {
         boolean release(World world, int x, int y, int z, double magnitude, long holdTicks);
     }
 
+    private static final Map<Item, Double> ITEM_SHIELDING = new IdentityHashMap<>();
     private static volatile Provider provider;
 
     private RadiationAPI() {}
@@ -53,6 +58,12 @@ public final class RadiationAPI {
         return world != null && !world.isRemote && isEnabled() ? provider.level(world, x, y, z) : 0;
     }
 
+    /** Ambient reading at a loaded tile, in the active backend's units. */
+    public static double getLevel(TileEntity tile) {
+        return tile == null || tile.isInvalid() ? 0
+              : getLevel(tile.getWorld(), tile.getPos().getX(), tile.getPos().getY(), tile.getPos().getZ());
+    }
+
     public static double getDose(EntityPlayer player) {
         return player != null && player.world != null && !player.world.isRemote && isEnabled() ? provider.dose(player) : 0;
     }
@@ -62,9 +73,26 @@ public final class RadiationAPI {
         return entity != null && isEnabled() ? clamp(provider.shielding(entity)) : 0;
     }
 
+    /**
+     * Register fixed armor coverage during mod initialization. Item identity ignores
+     * durability. An item's own IRadiationGear implementation takes precedence.
+     */
+    public static void registerItemShielding(Item item, double coverage) {
+        if (item == null || !Double.isFinite(coverage) || coverage < 0 || coverage > 1) {
+            throw new IllegalArgumentException("Invalid radiation shielding");
+        }
+        ITEM_SHIELDING.put(item, coverage);
+    }
+
     public static double getItemShielding(ItemStack stack) {
-        return stack != null && stack.getItem() instanceof IRadiationGear
-              ? clamp(((IRadiationGear) stack.getItem()).getRadiationShielding(stack)) : 0;
+        if (stack == null || stack.isEmpty()) {
+            return 0;
+        }
+        Item item = stack.getItem();
+        if (item instanceof IRadiationGear) {
+            return clamp(((IRadiationGear) item).getRadiationShielding(stack));
+        }
+        return ITEM_SHIELDING.getOrDefault(item, 0D);
     }
 
     private static double clamp(double value) {

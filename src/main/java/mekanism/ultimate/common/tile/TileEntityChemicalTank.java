@@ -69,7 +69,6 @@ public class TileEntityChemicalTank extends TileEntityContainerBlock implements 
     private static final String NBT_TANK = "ChemicalTank";
     private static final String NBT_DUMPING = "dumping";
     private static final String NBT_CONTROL = "controlType";
-    private static final String[] METHODS = {"getCapacity", "getStored", "getChemical"};
 
     public ChemicalTankTier tier;
     public GasMode dumping = GasMode.IDLE;
@@ -596,9 +595,13 @@ public class TileEntityChemicalTank extends TileEntityContainerBlock implements 
         return securityComponent;
     }
 
+    private static final String[] COMPUTER_METHODS = {
+          "getCapacity", "getStored", "getChemical", "getDumpingMode", "getTier"
+    };
+
     @Override
     public String[] getMethods() {
-        return METHODS;
+        return COMPUTER_METHODS.clone();
     }
 
     @Override
@@ -609,8 +612,11 @@ public class TileEntityChemicalTank extends TileEntityContainerBlock implements 
             case 1:
                 return new Object[]{chemicalTank.getStored()};
             case 2:
-                IChemicalStackCE stack = chemicalTank.getStack();
-                return new Object[]{stack == null ? "" : stack.getType().getRegistryName()};
+                return new Object[]{chemicalTank.getChemicalName()};
+            case 3:
+                return new Object[]{dumping.name()};
+            case 4:
+                return new Object[]{tier.name()};
             default:
                 throw new NoSuchMethodException();
         }

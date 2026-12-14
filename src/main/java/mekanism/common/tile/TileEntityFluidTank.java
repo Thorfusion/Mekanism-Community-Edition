@@ -6,6 +6,8 @@ import javax.annotation.Nullable;
 import mekanism.api.Coord4D;
 import mekanism.api.IConfigurable;
 import mekanism.api.TileNetworkList;
+import mekanism.api.computer.ComputerMethods;
+import mekanism.api.computer.IComputerMonitor;
 import mekanism.common.Mekanism;
 import mekanism.common.base.FluidHandlerWrapper;
 import mekanism.common.base.IActiveState;
@@ -50,7 +52,7 @@ import net.minecraftforge.fml.common.FMLCommonHandler;
 import net.minecraftforge.items.CapabilityItemHandler;
 
 public class TileEntityFluidTank extends TileEntityContainerBlock implements IActiveState, IConfigurable, IFluidHandlerWrapper, ISustainedTank, IFluidContainerManager,
-      ITankManager, ISecurityTile, ITierUpgradeable, ITieredTile, IComparatorSupport {
+      ITankManager, ISecurityTile, ITierUpgradeable, ITieredTile, IComparatorSupport, IComputerMonitor {
 
     public boolean isActive;
 
@@ -482,5 +484,19 @@ public class TileEntityFluidTank extends TileEntityContainerBlock implements IAc
     @Override
     public BaseTier getTier() {
         return tier.getBaseTier();
+    }
+
+    private static final ComputerMethods<TileEntityFluidTank> COMPUTER_METHODS =
+          ComputerMethods.builder(TileEntityFluidTank.class, "fluid_tank")
+                .add("getFluidAmount", tile -> tile.fluidTank.getFluidAmount())
+                .add("getFluidCapacity", tile -> tile.fluidTank.getCapacity())
+                .add("getFluidName", tile -> tile.fluidTank.getFluid() == null ? ""
+                      : tile.fluidTank.getFluid().getFluid().getName())
+                .add("getEditMode", tile -> tile.editMode.name())
+                .build();
+
+    @Override
+    public ComputerMethods<TileEntityFluidTank> getComputerMethods() {
+        return COMPUTER_METHODS;
     }
 }

@@ -7,6 +7,8 @@ import javax.annotation.Nullable;
 import mekanism.api.EnumColor;
 import mekanism.api.IConfigCardAccess;
 import mekanism.api.TileNetworkList;
+import mekanism.api.computer.ComputerMethods;
+import mekanism.api.computer.IComputerMonitor;
 import mekanism.api.gas.Gas;
 import mekanism.api.gas.GasRegistry;
 import mekanism.api.gas.GasStack;
@@ -56,7 +58,7 @@ import net.minecraftforge.fml.common.FMLCommonHandler;
  * snapshots used by the legacy GUI widgets.
  */
 public class TileEntityIsotopicCentrifuge extends TileEntityMachine implements IGasHandler, IChemicalHandlerCE,
-      ISideConfiguration, IConfigCardAccess, ITankManager, IUpgradeInfoHandler {
+      ISideConfiguration, IConfigCardAccess, ITankManager, IUpgradeInfoHandler, IComputerMonitor {
 
     public static final int MAX_GAS = 10_000;
     public static final int GAS_OUTPUT = 256;
@@ -446,5 +448,22 @@ public class TileEntityIsotopicCentrifuge extends TileEntityMachine implements I
 
     public double getProgress() {
         return getActive() ? .16 * (1 + world.getTotalWorldTime() % 6) : 0;
+    }
+
+    private static final ComputerMethods<TileEntityIsotopicCentrifuge> COMPUTER_METHODS =
+          ComputerMethods.powered(TileEntityIsotopicCentrifuge.class, "isotopic_centrifuge")
+                .add("isActive", tile -> tile.getActive())
+                .add("getEnergyUsage", tile -> tile.clientEnergyUsed)
+                .add("getInputStored", tile -> tile.processor.getInputTank().getStored())
+                .add("getInputCapacity", tile -> tile.processor.getInputTank().getCapacity())
+                .add("getInputChemical", tile -> tile.processor.getInputTank().getChemicalName())
+                .add("getOutputStored", tile -> tile.processor.getOutputTank().getStored())
+                .add("getOutputCapacity", tile -> tile.processor.getOutputTank().getCapacity())
+                .add("getOutputChemical", tile -> tile.processor.getOutputTank().getChemicalName())
+                .build();
+
+    @Override
+    public ComputerMethods<TileEntityIsotopicCentrifuge> getComputerMethods() {
+        return COMPUTER_METHODS;
     }
 }

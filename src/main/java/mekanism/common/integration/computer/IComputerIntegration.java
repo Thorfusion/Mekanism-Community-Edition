@@ -1,11 +1,20 @@
 package mekanism.common.integration.computer;
 
+import mekanism.api.computer.IComputerPeripheral;
 import net.minecraft.inventory.IInventory;
 
-/**
- * Created by aidancbrady on 7/20/15.
- */
-public interface IComputerIntegration extends IInventory {
+/** Preserve the inventory-based component names of existing peripherals. */
+public interface IComputerIntegration extends IInventory, IComputerPeripheral {
+    // Keep the existing direct calls for legacy inventory peripherals.
+    @Override
+    default boolean requiresServerThread(int method) {
+        return false;
+    }
+
+    @Override
+    default String getComputerName() {
+        return getName();
+    }
 
     String[] getMethods();
 

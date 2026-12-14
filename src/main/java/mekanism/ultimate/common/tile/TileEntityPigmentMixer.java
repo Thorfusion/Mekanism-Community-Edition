@@ -4,6 +4,8 @@ import io.netty.buffer.ByteBuf;
 import javax.annotation.Nonnull;
 import javax.annotation.Nullable;
 import mekanism.api.TileNetworkList;
+import mekanism.api.computer.ComputerMethods;
+import mekanism.api.computer.IComputerMonitor;
 import mekanism.common.Upgrade;
 import mekanism.common.util.ChargeUtils;
 import mekanism.common.util.MekanismUtils;
@@ -23,7 +25,7 @@ import net.minecraft.util.EnumFacing;
 import net.minecraft.util.NonNullList;
 import net.minecraftforge.fml.common.FMLCommonHandler;
 
-public final class TileEntityPigmentMixer extends TileEntityPigmentMachine {
+public final class TileEntityPigmentMixer extends TileEntityPigmentMachine implements IComputerMonitor {
 
     public static final int LEFT_CONTAINER_SLOT = 0;
     public static final int RIGHT_CONTAINER_SLOT = 1;
@@ -182,5 +184,25 @@ public final class TileEntityPigmentMixer extends TileEntityPigmentMachine {
         addTankSnapshot(data, rightTank);
         addTankSnapshot(data, outputTank);
         return data;
+    }
+
+    private static final ComputerMethods<TileEntityPigmentMixer> COMPUTER_METHODS =
+          ComputerMethods.powered(TileEntityPigmentMixer.class, "pigment_mixer")
+                .add("isActive", tile -> tile.getActive())
+                .add("getEnergyUsage", tile -> tile.clientEnergyUsed)
+                .add("getLeftStored", tile -> tile.leftTank.getStored())
+                .add("getLeftCapacity", tile -> tile.leftTank.getCapacity())
+                .add("getLeftChemical", tile -> tile.leftTank.getChemicalName())
+                .add("getRightStored", tile -> tile.rightTank.getStored())
+                .add("getRightCapacity", tile -> tile.rightTank.getCapacity())
+                .add("getRightChemical", tile -> tile.rightTank.getChemicalName())
+                .add("getOutputStored", tile -> tile.outputTank.getStored())
+                .add("getOutputCapacity", tile -> tile.outputTank.getCapacity())
+                .add("getOutputChemical", tile -> tile.outputTank.getChemicalName())
+                .build();
+
+    @Override
+    public ComputerMethods<TileEntityPigmentMixer> getComputerMethods() {
+        return COMPUTER_METHODS;
     }
 }

@@ -7,6 +7,8 @@ import javax.annotation.Nullable;
 import mekanism.api.EnumColor;
 import mekanism.api.IConfigCardAccess;
 import mekanism.api.TileNetworkList;
+import mekanism.api.computer.ComputerMethods;
+import mekanism.api.computer.IComputerMonitor;
 import mekanism.api.gas.Gas;
 import mekanism.api.gas.GasStack;
 import mekanism.api.gas.GasTank;
@@ -54,7 +56,7 @@ import net.minecraftforge.fml.common.FMLCommonHandler;
 /** Stable Antiprotonic Nucleosynthesizer adapted to the 1.12 machine APIs. */
 public class TileEntityAntiprotonicNucleosynthesizer extends TileEntityMachine implements IGasHandler,
       IChemicalHandlerCE, ISideConfiguration, IConfigCardAccess, ITankManager, IUpgradeInfoHandler,
-      IComparatorSupport {
+      IComparatorSupport, IComputerMonitor {
 
     public static final int MAX_GAS = 10_000;
     public static final int BASE_TICKS_REQUIRED = 400;
@@ -446,5 +448,20 @@ public class TileEntityAntiprotonicNucleosynthesizer extends TileEntityMachine i
 
     private static MekGasChemicalType type(Gas gas) {
         return new MekGasChemicalType(gas, NuclearChemicals.isRadioactive(gas.getName()));
+    }
+
+    private static final ComputerMethods<TileEntityAntiprotonicNucleosynthesizer> COMPUTER_METHODS =
+          ComputerMethods.powered(TileEntityAntiprotonicNucleosynthesizer.class, "antiprotonic_nucleosynthesizer")
+                .add("isActive", tile -> tile.getActive())
+                .add("getEnergyUsage", tile -> tile.clientEnergyUsed)
+                .add("getProgress", tile -> tile.getScaledProgress())
+                .add("getInputStored", tile -> tile.chemicalTank.getStored())
+                .add("getInputCapacity", tile -> tile.chemicalTank.getCapacity())
+                .add("getInputChemical", tile -> tile.chemicalTank.getChemicalName())
+                .build();
+
+    @Override
+    public ComputerMethods<TileEntityAntiprotonicNucleosynthesizer> getComputerMethods() {
+        return COMPUTER_METHODS;
     }
 }

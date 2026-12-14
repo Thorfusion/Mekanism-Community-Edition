@@ -5,6 +5,8 @@ import java.util.Collections;
 import javax.annotation.Nonnull;
 import javax.annotation.Nullable;
 import mekanism.api.TileNetworkList;
+import mekanism.api.computer.ComputerMethods;
+import mekanism.api.computer.IComputerMonitor;
 import mekanism.api.gas.Gas;
 import mekanism.api.gas.GasStack;
 import mekanism.api.gas.GasTankInfo;
@@ -40,7 +42,8 @@ import net.minecraftforge.fluids.capability.CapabilityFluidHandler;
 import net.minecraftforge.fml.common.FMLCommonHandler;
 
 /** A physical Fission Reactor port and the server-authoritative controller node. */
-public class TileEntityFissionReactorPort extends TileEntityBasicBlock implements IGasHandler, IFluidHandlerWrapper {
+public class TileEntityFissionReactorPort extends TileEntityBasicBlock implements IGasHandler, IFluidHandlerWrapper,
+      IComputerMonitor {
 
     private static final String NBT_REACTOR = "FissionReactor";
     private static final String NBT_CONTROLLER = "Controller";
@@ -650,4 +653,15 @@ public class TileEntityFissionReactorPort extends TileEntityBasicBlock implement
         return new BlockPos(tag.getInteger("X"), tag.getInteger("Y"), tag.getInteger("Z"));
     }
 
+    private static final ComputerMethods<TileEntityFissionReactorPort> COMPUTER_METHODS =
+          FissionComputer.methods(TileEntityFissionReactorPort.class, "fission_reactor_port",
+                TileEntityFissionReactorPort::getStatus)
+                .add("getMode", tile -> tile.getMode().name())
+                .add("isController", TileEntityFissionReactorPort::isController)
+                .build();
+
+    @Override
+    public ComputerMethods<TileEntityFissionReactorPort> getComputerMethods() {
+        return COMPUTER_METHODS;
+    }
 }

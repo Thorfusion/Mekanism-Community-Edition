@@ -4,6 +4,8 @@ import io.netty.buffer.ByteBuf;
 import javax.annotation.Nonnull;
 import javax.annotation.Nullable;
 import mekanism.api.TileNetworkList;
+import mekanism.api.computer.ComputerMethods;
+import mekanism.api.computer.IComputerMonitor;
 import mekanism.common.util.ChargeUtils;
 import mekanism.common.util.MekanismUtils;
 import mekanism.ultimate.api.Action;
@@ -24,7 +26,7 @@ import net.minecraft.util.EnumFacing;
 import net.minecraft.util.NonNullList;
 import net.minecraftforge.fml.common.FMLCommonHandler;
 
-public final class TileEntityPaintingMachine extends TileEntityPigmentMachine {
+public final class TileEntityPaintingMachine extends TileEntityPigmentMachine implements IComputerMonitor {
 
     public static final int INPUT_SLOT = 0;
     public static final int PIGMENT_CONTAINER_SLOT = 1;
@@ -165,5 +167,20 @@ public final class TileEntityPaintingMachine extends TileEntityPigmentMachine {
         data.add(clientEnergyUsed);
         addTankSnapshot(data, pigmentTank);
         return data;
+    }
+
+    private static final ComputerMethods<TileEntityPaintingMachine> COMPUTER_METHODS =
+          ComputerMethods.powered(TileEntityPaintingMachine.class, "painting_machine")
+                .add("isActive", tile -> tile.getActive())
+                .add("getEnergyUsage", tile -> tile.clientEnergyUsed)
+                .add("getProgress", tile -> tile.getProgress(BASE_TICKS))
+                .add("getInputStored", tile -> tile.pigmentTank.getStored())
+                .add("getInputCapacity", tile -> tile.pigmentTank.getCapacity())
+                .add("getInputChemical", tile -> tile.pigmentTank.getChemicalName())
+                .build();
+
+    @Override
+    public ComputerMethods<TileEntityPaintingMachine> getComputerMethods() {
+        return COMPUTER_METHODS;
     }
 }

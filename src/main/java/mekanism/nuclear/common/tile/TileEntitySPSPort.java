@@ -5,12 +5,15 @@ import java.util.Collections;
 import javax.annotation.Nonnull;
 import javax.annotation.Nullable;
 import mekanism.api.TileNetworkList;
+import mekanism.api.computer.ComputerMethods;
+import mekanism.api.computer.IComputerMonitor;
 import mekanism.api.energy.IStrictEnergyAcceptor;
 import mekanism.api.energy.IStrictEnergyStorage;
 import mekanism.api.gas.Gas;
 import mekanism.api.gas.GasStack;
 import mekanism.api.gas.GasTankInfo;
 import mekanism.api.gas.IGasHandler;
+import mekanism.api.radiation.RadiationAPI;
 import mekanism.common.Mekanism;
 import mekanism.common.capabilities.Capabilities;
 import mekanism.common.integration.forgeenergy.ForgeEnergyIntegration;
@@ -37,7 +40,7 @@ import net.minecraftforge.fml.common.FMLCommonHandler;
 
 /** A physical SPS port and the server-authoritative structure controller node. */
 public class TileEntitySPSPort extends TileEntityBasicBlock implements IGasHandler,
-      IStrictEnergyAcceptor, IStrictEnergyStorage, IEnergyStorage {
+      IStrictEnergyAcceptor, IStrictEnergyStorage, IEnergyStorage, IComputerMonitor {
 
     private static final String NBT_SPS = "SPS";
     private static final String NBT_CONTROLLER = "Controller";
@@ -682,5 +685,30 @@ public class TileEntitySPSPort extends TileEntityBasicBlock implements IGasHandl
 
     private static BlockPos readPos(NBTTagCompound tag) {
         return new BlockPos(tag.getInteger("X"), tag.getInteger("Y"), tag.getInteger("Z"));
+    }
+
+    private static final ComputerMethods<TileEntitySPSPort> COMPUTER_METHODS =
+          ComputerMethods.builder(TileEntitySPSPort.class, "sps_port")
+                .add("isFormed", tile -> tile.getStatus().isFormed())
+                .add("isController", tile -> tile.getStatus().isController())
+                .add("getPolonium", tile -> tile.getStatus().getPolonium())
+                .add("getPoloniumCapacity", tile -> tile.getStatus().getPoloniumCapacity())
+                .add("getAntimatter", tile -> tile.getStatus().getAntimatter())
+                .add("getAntimatterCapacity", tile -> tile.getStatus().getAntimatterCapacity())
+                .add("getCoils", tile -> tile.getStatus().getCoils())
+                .add("getEnergyUsage", tile -> tile.getStatus().getEnergyUsage())
+                .add("getProcessedThisTick", tile -> tile.getStatus().getProcessedThisTick())
+                .add("getProcessRate", tile -> tile.getStatus().getProcessRate())
+                .add("getProgress", tile -> tile.getStatus().getProgress())
+                .add("getPortEnergy", tile -> tile.getStatus().getPortEnergy())
+                .add("getPortEnergyCapacity", tile -> tile.getStatus().getPortEnergyCapacity())
+                .add("isOutput", TileEntitySPSPort::isOutput)
+                .add("getRadiationLevel", RadiationAPI::getLevel)
+                .add("getRadiationBackend", tile -> RadiationAPI.getBackend().name())
+                .build();
+
+    @Override
+    public ComputerMethods<TileEntitySPSPort> getComputerMethods() {
+        return COMPUTER_METHODS;
     }
 }

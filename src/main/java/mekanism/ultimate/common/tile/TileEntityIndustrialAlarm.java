@@ -3,6 +3,8 @@ package mekanism.ultimate.common.tile;
 import io.netty.buffer.ByteBuf;
 import javax.annotation.Nonnull;
 import mekanism.api.TileNetworkList;
+import mekanism.api.computer.ComputerMethods;
+import mekanism.api.computer.IComputerMonitor;
 import mekanism.common.tile.prefab.TileEntityBasicBlock;
 import mekanism.common.util.LangUtils;
 import mekanism.ultimate.common.MekanismUltimate;
@@ -11,7 +13,7 @@ import net.minecraft.util.EnumFacing;
 import net.minecraftforge.fml.common.FMLCommonHandler;
 
 /** Redstone-controlled alarm state; looping audio is delegated to the client proxy. */
-public final class TileEntityIndustrialAlarm extends TileEntityBasicBlock {
+public final class TileEntityIndustrialAlarm extends TileEntityBasicBlock implements IComputerMonitor {
 
     private boolean active;
 
@@ -98,5 +100,15 @@ public final class TileEntityIndustrialAlarm extends TileEntityBasicBlock {
     @Nonnull
     public String getName() {
         return LangUtils.localize("tile.IndustrialAlarm.name");
+    }
+
+    private static final ComputerMethods<TileEntityIndustrialAlarm> COMPUTER_METHODS =
+          ComputerMethods.builder(TileEntityIndustrialAlarm.class, "industrial_alarm")
+                .add("isActive", TileEntityIndustrialAlarm::isActive)
+                .build();
+
+    @Override
+    public ComputerMethods<TileEntityIndustrialAlarm> getComputerMethods() {
+        return COMPUTER_METHODS;
     }
 }

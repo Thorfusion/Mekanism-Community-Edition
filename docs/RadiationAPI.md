@@ -8,6 +8,10 @@ Compile against the `-API.jar` for the Minecraft and CE versions you target. Use
 | `mekanism.mekasuit.api.gear` | MekaSuit | Look up module types, installation targets and module data. |
 | `mekanism.ultimate.api` | Ultimate | Use the public chemical, fluid, energy, recipe and security interfaces. |
 
+## Computer integration
+
+The [computer API and Lua examples](ComputerIntegration.md) cover reactor and machine readings. `RadiationAPI.getLevel(tile)` reads the ambient value at the tile. Check the backend for the units.
+
 ## Reading and releasing radiation
 
 Call the API from the logical server thread after mods have initialized. In the absence of Nuclear, or when its `radiation.Enabled` setting is false, the backend is `DISABLED`. Environmental and player readings return zero and releases return false. Item shielding remains queryable independently of Nuclear.
@@ -32,6 +36,7 @@ class ExampleIntegration {
 - `releaseGas` uses the gas registry name and amount in mB. Unknown or nonradioactive gases produce no source. `release` takes a positive finite CE source strength. Use the overload without a hold time. This version rejects nonzero delays.
 - A release creates one environmental source. The selected system calculates exposure, armor and damage. Applying a second player dose would count the same release twice.
 - `getShielding(entity)` returns the CE coverage fraction. `getItemShielding(stack)` reads one item. Implement `IRadiationGear` on armor and use the stack's current module settings. The optional `hasGeiger` and `hasDosimeter` methods control instrument lines on chest armor.
+- Use `RadiationAPI.registerItemShielding(item, coverage)` during initialization for fixed coverage between 0 and 1. `IRadiationGear` takes precedence for items with dynamic shielding.
 - Nuclear registers the provider. Add-ons call the static methods and do not need to import Nuclear implementation classes.
 
 ## NuclearCraft

@@ -15,7 +15,6 @@ import mekanism.common.base.IEnergyWrapper;
 import mekanism.common.base.IFluidHandlerWrapper;
 import mekanism.common.capabilities.Capabilities;
 import mekanism.common.capabilities.CapabilityWrapperManager;
-import mekanism.common.config.MekanismConfig;
 import mekanism.common.integration.MekanismHooks;
 import mekanism.common.integration.computer.IComputerIntegration;
 import mekanism.common.integration.forgeenergy.ForgeEnergyIntegration;
@@ -27,6 +26,7 @@ import mekanism.common.util.CableUtils;
 import mekanism.common.util.LangUtils;
 import mekanism.common.util.MekanismUtils;
 import mekanism.common.util.PipeUtils;
+import mekanism.generators.common.content.turbine.SynchronizedTurbineData;
 import mekanism.generators.common.content.turbine.TurbineFluidTank;
 import net.minecraft.util.EnumFacing;
 import net.minecraftforge.common.MinecraftForge;
@@ -40,8 +40,6 @@ import net.minecraftforge.fml.common.Optional.Method;
 
 public class TileEntityTurbineValve extends TileEntityTurbineCasing implements IFluidHandlerWrapper, IEnergyWrapper, IComputerIntegration, IComparatorSupport {
 
-    private static final String[] methods = new String[]{"isFormed", "getSteam", "getFlowRate", "getMaxFlow",
-                                                         "getSteamInput"};
     public boolean ic2Registered = false;
     public TurbineFluidTank fluidTank;
     private CapabilityWrapperManager<IEnergyWrapper, TeslaIntegration> teslaManager = new CapabilityWrapperManager<>(IEnergyWrapper.class, TeslaIntegration.class);
@@ -336,33 +334,54 @@ public class TileEntityTurbineValve extends TileEntityTurbineCasing implements I
         return LangUtils.localize("gui.industrialTurbine");
     }
 
+    private static final String[] COMPUTER_METHODS = {
+          "isFormed", "getSteam", "getFlowRate", "getMaxFlow", "getSteamInput", "getSteamCapacity",
+          "getEnergy", "getMaxEnergy", "getDumpingMode", "getCondensateCapacity",
+          "getEnergyJoules", "getMaxEnergyJoules"
+    };
+
     @Override
     public String[] getMethods() {
-        return methods;
+        return COMPUTER_METHODS.clone();
     }
 
     @Override
     public Object[] invoke(int method, Object[] arguments) throws NoSuchMethodException {
-        if (method == 0) {
-            return new Object[]{structure != null};
-        } else {
-            if (structure == null) {
-                return new Object[]{"Unformed"};
-            }
-            switch (method) {
-                case 1:
-                    return new Object[]{structure.fluidStored != null ? structure.fluidStored.amount : 0};
-                case 2:
-                    return new Object[]{structure.clientFlow};
-                case 3:
-                    double rate = structure.lowerVolume * (structure.clientDispersers * MekanismConfig.current().generators.turbineDisperserGasFlow.val());
-                    rate = Math.min(rate, structure.vents * MekanismConfig.current().generators.turbineVentGasFlow.val());
-                    return new Object[]{rate};
-                case 4:
-                    return new Object[]{structure.lastSteamInput};
-            }
+        if (method < 0 || method >= COMPUTER_METHODS.length) {
+            throw new NoSuchMethodException();
         }
-        throw new NoSuchMethodException();
+        SynchronizedTurbineData data = structure;
+        if (method == 0) {
+            return new Object[]{data != null};
+        }
+        if (data == null) {
+            return new Object[]{"Unformed"};
+        }
+        switch (method) {
+            case 1:
+                FluidStack steam = data.fluidStored;
+                return new Object[]{steam == null ? 0 : steam.amount};
+            case 2:
+                return new Object[]{data.clientFlow};
+            case 3:
+                return new Object[]{data.getMaxFlow()};
+            case 4:
+                return new Object[]{data.lastSteamInput};
+            case 5:
+                return new Object[]{data.getFluidCapacity()};
+            case 6:
+            case 10:
+                return new Object[]{data.electricityStored};
+            case 7:
+            case 11:
+                return new Object[]{data.getEnergyCapacity()};
+            case 8:
+                return new Object[]{data.dumpMode.name()};
+            case 9:
+                return new Object[]{data.getCondensateCapacity()};
+            default:
+                throw new NoSuchMethodException();
+        }
     }
 
     @Override
