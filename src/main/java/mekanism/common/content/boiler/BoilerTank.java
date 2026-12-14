@@ -24,7 +24,7 @@ public abstract class BoilerTank implements IFluidTank
 	{
 		if(steamBoiler.structure != null && !steamBoiler.getWorldObj().isRemote)
 		{
-			if(resource == null || resource.getFluidID() <= 0)
+			if(resource == null || resource.amount <= 0 || resource.getFluidID() <= 0 || getFluidAmount() >= getCapacity())
 			{
 				return 0;
 			}
@@ -121,7 +121,7 @@ public abstract class BoilerTank implements IFluidTank
 	@Override
 	public FluidStack drain(int maxDrain, boolean doDrain)
 	{
-		if(steamBoiler.structure != null && !steamBoiler.getWorldObj().isRemote)
+		if(maxDrain > 0 && steamBoiler.structure != null && !steamBoiler.getWorldObj().isRemote)
 		{
 			if(getFluid() == null || getFluid().getFluidID() <= 0)
 			{
@@ -167,12 +167,8 @@ public abstract class BoilerTank implements IFluidTank
 	@Override
 	public int getFluidAmount()
 	{
-		if(steamBoiler.structure != null)
-		{
-			return getFluid().amount;
-		}
-
-		return 0;
+		FluidStack fluid = getFluid();
+		return fluid == null ? 0 : fluid.amount;
 	}
 
 	@Override

@@ -352,11 +352,9 @@ public class TileEntityTurbineValve extends TileEntityTurbineCasing implements I
 	@Override
 	public int fill(ForgeDirection from, FluidStack resource, boolean doFill)
 	{
-		if(structure == null)
+		if(resource == null || resource.amount <= 0 || structure == null || worldObj == null || worldObj.isRemote
+				|| !canFill(from, resource.getFluid()) || (structure.fluidStored != null && !structure.fluidStored.isFluidEqual(resource)))
 		{
-			return 0;
-		}
-		if(resource.getFluid()==FluidRegistry.WATER){
 			return 0;
 		}
 		int filled = fluidTank.fill(resource, doFill);
@@ -365,12 +363,8 @@ public class TileEntityTurbineValve extends TileEntityTurbineCasing implements I
 			structure.newSteamInput += filled;
 		}
 
-		if(filled < structure.getFluidCapacity() && structure.dumpMode != GasMode.IDLE)
-		{
-			filled = structure.getFluidCapacity();
-		}
-
-		return filled;
+		// Overflow may be discarded, but a pipe must never be charged for more than it offered.
+		return structure.dumpMode == GasMode.IDLE ? filled : Math.min(structure.getFluidCapacity(), resource.amount);
 	}
 
 	@Override
@@ -388,12 +382,8 @@ public class TileEntityTurbineValve extends TileEntityTurbineCasing implements I
 	@Override
 	public boolean canFill(ForgeDirection from, Fluid fluid)
 	{
-		if(fluid == FluidRegistry.getFluid("steam"))
-		{
-			return ((!worldObj.isRemote && structure != null) || (!worldObj.isRemote && clientHasStructure));
-		}
-		
-		return false;
+		return fluid != null && fluid == FluidRegistry.getFluid("steam") && worldObj != null
+				&& (worldObj.isRemote ? clientHasStructure : structure != null);
 	}
 
 	@Override

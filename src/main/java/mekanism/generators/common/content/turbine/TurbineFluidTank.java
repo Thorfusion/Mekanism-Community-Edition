@@ -32,7 +32,7 @@ public class TurbineFluidTank implements IFluidTank
 	{
 		if(turbine.structure != null && !turbine.getWorldObj().isRemote)
 		{
-			if(resource == null || resource.getFluidID() <= 0)
+			if(resource == null || resource.amount <= 0 || resource.getFluidID() <= 0 || getFluidAmount() >= getCapacity())
 			{
 				return 0;
 			}
@@ -110,7 +110,7 @@ public class TurbineFluidTank implements IFluidTank
 	@Override
 	public FluidStack drain(int maxDrain, boolean doDrain)
 	{
-		if(turbine.structure != null && !turbine.getWorldObj().isRemote)
+		if(maxDrain > 0 && turbine.structure != null && !turbine.getWorldObj().isRemote)
 		{
 			if(turbine.structure.fluidStored == null || turbine.structure.fluidStored.getFluidID() <= 0)
 			{
@@ -134,7 +134,7 @@ public class TurbineFluidTank implements IFluidTank
 				turbine.structure.fluidStored.amount -= used;
 			}
 
-			FluidStack drained = new FluidStack(turbine.structure.fluidStored.getFluid(), used);
+			FluidStack drained = new FluidStack(turbine.structure.fluidStored, used);
 
 			if(turbine.structure.fluidStored.amount <= 0)
 			{
@@ -155,18 +155,14 @@ public class TurbineFluidTank implements IFluidTank
 	
 	public int getNeeded()
 	{
-		return getCapacity()-getFluidAmount();
+		return Math.max(0, getCapacity()-getFluidAmount());
 	}
 
 	@Override
 	public int getFluidAmount()
 	{
-		if(turbine.structure != null)
-		{
-			return turbine.structure.fluidStored.amount;
-		}
-
-		return 0;
+		FluidStack fluid = getFluid();
+		return fluid == null ? 0 : fluid.amount;
 	}
 
 	@Override
