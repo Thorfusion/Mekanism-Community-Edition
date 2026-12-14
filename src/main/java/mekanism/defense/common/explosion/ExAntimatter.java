@@ -13,6 +13,7 @@ import defense.common.Reference;
 import defense.common.Settings;
 import defense.common.explosive.Explosive;
 import defense.common.explosive.blast.BlastAntimatter;
+import net.minecraftforge.oredict.OreDictionary;
 
 public class ExAntimatter extends Explosion
 {
@@ -47,7 +48,9 @@ public class ExAntimatter extends Explosion
     @Override
     public void init()
     {
-        GameRegistry.addRecipe(new ShapedMekanismRecipe(this.getItemStack(), new Object[] { "AAA", "AEA", "AAA", 'E', Explosive.nuclear.getItemStack(), 'A', "antimatterGram" }));
+        if (!OreDictionary.getOres("antimatterGram").isEmpty()) {
+            GameRegistry.addRecipe(new ShapedMekanismRecipe(this.getItemStack(), new Object[] { "AAA", "AEA", "AAA", 'E', Explosive.nuclear.getItemStack(), 'A', "antimatterGram" }));
+        }
     }
 
     @Override

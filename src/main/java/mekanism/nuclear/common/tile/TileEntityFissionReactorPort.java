@@ -22,6 +22,7 @@ import mekanism.common.network.PacketTileEntity.TileEntityMessage;
 import mekanism.common.tile.TileEntityBasicBlock;
 import mekanism.common.util.MekanismUtils;
 import mekanism.common.util.PipeUtils;
+import mekanism.nuclear.api.IFissionReactor;
 import mekanism.nuclear.common.NuclearChemicals;
 import mekanism.nuclear.common.config.NuclearFissionConfig;
 import mekanism.nuclear.common.content.fission.FissionPortMode;
@@ -45,7 +46,7 @@ import net.minecraftforge.fluids.IFluidHandler;
 /** Physical Fission Reactor port and server-authoritative controller node. */
 public class TileEntityFissionReactorPort extends TileEntityBasicBlock
       implements IGasHandler, IGasTankInfoProvider, ITubeConnection,
-      IFluidHandler, IComputerMonitor
+      IFluidHandler, IComputerMonitor, IFissionReactor
 {
     private static final String NBT_REACTOR = "FissionReactor";
     private static final String NBT_CONTROLLER = "Controller";
@@ -413,6 +414,7 @@ public class TileEntityFissionReactorPort extends TileEntityBasicBlock
         return mode;
     }
 
+    @Override
     public FissionReactorStatus getStatus()
     {
         if (worldObj != null && worldObj.isRemote)
@@ -913,10 +915,14 @@ public class TileEntityFissionReactorPort extends TileEntityBasicBlock
               tag.getInteger("Y"), tag.getInteger("Z"));
     }
 
+    @Override
+    public String getModeName() {
+        return getMode().name();
+    }
+
     private static final ComputerMethods<TileEntityFissionReactorPort> COMPUTER_METHODS =
-          FissionComputer.methods(TileEntityFissionReactorPort.class, "fission_reactor_port",
-                TileEntityFissionReactorPort::getStatus)
-                .add("getMode", tile -> tile.getMode().name())
+          FissionComputer.methods(TileEntityFissionReactorPort.class, "fission_reactor_port")
+                .add("getMode", TileEntityFissionReactorPort::getModeName)
                 .add("isController", TileEntityFissionReactorPort::isController)
                 .build();
 

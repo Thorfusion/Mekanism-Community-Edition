@@ -42,6 +42,7 @@ import mekanism.ultimate.common.UltimateBlocks;
 import mekanism.ultimate.common.block.BlockChemicalTank;
 import mekanism.ultimate.common.config.UltimateChemicalTankConfig;
 import mekanism.ultimate.common.content.chemical.ChemicalStackCE;
+import mekanism.ultimate.common.content.chemical.SidedChemicalTank;
 import mekanism.ultimate.common.content.chemical.TieredChemicalTank;
 import mekanism.ultimate.common.content.chemical.UltimateChemicalRegistry;
 import mekanism.ultimate.common.integration.mekanism.LongBackedMekGasTank;
@@ -95,7 +96,7 @@ public class TileEntityChemicalTank extends TileEntityContainerBlock
         super("ChemicalTank");
         this.tier = tier == null ? ChemicalTankTier.BASIC : tier;
         chemicalTank = new TieredChemicalTank(this.tier.getStorage(),
-              this.tier.isCreative(), this::onTankChanged);
+              this.tier.isCreative(), this::onTankChanged, UltimateChemicalRegistry.INSTANCE);
         gasTank = new LongBackedMekGasTank(chemicalTank);
 
         configComponent = new TileComponentConfig(this,
@@ -487,7 +488,7 @@ public class TileEntityChemicalTank extends TileEntityContainerBlock
             throw new IndexOutOfBoundsException(
                   "Chemical tank index: " + tank);
         }
-        return chemicalTank;
+        return SidedChemicalTank.view(this, tank, side, chemicalTank);
     }
 
     @Override

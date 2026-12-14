@@ -37,7 +37,7 @@ Choose your Minecraft version on the module’s file list. The combined `ALL` ja
 Choose files for your Minecraft version and keep the CE version the same across modules. Install the combined `ALL` jar from GitHub Releases or Maven, or install Core with your chosen add-ons from CurseForge or Modrinth.
 
 - **Nuclear** requires Core, Generators, and Ultimate on both versions.
-- **MekaSuit** requires Core and Ultimate on both versions. Install Generators to add the Solar Recharging Unit for the helmet and the Geothermal Generator Unit for the leggings.
+- **MekaSuit** requires Core and Ultimate on both versions. Install Generators to add the Solar Recharging Unit for the helmet and the Geothermal Generator Unit for the leggings. The Jetpack and Charge Distribution units need polonium pellets. The Gravitational Modulating Unit needs antimatter pellets. The Elytra Unit needs both and also requires Et Futurum Requiem on 1.7.10. The Radiation Shielding Unit needs a lead block and Ultimate's Industrial Alarm needs lead ingots. Install Nuclear or supply the same OreDictionary entries through another mod.
 - **DefenseTech** requires Core on 1.7.10. With Nuclear installed, fallout stays at full strength for five Minecraft days before fading. A Geiger Counter shows how long this lasts. A full Hazmat Suit or a MekaSuit with Radiation Shielding Units enabled in all four pieces protects against exposure. Individual pieces provide partial protection. In `config/mekanism/DefenseTech.cfg`, set `Nuclear Fallout Days` to change the duration for new fallout or use `0` for immediate decay. Set `Pollutive Nuclear=false` to disable the contamination, mob, and weather effects.
 - With **DefenseTech and Nuclear** installed together, the Elite Launcher Control Panel uses a Fission Reactor Logic Adapter and the EMP Tower uses a Supercharged Coil. With Core alone, those slots take a Reinforced Alloy and a Basic Universal Cable, respectively.
 - **Ultimate Launcher (1.7.10).** Upgrade the Elite platform, control panel, and support frame to launch Antimatter and Red Matter missiles. Leave a 2×6 space on the ground and six blocks of clearance for the platform, then place the frame and panel against its edge.
@@ -49,6 +49,8 @@ List the mod as **Mekanism Community Edition** in your pack credits. When distri
 Official modpacks include [Terralization](https://www.technicpack.net/modpack/terralization.654195) and [The Lost Era](https://modrinth.com/modpack/the-lost-era).
 
 ## Building and Maven
+
+The [module API guide](docs/ModuleAPI.md) covers Nuclear readings, MekaSuit upgrades and Ultimate chemicals and recipes.
 
 Check out the branch for your Minecraft version and run `./gradlew fullBuild` (`gradlew.bat fullBuild` on Windows) with JDK 25. Gradle uses a Java 8 toolchain for Minecraft and writes the artifacts to `output/`.
 

@@ -50,6 +50,12 @@ public final class RadiationAPI {
         return provider == null ? Backend.DISABLED : provider.getBackend();
     }
 
+    /** Whether Nuclear classifies this gas as radioactive, independent of the active exposure system. */
+    public static boolean isRadioactiveGas(String gasName) {
+        Provider service = provider;
+        return service != null && gasName != null && service.radioactivity(gasName) > 0;
+    }
+
     public static boolean isEnabled() {
         return getBackend() != Backend.DISABLED;
     }

@@ -2,12 +2,11 @@ package mekanism.mekasuit.common.item;
 
 import cpw.mods.fml.relauncher.Side;
 import cpw.mods.fml.relauncher.SideOnly;
-import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
-import java.util.Map;
 import mekanism.api.EnumColor;
 import mekanism.common.util.LangUtils;
+import mekanism.mekasuit.api.gear.ModuleRegistry;
 import mekanism.mekasuit.api.gear.ModuleTarget;
 import mekanism.mekasuit.api.gear.ModuleType;
 import mekanism.mekasuit.common.MekanismMekaSuit;
@@ -17,14 +16,12 @@ import mekanism.ultimate.common.integration.EtFuturumElytraCompat;
 import net.minecraft.client.renderer.texture.IIconRegister;
 import net.minecraft.entity.player.EntityPlayer;
 import net.minecraft.item.EnumRarity;
+import net.minecraft.item.Item;
 import net.minecraft.item.ItemStack;
-import net.minecraft.util.ResourceLocation;
 
 /** Physical install item associated with one module definition. */
 public final class ItemMekaModule extends ItemMekaSuit
 {
-    private static final Map<ResourceLocation, ItemMekaModule> MODULE_ITEMS =
-          new LinkedHashMap<ResourceLocation, ItemMekaModule>();
 
     private final ModuleType moduleType;
     private final EnumRarity rarity;
@@ -50,13 +47,7 @@ public final class ItemMekaModule extends ItemMekaSuit
         this.textureDomain = textureDomain == null
               || textureDomain.isEmpty() ? MekanismMekaSuit.MODID
                     : textureDomain;
-        ItemMekaModule previous = MODULE_ITEMS.get(moduleType.getId());
-        if (previous != null && previous != this)
-        {
-            throw new IllegalArgumentException(
-                  "Duplicate physical module item for " + moduleType.getId());
-        }
-        MODULE_ITEMS.put(moduleType.getId(), this);
+        ModuleRegistry.getInstance().register(moduleType, this);
     }
 
     public ModuleType getModuleType()
@@ -66,7 +57,8 @@ public final class ItemMekaModule extends ItemMekaSuit
 
     public static ItemMekaModule getFor(ModuleType type)
     {
-        return type == null ? null : MODULE_ITEMS.get(type.getId());
+        Item item = ModuleRegistry.getInstance().getModuleItem(type);
+        return item instanceof ItemMekaModule ? (ItemMekaModule) item : null;
     }
 
     @Override

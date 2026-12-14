@@ -23,6 +23,7 @@ import net.minecraft.util.ChatComponentTranslation;
 import net.minecraft.util.IIcon;
 import net.minecraft.world.IBlockAccess;
 import net.minecraft.world.World;
+import net.minecraftforge.common.util.FakePlayer;
 
 /** Formation entry point and persisted controller node for a Fission Reactor. */
 public class BlockFissionReactorPort extends BlockContainer
@@ -97,9 +98,15 @@ public class BlockFissionReactorPort extends BlockContainer
         }
         TileEntityFissionReactorPort port =
               (TileEntityFissionReactorPort)tile;
+        // Forge's fake player has no client connection for chat or screens.
+        boolean interactive = !(player instanceof FakePlayer);
         if (player.isSneaking())
         {
             FissionPortMode mode = port.cycleMode();
+            if (!interactive)
+            {
+                return true;
+            }
             player.addChatMessage(new ChatComponentTranslation(
                   "fission.mekanismnuclear.port_mode",
                   new ChatComponentTranslation(
@@ -109,10 +116,17 @@ public class BlockFissionReactorPort extends BlockContainer
         TileEntityFissionReactorPort controller = port.getControllerTile();
         if (controller != null && controller.getReactorState().isFormed())
         {
-            player.openGui(MekanismNuclear.instance, 1, world, x, y, z);
+            if (interactive)
+            {
+                player.openGui(MekanismNuclear.instance, 1, world, x, y, z);
+            }
             return true;
         }
         FissionReactorValidator.Result result = port.validateStructure();
+        if (!interactive)
+        {
+            return true;
+        }
         if (result.isFormed())
         {
             player.addChatMessage(new ChatComponentTranslation(

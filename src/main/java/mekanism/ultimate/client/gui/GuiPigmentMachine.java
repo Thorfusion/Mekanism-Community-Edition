@@ -169,8 +169,7 @@ public class GuiPigmentMachine extends GuiMekanism
                 @Override
                 public double get()
                 {
-                    return painting.getProgress(
-                          TileEntityPaintingMachine.BASE_TICKS);
+                    return painting.getPaintingProgress();
                 }
             }, ProgressBar.LARGE_RIGHT, 64, 40));
         }

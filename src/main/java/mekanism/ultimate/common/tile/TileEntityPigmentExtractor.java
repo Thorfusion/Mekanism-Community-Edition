@@ -13,6 +13,8 @@ import mekanism.ultimate.api.chemical.IChemicalStackCE;
 import mekanism.ultimate.api.chemical.IChemicalTankCE;
 import mekanism.ultimate.api.chemical.IChemicalTypeCE;
 import mekanism.ultimate.common.content.chemical.LongChemicalTank;
+import mekanism.ultimate.common.content.chemical.SidedChemicalTank;
+import mekanism.ultimate.common.content.chemical.UltimateChemicalRegistry;
 import mekanism.ultimate.common.recipe.UltimatePigmentRecipes;
 import mekanism.ultimate.common.recipe.type.ItemToChemicalRecipeCE;
 import mekanism.ultimate.common.util.ChemicalTransferUtilsCE;
@@ -35,7 +37,7 @@ public final class TileEntityPigmentExtractor
     };
 
     public final LongChemicalTank outputTank =
-          new LongChemicalTank(TANK_CAPACITY, this::onTankChanged);
+          new LongChemicalTank(TANK_CAPACITY, this::onTankChanged, UltimateChemicalRegistry.INSTANCE);
 
     public TileEntityPigmentExtractor()
     {
@@ -143,7 +145,7 @@ public final class TileEntityPigmentExtractor
             throw new IndexOutOfBoundsException(
                   "Chemical tank index: " + tank);
         }
-        return outputTank;
+        return SidedChemicalTank.view(this, tank, side, outputTank);
     }
 
     @Override

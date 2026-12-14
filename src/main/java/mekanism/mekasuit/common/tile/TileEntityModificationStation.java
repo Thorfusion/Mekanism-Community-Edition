@@ -16,9 +16,9 @@ import mekanism.common.util.ChargeUtils;
 import mekanism.common.util.LangUtils;
 import mekanism.common.util.MekanismUtils;
 import mekanism.mekasuit.api.gear.IModuleContainerItem;
+import mekanism.mekasuit.api.gear.ModuleRegistry;
 import mekanism.mekasuit.common.config.MekaSuitConfig;
 import mekanism.mekasuit.common.content.gear.ModificationStationOperations;
-import mekanism.mekasuit.common.item.ItemMekaModule;
 import net.minecraft.entity.player.EntityPlayer;
 import net.minecraft.block.Block;
 import net.minecraft.init.Blocks;
@@ -285,7 +285,7 @@ public final class TileEntityModificationStation extends TileEntityElectricBlock
         }
         if (slot == MODULE_SLOT)
         {
-            return stack.getItem() instanceof ItemMekaModule;
+            return ModuleRegistry.getInstance().getModuleType(stack) != null;
         }
         if (slot == CONTAINER_SLOT)
         {

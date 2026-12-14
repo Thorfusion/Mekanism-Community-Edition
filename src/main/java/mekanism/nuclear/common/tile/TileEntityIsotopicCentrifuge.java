@@ -51,6 +51,8 @@ import mekanism.ultimate.api.chemical.IChemicalTankCE;
 import mekanism.ultimate.api.chemical.IChemicalTypeCE;
 import mekanism.ultimate.common.content.chemical.ChemicalStackCE;
 import mekanism.ultimate.common.content.chemical.LongChemicalTank;
+import mekanism.ultimate.common.content.chemical.SidedChemicalTank;
+import mekanism.ultimate.common.content.chemical.UltimateChemicalRegistry;
 import mekanism.ultimate.common.content.machine.ChemicalToChemicalRecipeProcessorCE;
 import mekanism.ultimate.common.content.machine.RecipeProcessResultCE;
 import mekanism.ultimate.common.integration.mekanism.LongBackedMekGasTank;
@@ -75,8 +77,8 @@ public class TileEntityIsotopicCentrifuge extends TileEntityNoisyElectricBlock
 
     private final ChemicalToChemicalRecipeProcessorCE processor =
           new ChemicalToChemicalRecipeProcessorCE(NuclearRecipeRegistry.CENTRIFUGING,
-                new LongChemicalTank(MAX_GAS, this::onTankChanged),
-                new LongChemicalTank(MAX_GAS, this::onTankChanged));
+                new LongChemicalTank(MAX_GAS, this::onTankChanged, UltimateChemicalRegistry.INSTANCE),
+                new LongChemicalTank(MAX_GAS, this::onTankChanged, UltimateChemicalRegistry.INSTANCE));
 
     public final LongBackedMekGasTank inputTank =
           new LongBackedMekGasTank(processor.getInputTank(), NuclearRecipeRegistry::type);
@@ -351,11 +353,11 @@ public class TileEntityIsotopicCentrifuge extends TileEntityNoisyElectricBlock
     {
         if (tank == INPUT_TANK)
         {
-            return processor.getInputTank();
+            return SidedChemicalTank.view(this, tank, side, processor.getInputTank());
         }
         if (tank == OUTPUT_TANK)
         {
-            return processor.getOutputTank();
+            return SidedChemicalTank.view(this, tank, side, processor.getOutputTank());
         }
         throw new IndexOutOfBoundsException("Chemical tank index: " + tank);
     }

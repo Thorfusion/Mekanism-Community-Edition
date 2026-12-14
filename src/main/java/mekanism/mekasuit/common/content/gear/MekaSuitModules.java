@@ -1,5 +1,6 @@
 package mekanism.mekasuit.common.content.gear;
 
+import mekanism.mekasuit.api.gear.IModuleContainerItem;
 import mekanism.mekasuit.api.gear.ModuleExclusive;
 import mekanism.mekasuit.api.gear.ModuleRegistry;
 import mekanism.mekasuit.api.gear.ModuleTarget;
@@ -157,6 +158,8 @@ public final class MekaSuitModules
             return;
         }
         ModuleRegistry registry = ModuleRegistry.getInstance();
+        registry.installReader(host -> ModuleContainer.fromStack(host,
+              ((IModuleContainerItem) host.getItem()).getModuleTarget()).getModules());
         registry.register(ENERGY_UNIT);
         registry.register(COLOR_MODULATION_UNIT);
         registry.register(LASER_DISSIPATION_UNIT);

@@ -25,6 +25,7 @@ import mekanism.common.Mekanism;
 import mekanism.common.network.PacketTileEntity.TileEntityMessage;
 import mekanism.common.tile.TileEntityBasicBlock;
 import mekanism.common.util.MekanismUtils;
+import mekanism.nuclear.api.ISPS;
 import mekanism.nuclear.common.NuclearChemicals;
 import mekanism.nuclear.common.config.NuclearSPSConfig;
 import mekanism.nuclear.common.content.sps.SPSFormationManager;
@@ -42,7 +43,7 @@ import net.minecraftforge.common.util.ForgeDirection;
 /** Physical SPS port and server-authoritative structure controller node. */
 public class TileEntitySPSPort extends TileEntityBasicBlock
       implements IGasHandler, IGasTankInfoProvider, ITubeConnection,
-      IStrictEnergyAcceptor, IStrictEnergyStorage, IEnergyReceiver, IComputerMonitor
+      IStrictEnergyAcceptor, IStrictEnergyStorage, IEnergyReceiver, IComputerMonitor, ISPS
 {
     private static final String NBT_SPS = "SPS";
     private static final String NBT_CONTROLLER = "Controller";
@@ -413,6 +414,7 @@ public class TileEntitySPSPort extends TileEntityBasicBlock
         return controllerPos != null && position().equals(controllerPos);
     }
 
+    @Override
     public SPSStatus getStatus()
     {
         if (worldObj != null && worldObj.isRemote)
@@ -423,6 +425,7 @@ public class TileEntitySPSPort extends TileEntityBasicBlock
               portEnergy, getPortEnergyCapacity());
     }
 
+    @Override
     public boolean isOutput()
     {
         return output;

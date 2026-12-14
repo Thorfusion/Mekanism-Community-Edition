@@ -1,7 +1,7 @@
 package mekanism.api.gas;
 
-import mekanism.common.util.MekanismUtils;
 import net.minecraft.item.ItemStack;
+import net.minecraftforge.oredict.OreDictionary;
 
 import java.util.ArrayList;
 import java.util.HashMap;
@@ -41,12 +41,14 @@ public class GasifyableItems {
      * @return Gas output
      */
     public static GasStack getGasFromItem(ItemStack itemstack) {
-
-        List<String> oredict = MekanismUtils.getOreDictName(itemstack);
-
-        for (String s : oredict) {
-            if (gasifyableItems.containsKey(s))
-                return gasifyableItems.get(s);
+        if (itemstack == null || itemstack.getItem() == null) {
+            return null;
+        }
+        for (int id : OreDictionary.getOreIDs(itemstack)) {
+            GasStack gas = gasifyableItems.get(OreDictionary.getOreName(id));
+            if (gas != null) {
+                return gas;
+            }
         }
         return null;
     }

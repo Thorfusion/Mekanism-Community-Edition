@@ -33,6 +33,7 @@ import mekanism.mekasuit.common.content.gear.MekaSuitMobilityHelper;
 import mekanism.mekasuit.common.content.gear.MekaSuitNutritionalHelper;
 import mekanism.mekasuit.common.content.gear.MekaSuitProtectionHelper;
 import mekanism.mekasuit.common.content.gear.MekaSuitVisionHelper;
+import mekanism.mekasuit.common.content.gear.ModuleBehaviors;
 import mekanism.mekasuit.common.content.gear.ModuleContainer;
 import net.minecraft.client.renderer.texture.IIconRegister;
 import net.minecraft.client.model.ModelBiped;
@@ -348,6 +349,9 @@ public class ItemMekaSuitArmor extends ItemArmor implements IEnergizedItem,
     public void onArmorTick(net.minecraft.world.World world,
           EntityPlayer player, ItemStack stack)
     {
+        if (!world.isRemote) {
+            ModuleBehaviors.tick(stack, player);
+        }
         if (moduleTarget == ModuleTarget.HELMET)
         {
             if (!world.isRemote)

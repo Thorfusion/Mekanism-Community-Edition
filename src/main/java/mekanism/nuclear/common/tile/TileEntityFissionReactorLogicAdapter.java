@@ -5,6 +5,7 @@ import mekanism.api.computer.ComputerMethods;
 import mekanism.api.computer.IComputerMonitor;
 import mekanism.common.tile.TileEntityBasicBlock;
 import mekanism.common.util.MekanismUtils;
+import mekanism.nuclear.api.IFissionReactor;
 import mekanism.nuclear.common.content.fission.FissionReactorLogicMode;
 import mekanism.nuclear.common.content.fission.FissionReactorPosition;
 import mekanism.nuclear.common.content.fission.FissionReactorState;
@@ -14,7 +15,7 @@ import net.minecraft.tileentity.TileEntity;
 import net.minecraftforge.common.util.ForgeDirection;
 
 /** Server-authoritative redstone control/status surface for a formed reactor. */
-public class TileEntityFissionReactorLogicAdapter extends TileEntityBasicBlock implements IComputerMonitor
+public class TileEntityFissionReactorLogicAdapter extends TileEntityBasicBlock implements IComputerMonitor, IFissionReactor
 {
     private static final String NBT_CONTROLLER = "Controller";
     private static final String NBT_MODE = "LogicMode";
@@ -178,10 +179,19 @@ public class TileEntityFissionReactorLogicAdapter extends TileEntityBasicBlock i
               tag.getInteger("Y"), tag.getInteger("Z"));
     }
 
+    @Override
+    public String getModeName() {
+        return getMode().name();
+    }
+
+    @Override
+    public FissionReactorStatus getStatus() {
+        return FissionReactorStatus.from(getControllerState());
+    }
+
     private static final ComputerMethods<TileEntityFissionReactorLogicAdapter> COMPUTER_METHODS =
-          FissionComputer.methods(TileEntityFissionReactorLogicAdapter.class, "fission_reactor_logic_adapter",
-                tile -> FissionReactorStatus.from(tile.getControllerState()))
-                .add("getMode", tile -> tile.getMode().name())
+          FissionComputer.methods(TileEntityFissionReactorLogicAdapter.class, "fission_reactor_logic_adapter")
+                .add("getMode", TileEntityFissionReactorLogicAdapter::getModeName)
                 .add("isOutputting", tile -> tile.mode.shouldOutput(tile.getControllerState()))
                 .build();
 
