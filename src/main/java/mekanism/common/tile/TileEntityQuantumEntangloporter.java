@@ -450,9 +450,14 @@ public class TileEntityQuantumEntangloporter extends TileEntityElectricBlock imp
         return !hasFrequency() ? 0 : MekanismConfig.current().general.quantumEntangloporterEnergyTransfer.val();
     }
 
+    private IOState getSideMode(TransmissionType type, @Nullable EnumFacing side) {
+        return side == null || !hasFrequency() || isInvalid() ? IOState.OFF : configComponent.getOutput(type, side, facing).ioState;
+    }
+
     @Override
     public int fill(EnumFacing from, @Nonnull FluidStack resource, boolean doFill) {
-        if (!hasFrequency() || resource == null || resource.amount <= 0 || frequency.storedFluid.getFluidAmount() >= frequency.storedFluid.getCapacity()) {
+        if (resource == null || resource.amount <= 0 || !canFill(from, resource)
+              || frequency.storedFluid.getFluidAmount() >= frequency.storedFluid.getCapacity()) {
             return 0;
         }
         return frequency.storedFluid.fill(resource, doFill);
@@ -461,33 +466,25 @@ public class TileEntityQuantumEntangloporter extends TileEntityElectricBlock imp
     @Override
     @Nullable
     public FluidStack drain(EnumFacing from, int maxDrain, boolean doDrain) {
-        return hasFrequency() && maxDrain > 0 ? frequency.storedFluid.drain(maxDrain, doDrain) : null;
+        return maxDrain > 0 && canDrain(from, null) ? frequency.storedFluid.drain(maxDrain, doDrain) : null;
     }
 
     @Override
     public boolean canFill(EnumFacing from, @Nonnull FluidStack fluid) {
-        if (hasFrequency() && configComponent.getOutput(TransmissionType.FLUID, from, facing).ioState == IOState.INPUT) {
-            return FluidContainerUtils.canFill(frequency.storedFluid.getFluid(), fluid);
-        }
-        return false;
+        return getSideMode(TransmissionType.FLUID, from) == IOState.INPUT
+              && FluidContainerUtils.canFill(frequency.storedFluid.getFluid(), fluid);
     }
 
     @Override
     public boolean canDrain(EnumFacing from, @Nullable FluidStack fluid) {
-        if (hasFrequency() && configComponent.getOutput(TransmissionType.FLUID, from, facing).ioState == IOState.OUTPUT) {
-            return FluidContainerUtils.canDrain(frequency.storedFluid.getFluid(), fluid);
-        }
-        return false;
+        return getSideMode(TransmissionType.FLUID, from) == IOState.OUTPUT
+              && FluidContainerUtils.canDrain(frequency.storedFluid.getFluid(), fluid);
     }
 
     @Override
     public FluidTankInfo[] getTankInfo(EnumFacing from) {
-        if (hasFrequency()) {
-            if (configComponent.getOutput(TransmissionType.FLUID, from, facing).ioState != IOState.OFF) {
-                return new FluidTankInfo[]{frequency.storedFluid.getInfo()};
-            }
-        }
-        return PipeUtils.EMPTY;
+        return getSideMode(TransmissionType.FLUID, from) == IOState.OFF
+              ? PipeUtils.EMPTY : new FluidTankInfo[]{frequency.storedFluid.getInfo()};
     }
 
     @Override
@@ -497,17 +494,18 @@ public class TileEntityQuantumEntangloporter extends TileEntityElectricBlock imp
 
     @Override
     public int receiveGas(EnumFacing side, GasStack stack, boolean doTransfer) {
-        return !hasFrequency() ? 0 : frequency.storedGas.receive(stack, doTransfer);
+        return stack != null && stack.amount > 0 && stack.getGas() != null && canReceiveGas(side, stack.getGas())
+              ? frequency.storedGas.receive(stack, doTransfer) : 0;
     }
 
     @Override
     public GasStack drawGas(EnumFacing side, int amount, boolean doTransfer) {
-        return !hasFrequency() ? null : frequency.storedGas.draw(amount, doTransfer);
+        return amount > 0 && canDrawGas(side, null) ? frequency.storedGas.draw(amount, doTransfer) : null;
     }
 
     @Override
     public boolean canReceiveGas(EnumFacing side, Gas type) {
-        if (hasFrequency() && configComponent.getOutput(TransmissionType.GAS, side, facing).ioState == IOState.INPUT) {
+        if (getSideMode(TransmissionType.GAS, side) == IOState.INPUT) {
             return frequency.storedGas.getGasType() == null || type == frequency.storedGas.getGasType();
         }
         return false;
@@ -515,10 +513,8 @@ public class TileEntityQuantumEntangloporter extends TileEntityElectricBlock imp
 
     @Override
     public boolean canDrawGas(EnumFacing side, Gas type) {
-        if (hasFrequency() && configComponent.getOutput(TransmissionType.GAS, side, facing).ioState == IOState.OUTPUT) {
-            return frequency.storedGas.getGasType() == null || type == frequency.storedGas.getGasType();
-        }
-        return false;
+        return getSideMode(TransmissionType.GAS, side) == IOState.OUTPUT
+              && (type == null || frequency.storedGas.getGasType() == null || type == frequency.storedGas.getGasType());
     }
 
     @Nonnull
