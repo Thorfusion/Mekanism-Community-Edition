@@ -5,7 +5,6 @@ import io.netty.buffer.ByteBuf;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
-import java.util.Map;
 
 import mekanism.api.Coord4D;
 import mekanism.api.Range4D;
@@ -74,8 +73,10 @@ public class PacketPortableTeleporter implements IMessageHandler<PortableTelepor
                     FrequencyManager manager = getManager(message.frequency.access, player.getCommandSenderName(), world);
                     manager.remove(message.frequency.name, player.getCommandSenderName());
 
-                    item.setFrequency(itemstack, null);
-                    item.setAccess(itemstack, ISecurityTile.SecurityMode.PUBLIC);
+                    if (message.frequency.name.equals(item.getFrequency(itemstack)) && message.frequency.access == item.getAccess(itemstack)) {
+                        item.setFrequency(itemstack, null);
+                        item.setAccess(itemstack, ISecurityTile.SecurityMode.PUBLIC);
+                    }
 
                     break;
                 case TELEPORT:
@@ -210,25 +211,7 @@ public class PacketPortableTeleporter implements IMessageHandler<PortableTelepor
     }
 
     public FrequencyManager getManager(ISecurityTile.SecurityMode mode, String owner, World world) {
-        if (mode == ISecurityTile.SecurityMode.PUBLIC) {
-            return Mekanism.publicTeleporters;
-        } else if (mode == ISecurityTile.SecurityMode.PRIVATE) {
-            if (!Mekanism.privateTeleporters.containsKey(owner)) {
-                FrequencyManager manager = new FrequencyManager(Frequency.class, owner);
-                Mekanism.privateTeleporters.put(owner, manager);
-                manager.createOrLoad(world);
-            }
-
-            return Mekanism.privateTeleporters.get(owner);
-        } else {
-            if (!Mekanism.protectedTeleporters.containsKey(owner)) {
-                FrequencyManager manager = new FrequencyManager(Frequency.class, owner);
-                Mekanism.protectedTeleporters.put(owner, manager);
-                manager.createOrLoad(world);
-            }
-
-            return Mekanism.protectedTeleporters.get(owner);
-        }
+        return TileEntityTeleporter.getManager(mode, owner, world);
     }
 
     public static class PortableTeleporterMessage implements IMessage {

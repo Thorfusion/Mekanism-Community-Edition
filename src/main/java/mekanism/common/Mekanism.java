@@ -1376,18 +1376,24 @@ public class Mekanism
 		gasmaskOn.clear();
 		activeVibrators.clear();
 		worldTickHandler.resetRegenChunks();
-		privateTeleporters.clear();
-		protectedTeleporters.clear();
-		privateEntangloporters.clear();
-		protectedEntangloporters.clear();
 
 		//Reset consistent managers
 		MultiblockManager.reset();
-		FrequencyManager.reset();
 		TransporterManager.reset();
 		PathfinderCache.reset();
 		TransmitterNetworkRegistry.flushPendingSaves();
 		TransmitterNetworkRegistry.reset();
+	}
+
+	@EventHandler
+	public void serverStopped(FMLServerStoppedEvent event)
+	{
+		// Dirty frequency handlers are still serialized during the final world save.
+		privateTeleporters.clear();
+		protectedTeleporters.clear();
+		privateEntangloporters.clear();
+		protectedEntangloporters.clear();
+		FrequencyManager.reset();
 	}
 
 	@EventHandler
