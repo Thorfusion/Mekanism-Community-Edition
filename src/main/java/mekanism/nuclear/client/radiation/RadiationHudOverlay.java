@@ -4,12 +4,17 @@ import cpw.mods.fml.common.eventhandler.SubscribeEvent;
 import cpw.mods.fml.relauncher.Side;
 import cpw.mods.fml.relauncher.SideOnly;
 import java.awt.Rectangle;
+import java.io.IOException;
+import java.nio.file.Files;
+import java.nio.file.Path;
 import mekanism.nuclear.common.radiation.MekaSuitRadiationBridge;
 import mekanism.nuclear.common.radiation.RadiationDisplay;
 import mekanism.nuclear.common.radiation.RadiationManager;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.FontRenderer;
+import net.minecraft.client.gui.GuiScreen;
 import net.minecraft.item.ItemStack;
+import net.minecraftforge.client.event.GuiOpenEvent;
 import net.minecraftforge.client.event.RenderGameOverlayEvent;
 
 /** Compact warning overlay for hazardous environmental radiation or dose. */
@@ -20,8 +25,64 @@ public final class RadiationHudOverlay
     private static final int MARGIN = 6;
     private static final int LINE_SPACING = 11;
 
+
+    private static final String VOXEL_MAP = "com.thevoxelbox.voxelmap.";
+    private final boolean voxelMapLoaded = getClass().getClassLoader()
+          .getResource(VOXEL_MAP.replace('.', '/') + "interfaces/AbstractVoxelMap.class") != null;
+    private boolean mapAtTopRight;
+    private int mapSize;
+
     private RadiationHudOverlay()
     {
+        if (voxelMapLoaded)
+        {
+            readMapSettings();
+        }
+    }
+
+    @SubscribeEvent
+    public void onGuiOpen(GuiOpenEvent event)
+    {
+        GuiScreen previous = Minecraft.getMinecraft().currentScreen;
+        if (voxelMapLoaded && previous != null && previous.getClass().getName().startsWith(VOXEL_MAP))
+        {
+            readMapSettings();
+        }
+    }
+
+    // VoxelMap scales independently of the GUI. Read its settings outside the render loop.
+    private void readMapSettings()
+    {
+        mapAtTopRight = true;
+        mapSize = 0;
+        Path settings = Minecraft.getMinecraft().mcDataDir.toPath().resolve("mods/VoxelMods/voxelmap.properties");
+        if (!Files.isRegularFile(settings))
+        {
+            return;
+        }
+        try
+        {
+            for (String line : Files.readAllLines(settings))
+            {
+                if (line.equals("Hide Minimap:true"))
+                {
+                    mapAtTopRight = false;
+                    return;
+                }
+                if (line.startsWith("Map Corner:"))
+                {
+                    mapAtTopRight = line.equals("Map Corner:1");
+                }
+                else if (line.startsWith("Map Size:"))
+                {
+                    mapSize = Integer.parseInt(line.substring("Map Size:".length()).trim());
+                }
+            }
+        }
+        catch (IOException | NumberFormatException ignored)
+        {
+            // Keep the defaults with an unreadable or older settings file.
+        }
     }
 
     @SubscribeEvent
@@ -32,7 +93,7 @@ public final class RadiationHudOverlay
             return;
         }
         Minecraft minecraft = Minecraft.getMinecraft();
-        if (minecraft.thePlayer == null || minecraft.gameSettings.showDebugInfo)
+        if (minecraft.thePlayer == null || minecraft.gameSettings.showDebugInfo || minecraft.currentScreen != null)
         {
             return;
         }
@@ -60,6 +121,12 @@ public final class RadiationHudOverlay
         int y = MARGIN;
         int wrapWidth = 0;
         Rectangle map = XaeroMinimapCompat.getBounds(event.resolution.getScaleFactor());
+        if (map == null && mapAtTopRight)
+        {
+            int scale = Math.min(minecraft.displayWidth / 320, minecraft.displayHeight / 240);
+            int size = 74 * Math.max(1, scale + mapSize) / event.resolution.getScaleFactor();
+            map = new Rectangle(screenWidth - size, 0, size, size);
+        }
         if (map != null && map.intersects(x - MARGIN, 0, width + 2 * MARGIN, height + 2 * MARGIN))
         {
             int right = screenWidth - map.x - map.width;
