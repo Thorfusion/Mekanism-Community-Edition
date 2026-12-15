@@ -150,6 +150,13 @@ minecraft {
 tasks.named('processResources') {
     exclude 'mcmod.info'
     exclude '**/*.blend*'
+
+    // AOBD 2.9.2 looks up both animated ore textures without the liquid/ prefix.
+    def blockTextures = 'assets/mekanism/textures/blocks'
+    from("src/main/resources/${blockTextures}/liquid") {
+        include 'LiquidOre.png', 'LiquidOre.png.mcmeta', 'LiquidCleanOre.png', 'LiquidCleanOre.png.mcmeta'
+        into blockTextures
+    }
 }
 
 def artifactOutputDir = layout.projectDirectory.dir('output')
