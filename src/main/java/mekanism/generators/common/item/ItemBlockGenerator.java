@@ -4,15 +4,18 @@ import ic2.api.item.IElectricItemManager;
 import ic2.api.item.ISpecialElectricItem;
 
 import java.util.List;
+import java.util.Map;
 
 import mekanism.api.EnumColor;
 import mekanism.api.MekanismConfig.general;
 import mekanism.api.energy.IEnergizedItem;
 import mekanism.client.MekKeyHandler;
 import mekanism.client.MekanismKeyHandler;
+import mekanism.common.Upgrade;
 import mekanism.common.base.ISustainedData;
 import mekanism.common.base.ISustainedInventory;
 import mekanism.common.base.ISustainedTank;
+import mekanism.common.base.IUpgradeTile;
 import mekanism.common.integration.IC2ItemManager;
 import mekanism.common.security.ISecurityItem;
 import mekanism.common.security.ISecurityTile;
@@ -23,6 +26,7 @@ import mekanism.common.util.LangUtils;
 import mekanism.common.util.MekanismUtils;
 import mekanism.common.util.SecurityUtils;
 import mekanism.generators.common.block.BlockGenerator.GeneratorType;
+import mekanism.generators.common.tile.TileEntityGenerator;
 import net.minecraft.block.Block;
 import net.minecraft.client.settings.GameSettings;
 import net.minecraft.entity.player.EntityPlayer;
@@ -149,6 +153,13 @@ public class ItemBlockGenerator extends ItemBlock implements IEnergizedItem, ISp
 				}
 	
 				list.add(EnumColor.AQUA + LangUtils.localize("tooltip.inventory") + ": " + EnumColor.GREY + LangUtils.transYesNo(getInventory(itemstack) != null && getInventory(itemstack).tagCount() != 0));
+				if(itemstack.stackTagCompound != null && itemstack.stackTagCompound.hasKey("upgrades"))
+				{
+					for(Map.Entry<Upgrade, Integer> entry : Upgrade.buildMap(itemstack.stackTagCompound).entrySet())
+					{
+						list.add(entry.getKey().getColor() + "- " + entry.getKey().getName() + ": " + EnumColor.GREY + "x" + entry.getValue());
+					}
+				}
 			}
 			else {
 				list.addAll(MekanismUtils.splitTooltip(type.getDescription(), itemstack));
@@ -229,6 +240,10 @@ public class ItemBlockGenerator extends ItemBlock implements IEnergizedItem, ISp
 				}
 			}
 			
+			if(tileEntity instanceof IUpgradeTile && stack.stackTagCompound != null && stack.stackTagCompound.hasKey("upgrades"))
+			{
+				((IUpgradeTile) tileEntity).getComponent().read(stack.stackTagCompound);
+			}
 			if(tileEntity instanceof TileEntityElectricBlock)
 			{
 				((TileEntityElectricBlock)tileEntity).electricityStored = getEnergy(stack);
@@ -399,19 +414,34 @@ public class ItemBlockGenerator extends ItemBlock implements IEnergizedItem, ISp
 	@Override
 	public void setEnergy(ItemStack itemStack, double amount)
 	{
+		saveEnergy(itemStack, Math.max(0, Math.min(amount, getMaxEnergy(itemStack))));
+	}
+
+	public static void saveEnergy(ItemStack itemStack, double amount)
+	{
 		if(itemStack.stackTagCompound == null)
 		{
 			itemStack.setTagCompound(new NBTTagCompound());
 		}
-
-		double electricityStored = Math.max(Math.min(amount, getMaxEnergy(itemStack)), 0);
-		itemStack.stackTagCompound.setDouble("electricity", electricityStored);
+		itemStack.stackTagCompound.setDouble("electricity", amount);
 	}
 
 	@Override
 	public double getMaxEnergy(ItemStack itemStack)
 	{
-		return GeneratorType.getFromMetadata(itemStack.getItemDamage()).maxEnergy;
+		GeneratorType type = GeneratorType.getFromMetadata(itemStack.getItemDamage());
+		double capacity = type == null ? 0 : type.maxEnergy;
+		if(capacity <= 0)
+		{
+			return capacity;
+		}
+		if(itemStack.stackTagCompound != null && itemStack.stackTagCompound.hasKey("upgrades"))
+		{
+			Map<Upgrade, Integer> upgrades = Upgrade.buildMap(itemStack.stackTagCompound);
+			Upgrade upgrade = upgrades.containsKey(Upgrade.SPEED) ? Upgrade.SPEED : Upgrade.ENERGY;
+			capacity *= TileEntityGenerator.getUpgradeMultiplier(upgrade, upgrades.getOrDefault(upgrade, 0));
+		}
+		return Math.max(capacity, getEnergy(itemStack));
 	}
 
 	@Override

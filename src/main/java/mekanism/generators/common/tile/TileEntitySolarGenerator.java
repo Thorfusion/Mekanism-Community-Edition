@@ -6,6 +6,7 @@ import java.util.ArrayList;
 import java.util.EnumSet;
 
 import mekanism.api.MekanismConfig.generators;
+import mekanism.common.Upgrade;
 import mekanism.common.util.ChargeUtils;
 import mekanism.common.util.MekanismUtils;
 import micdoodle8.mods.galacticraft.api.world.ISolarLevel;
@@ -31,8 +32,7 @@ public class TileEntitySolarGenerator extends TileEntityGenerator
 
 	public TileEntitySolarGenerator(String name, double maxEnergy, double output)
 	{
-		super("solar", name, maxEnergy, output);
-		inventory = new ItemStack[1];
+		super("solar", name, maxEnergy, output, Upgrade.ENERGY);
 	}
 
 	@Override
@@ -106,7 +106,7 @@ public class TileEntitySolarGenerator extends TileEntityGenerator
 			return ChargeUtils.canBeCharged(itemstack);
 		}
 
-		return true;
+		return super.isItemValidForSlot(slotID, itemstack);
 	}
 
 	@Override
@@ -133,7 +133,7 @@ public class TileEntitySolarGenerator extends TileEntityGenerator
 				ret *= 1.5;
 			}
 
-			return ret;
+			return ret * upgradeMultiplier;
 		}
 
 		return 0;
@@ -155,11 +155,11 @@ public class TileEntitySolarGenerator extends TileEntityGenerator
 			case 0:
 				return new Object[] {electricityStored};
 			case 1:
-				return new Object[] {output};
+				return new Object[] {getMaxOutput()};
 			case 2:
-				return new Object[] {BASE_MAX_ENERGY};
+				return new Object[] {getMaxEnergy()};
 			case 3:
-				return new Object[] {(BASE_MAX_ENERGY -electricityStored)};
+				return new Object[] {getMaxEnergy() - electricityStored};
 			case 4:
 				return new Object[] {seesSun};
 			default:

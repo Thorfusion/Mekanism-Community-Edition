@@ -16,6 +16,7 @@ import mekanism.common.base.ITileComponent;
 import mekanism.common.base.IUpgradeItem;
 import mekanism.common.network.PacketTileEntity.TileEntityMessage;
 import mekanism.common.tile.TileEntityContainerBlock;
+import net.minecraft.item.ItemStack;
 import net.minecraft.nbt.NBTTagCompound;
 
 public class TileComponentUpgrade implements ITileComponent
@@ -83,7 +84,6 @@ public class TileComponentUpgrade implements ITileComponent
 						}
 
 						Mekanism.packetHandler.sendToReceivers(new TileEntityMessage(Coord4D.get(tileEntity), tileEntity.getNetworkedData(new ArrayList())), new Range4D(Coord4D.get(tileEntity)));
-						tileEntity.markDirty();
 					}
 				}
 				else {
@@ -126,6 +126,7 @@ public class TileComponentUpgrade implements ITileComponent
 		upgrades.put(upgrade, Math.min(upgrade.getMax(), getUpgrades(upgrade)+1));
 
 		tileEntity.recalculateUpgradables(upgrade);
+		tileEntity.markDirty();
 	}
 	
 	public void removeUpgrade(Upgrade upgrade)
@@ -138,6 +139,7 @@ public class TileComponentUpgrade implements ITileComponent
 		}
 
 		tileEntity.recalculateUpgradables(upgrade);
+		tileEntity.markDirty();
 	}
 
 	public void setSupported(Upgrade upgrade)
@@ -161,6 +163,11 @@ public class TileComponentUpgrade implements ITileComponent
 		return supported.contains(upgrade);
 	}
 	
+	public boolean supportsItem(ItemStack stack)
+	{
+		return stack.getItem() instanceof IUpgradeItem && supports(((IUpgradeItem) stack.getItem()).getUpgradeType(stack));
+	}
+
 	public Set<Upgrade> getInstalledTypes()
 	{
 		return upgrades.keySet();

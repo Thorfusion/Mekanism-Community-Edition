@@ -7,6 +7,7 @@ import java.util.ArrayList;
 import mekanism.api.Coord4D;
 import mekanism.api.IHeatTransfer;
 import mekanism.api.MekanismConfig.generators;
+import mekanism.common.Upgrade;
 import mekanism.common.base.ISustainedData;
 import mekanism.common.util.ChargeUtils;
 import mekanism.common.util.FluidContainerUtils;
@@ -50,8 +51,7 @@ public class TileEntityHeatGenerator extends TileEntityGenerator implements IFlu
 
 	public TileEntityHeatGenerator()
 	{
-		super("heat", "HeatGenerator", 160000, generators.heatGeneration*2);
-		inventory = new ItemStack[2];
+		super("heat", "HeatGenerator", 160000, generators.heatGeneration*2, Upgrade.SPEED);
 	}
 
 	@Override
@@ -125,24 +125,28 @@ public class TileEntityHeatGenerator extends TileEntityGenerator implements IFlu
 			double prev = getEnergy();
 
 			transferHeatTo(getBoost());
-
-			if(canOperate())
+			double heat = generators.heatGeneration;
+			int ticks = canOperate() && heat > 0 ? getBurnTicks(1, lavaTank.getFluidAmount() / generators.heatGenerationFluidRate, heat, true) : 0;
+			setActive(ticks > 0);
+			if(ticks > 0)
 			{
-				setActive(true);
+				lavaTank.drain(ticks * generators.heatGenerationFluidRate, true);
+			}
 
-				lavaTank.drain(generators.heatGenerationFluidRate, true);
-				transferHeatTo(generators.heatGeneration);
+			// Run normal burn cycles. Combining the heat would also increase Carnot efficiency.
+			lastTransferLoss = 0;
+			lastEnvironmentLoss = 0;
+			for(int cycle = 0; cycle < Math.max(1, ticks); cycle++)
+			{
+				if(ticks > 0)
+				{
+					transferHeatTo(heat);
+				}
+				double[] loss = simulateHeat();
+				applyTemperatureChange();
+				lastTransferLoss += loss[0];
+				lastEnvironmentLoss += loss[1];
 			}
-			else {
-				setActive(false);
-			}
-			
-			double[] loss = simulateHeat();
-			applyTemperatureChange();
-			
-			lastTransferLoss = loss[0];
-			lastEnvironmentLoss = loss[1];
-			
 			producingEnergy = getEnergy()-prev;
 		}
 	}
@@ -159,13 +163,14 @@ public class TileEntityHeatGenerator extends TileEntityGenerator implements IFlu
 			return ChargeUtils.canBeCharged(itemstack);
 		}
 
-		return true;
+		return super.isItemValidForSlot(slotID, itemstack);
 	}
 
 	@Override
 	public boolean canOperate()
 	{
-		return electricityStored < BASE_MAX_ENERGY && lavaTank.getFluid() != null && lavaTank.getFluid().amount >= 10 && MekanismUtils.canFunction(this);
+		return electricityStored < getMaxEnergy() && generators.heatGenerationFluidRate > 0
+			&& lavaTank.getFluidAmount() >= generators.heatGenerationFluidRate && MekanismUtils.canFunction(this);
 	}
 
 	@Override
@@ -320,11 +325,11 @@ public class TileEntityHeatGenerator extends TileEntityGenerator implements IFlu
 			case 0:
 				return new Object[] {electricityStored};
 			case 1:
-				return new Object[] {output};
+				return new Object[] {getMaxOutput()};
 			case 2:
-				return new Object[] {BASE_MAX_ENERGY};
+				return new Object[] {getMaxEnergy()};
 			case 3:
-				return new Object[] {(BASE_MAX_ENERGY -electricityStored)};
+				return new Object[] {getMaxEnergy() - electricityStored};
 			case 4:
 				return new Object[] {lavaTank.getFluid() != null ? lavaTank.getFluid().amount : 0};
 			case 5:

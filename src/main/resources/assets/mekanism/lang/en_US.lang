@@ -418,9 +418,9 @@ update.outdated=Using outdated version on one or more modules
 
 //Upgrades
 upgrade.energy=Energy
-upgrade.energy.desc=Increases energy efficiency and capacity of machinery.
+upgrade.energy.desc=Increases machine energy efficiency and capacity. Boosts power output from solar and wind generators.
 upgrade.speed=Speed
-upgrade.speed.desc=Increases speed of machinery.
+upgrade.speed.desc=Speeds up machinery. Fuel-burning generators consume more fuel per tick to produce more power.
 upgrade.filter=Filter
 upgrade.filter.desc=A filter that separates heavy water from regular water.
 upgrade.gas=Gas
