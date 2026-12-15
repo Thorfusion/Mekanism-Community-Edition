@@ -1,6 +1,7 @@
 package defense.common.explosive.blast;
 
-import java.util.HashMap;
+import java.util.Iterator;
+import java.util.LinkedHashMap;
 import java.util.Map;
 
 import net.minecraft.block.Block;
@@ -30,7 +31,10 @@ public class BlastAntimatter extends Blast
     private int scanMaxZ;
     private int scanMinAbsZ;
     // Liquid position -> faces exposed by this scan. Drop each entry as the scan reaches it.
-    private final Map<ChunkPosition, Integer> deferredFluids = new HashMap<>();
+    // Access order lets us rotate checked positions without copying the queue.
+    private final Map<ChunkPosition, Integer> deferredFluids = new LinkedHashMap<>(16, 0.75F, true);
+    private ChunkPosition checkingFluid;
+    private int remainingFaces;
 
     public BlastAntimatter(World world, Entity entity, double x, double y, double z, float size)
     {
@@ -76,17 +80,23 @@ public class BlastAntimatter extends Blast
         int centerX = (int)Math.floor(position.xPos);
         int centerY = (int)Math.floor(position.yPos);
         int centerZ = (int)Math.floor(position.zPos);
-        clearEarlyFlow();
-        while(!scanComplete && checksRemaining-- > 0)
+        if(!scanComplete)
         {
+            // Share the budget. At a limit of one, alternate so both jobs make progress.
+            int fluidBudget = checksRemaining == 1 ? callCount % 2 : checksRemaining / 2;
+            checksRemaining -= clearEarlyFlow(fluidBudget);
+        }
+        while(!scanComplete && checksRemaining > 0)
+        {
+            checksRemaining--;
             removeCurrentBlock(radius, centerX + scanX, centerY + scanY, centerZ + scanZ);
             advanceScan(radius);
         }
 
         if(scanComplete)
         {
-            resumeFluids();
-            if(controller != null)
+            resumeFluids(checksRemaining);
+            if(deferredFluids.isEmpty() && controller != null)
             {
                 controller.endExplosion();
             }
@@ -251,21 +261,33 @@ public class BlastAntimatter extends Blast
         return block instanceof BlockLiquid || block instanceof IFluidBlock || block.getMaterial().isLiquid();
     }
 
-    private void clearEarlyFlow()
+    private int clearEarlyFlow(int budget)
     {
-        // Random ticks and updates scheduled before the scan can still fill a freshly cleared face.
-        // Check just those faces before advancing, never the entire cleared volume.
-        for(Map.Entry<ChunkPosition, Integer> entry : deferredFluids.entrySet())
+        // Recheck each exposed face at most once this tick. A position can have several faces.
+        int checked = 0;
+        for(int left = deferredFluids.size(); left > 0 && checked < budget; left--)
         {
-            ChunkPosition pos = entry.getKey();
-            int faces = entry.getValue();
+            // Accessing a partial entry moves it behind neighbors updated since the last tick.
+            if(remainingFaces == 0 || deferredFluids.get(checkingFluid) == null)
+            {
+                checkingFluid = deferredFluids.keySet().iterator().next();
+                remainingFaces = deferredFluids.get(checkingFluid);
+            }
             for(ForgeDirection side : ForgeDirection.VALID_DIRECTIONS)
             {
-                if((faces & side.flag) == 0)
+                if((remainingFaces & side.flag) == 0)
                 {
                     continue;
                 }
-                int x = pos.chunkPosX + side.offsetX, y = pos.chunkPosY + side.offsetY, z = pos.chunkPosZ + side.offsetZ;
+                if(checked == budget)
+                {
+                    return checked;
+                }
+                remainingFaces &= ~side.flag;
+                checked++;
+                int x = checkingFluid.chunkPosX + side.offsetX;
+                int y = checkingFluid.chunkPosY + side.offsetY;
+                int z = checkingFluid.chunkPosZ + side.offsetZ;
                 if(!worldObj.blockExists(x, y, z))
                 {
                     continue;
@@ -278,19 +300,22 @@ public class BlastAntimatter extends Blast
                 }
             }
         }
+        return checked;
     }
 
-    private void resumeFluids()
+    private void resumeFluids(int budget)
     {
-        for(ChunkPosition pos : deferredFluids.keySet())
+        Iterator<ChunkPosition> positions = deferredFluids.keySet().iterator();
+        while(budget-- > 0 && positions.hasNext())
         {
+            ChunkPosition pos = positions.next();
+            positions.remove();
             int x = pos.chunkPosX, y = pos.chunkPosY, z = pos.chunkPosZ;
             if(worldObj.blockExists(x, y, z) && isLiquid(worldObj.getBlock(x, y, z)))
             {
                 worldObj.notifyBlockOfNeighborChange(x, y, z, Blocks.air);
             }
         }
-        deferredFluids.clear();
     }
 
     @Override
@@ -330,7 +355,7 @@ public class BlastAntimatter extends Blast
     {
         // Older saves lack the controller's age but record whether block processing began.
         entity.ticksExisted = Math.max(savedAge, scanInitialized || callCount > 0 ? 1 : 0);
-        if(scanComplete)
+        if(scanComplete && deferredFluids.isEmpty())
         {
             entity.endExplosion();
         }
@@ -353,6 +378,7 @@ public class BlastAntimatter extends Blast
         scanY = nbt.getInteger("antimatterScanY");
         scanZ = nbt.getInteger("antimatterScanZ");
         deferredFluids.clear();
+        remainingFaces = 0;
         int[] fluids = nbt.getIntArray("antimatterFluids");
         for(int i = 0; i + 3 < fluids.length; i += 4)
         {
