@@ -439,10 +439,20 @@ public class TileEntityQuantumEntangloporter extends TileEntityElectricBlock imp
 		return !hasFrequency() ? 0 : frequency.MAX_ENERGY;
 	}
 
+	private IOState getSideMode(TransmissionType type, ForgeDirection side)
+	{
+		if(!hasFrequency() || side == null || side == ForgeDirection.UNKNOWN)
+		{
+			return IOState.OFF;
+		}
+		return configComponent.getOutput(type, side.ordinal(), facing).ioState;
+	}
+
 	@Override
 	public int fill(ForgeDirection from, FluidStack resource, boolean doFill)
 	{
-		if(!hasFrequency() || resource == null || resource.amount <= 0 || frequency.storedFluid.getFluidAmount() >= frequency.storedFluid.getCapacity())
+		if(resource == null || resource.amount <= 0 || !canFill(from, resource.getFluid())
+				|| frequency.storedFluid.getFluidAmount() >= frequency.storedFluid.getCapacity())
 		{
 			return 0;
 		}
@@ -452,65 +462,46 @@ public class TileEntityQuantumEntangloporter extends TileEntityElectricBlock imp
 	@Override
 	public FluidStack drain(ForgeDirection from, FluidStack resource, boolean doDrain)
 	{
-		if(hasFrequency() && resource != null && resource.amount > 0 && resource.isFluidEqual(frequency.storedFluid.getFluid()))
+		if(resource != null && resource.amount > 0 && canDrain(from, resource.getFluid())
+				&& resource.isFluidEqual(frequency.storedFluid.getFluid()))
 		{
 			return frequency.storedFluid.drain(resource.amount, doDrain);
 		}
-		
 		return null;
 	}
 
 	@Override
 	public FluidStack drain(ForgeDirection from, int maxDrain, boolean doDrain)
 	{
-		if(hasFrequency() && maxDrain > 0)
-		{
-			return frequency.storedFluid.drain(maxDrain, doDrain);
-		}
-		
-		return null;
+		return maxDrain > 0 && canDrain(from, null) ? frequency.storedFluid.drain(maxDrain, doDrain) : null;
 	}
 
 	@Override
 	public boolean canFill(ForgeDirection from, Fluid fluid)
 	{
-		if(hasFrequency() && configComponent.getOutput(TransmissionType.FLUID, from.ordinal(), facing).ioState == IOState.INPUT)
-		{
-			return frequency.storedFluid.getFluid() == null || fluid == frequency.storedFluid.getFluid().getFluid();
-		}
-		
-		return false;
+		return getSideMode(TransmissionType.FLUID, from) == IOState.INPUT
+				&& (frequency.storedFluid.getFluid() == null || fluid == frequency.storedFluid.getFluid().getFluid());
 	}
 
 	@Override
 	public boolean canDrain(ForgeDirection from, Fluid fluid)
 	{
-		if(hasFrequency() && configComponent.getOutput(TransmissionType.FLUID, from.ordinal(), facing).ioState == IOState.OUTPUT)
-		{
-			return frequency.storedFluid.getFluid() == null || fluid == frequency.storedFluid.getFluid().getFluid();
-		}
-		
-		return false;
+		return getSideMode(TransmissionType.FLUID, from) == IOState.OUTPUT
+				&& (fluid == null || frequency.storedFluid.getFluid() == null || fluid == frequency.storedFluid.getFluid().getFluid());
 	}
 
 	@Override
 	public FluidTankInfo[] getTankInfo(ForgeDirection from)
 	{
-		if(hasFrequency())
-		{
-			if(configComponent.getOutput(TransmissionType.FLUID, from.ordinal(), facing).ioState != IOState.OFF)
-			{
-				return new FluidTankInfo[] {frequency.storedFluid.getInfo()};
-			}
-		}
-		
-		return PipeUtils.EMPTY;
+		return getSideMode(TransmissionType.FLUID, from) == IOState.OFF
+				? PipeUtils.EMPTY : new FluidTankInfo[] {frequency.storedFluid.getInfo()};
 	}
 
 	@Override
 	public int receiveGas(ForgeDirection side, GasStack stack, boolean doTransfer)
 	{
-		return !hasFrequency() ? 0 : frequency.storedGas.receive(stack, doTransfer);
+		return stack != null && stack.getGas() != null && canReceiveGas(side, stack.getGas())
+				? frequency.storedGas.receive(stack, doTransfer) : 0;
 	}
 
 	@Override
@@ -522,7 +513,7 @@ public class TileEntityQuantumEntangloporter extends TileEntityElectricBlock imp
 	@Override
 	public GasStack drawGas(ForgeDirection side, int amount, boolean doTransfer)
 	{
-		return !hasFrequency() ? null : frequency.storedGas.draw(amount, doTransfer);
+		return canDrawGas(side, null) ? frequency.storedGas.draw(amount, doTransfer) : null;
 	}
 
 	@Override
@@ -534,23 +525,14 @@ public class TileEntityQuantumEntangloporter extends TileEntityElectricBlock imp
 	@Override
 	public boolean canReceiveGas(ForgeDirection side, Gas type)
 	{
-		if(hasFrequency() && configComponent.getOutput(TransmissionType.GAS, side.ordinal(), facing).ioState == IOState.INPUT)
-		{
-			return frequency.storedGas.getGasType() == null || type == frequency.storedGas.getGasType();
-		}
-		
-		return false;
+		return getSideMode(TransmissionType.GAS, side) == IOState.INPUT && frequency.storedGas.canReceiveType(type);
 	}
 
 	@Override
 	public boolean canDrawGas(ForgeDirection side, Gas type)
 	{
-		if(hasFrequency() && configComponent.getOutput(TransmissionType.GAS, side.ordinal(), facing).ioState == IOState.OUTPUT)
-		{
-			return frequency.storedGas.getGasType() == null || type == frequency.storedGas.getGasType();
-		}
-		
-		return false;
+		return getSideMode(TransmissionType.GAS, side) == IOState.OUTPUT
+				&& (type == null || frequency.storedGas.getGasType() == null || type == frequency.storedGas.getGasType());
 	}
 
 	@Override
@@ -723,7 +705,7 @@ public class TileEntityQuantumEntangloporter extends TileEntityElectricBlock imp
 	@Override
 	public boolean canTubeConnect(ForgeDirection side) 
 	{
-		return hasFrequency() && configComponent.getOutput(TransmissionType.GAS, side.ordinal(), facing).ioState != IOState.OFF;
+		return getSideMode(TransmissionType.GAS, side) != IOState.OFF;
 	}
 	
 	private static final String[] methods = new String[] {"setFrequency"};
