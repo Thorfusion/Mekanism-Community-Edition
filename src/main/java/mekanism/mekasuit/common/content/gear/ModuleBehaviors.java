@@ -1,5 +1,7 @@
 package mekanism.mekasuit.common.content.gear;
 
+import java.util.HashSet;
+import java.util.Set;
 import mekanism.api.energy.IEnergizedItem;
 import mekanism.common.Mekanism;
 import mekanism.mekasuit.api.gear.IModuleBehavior;
@@ -13,6 +15,8 @@ import net.minecraft.item.ItemStack;
 
 /** Dispatch only committed changes, never validation or station progress checks. */
 public final class ModuleBehaviors {
+    private static final Set<ModuleType> reportedTickFailures = new HashSet<>();
+
     private ModuleBehaviors() {}
 
     static void changed(ItemStack host, ModuleType type, int delta) {
@@ -51,7 +55,16 @@ public final class ModuleBehaviors {
             long cost = module.getType().getEnergyCost();
             boolean free = cost == 0 || player.capabilities.isCreativeMode;
             if (free || item.getEnergy(host) >= cost) {
-                if (behavior.onServerTick(player, new InstalledModule(module)) && !free) {
+                boolean used;
+                try {
+                    used = behavior.onServerTick(player, new InstalledModule(module));
+                } catch (RuntimeException ex) {
+                    if (reportedTickFailures.add(module.getType())) {
+                        Mekanism.logger.error("Module tick callback failed for " + module.getType().getId(), ex);
+                    }
+                    continue;
+                }
+                if (used && !free) {
                     item.setEnergy(host, Math.max(0, item.getEnergy(host) - cost));
                 }
             }

@@ -26,6 +26,9 @@ public final class ItemChemicalToItemRecipeCE implements IPigmentRecipes.Paintin
         if (output.isEmpty()) {
             throw new IllegalArgumentException("Recipe output cannot be empty");
         }
+        if (output.getCount() > Math.min(64, output.getMaxStackSize())) {
+            throw new IllegalArgumentException("Painting result exceeds the output slot limit: " + id);
+        }
         if (duration <= 0) {
             throw new IllegalArgumentException("Recipe duration must be positive: " + duration);
         }
