@@ -182,6 +182,7 @@ import net.minecraftforge.fml.common.event.FMLInterModComms;
 import net.minecraftforge.fml.common.event.FMLPostInitializationEvent;
 import net.minecraftforge.fml.common.event.FMLPreInitializationEvent;
 import net.minecraftforge.fml.common.event.FMLServerStartingEvent;
+import net.minecraftforge.fml.common.event.FMLServerStoppedEvent;
 import net.minecraftforge.fml.common.event.FMLServerStoppingEvent;
 import net.minecraftforge.fml.common.eventhandler.SubscribeEvent;
 import net.minecraftforge.fml.common.network.NetworkRegistry;
@@ -746,16 +747,21 @@ public class Mekanism {
         playerState.clear();
         activeVibrators.clear();
         worldTickHandler.resetRegenChunks();
-        privateTeleporters.clear();
-        privateEntangloporters.clear();
         freeRunnerOn.clear();
 
         //Reset consistent managers
         MultiblockManager.reset();
-        FrequencyManager.reset();
         TransporterManager.reset();
         PathfinderCache.reset();
         TransmitterNetworkRegistry.reset();
+    }
+
+    @EventHandler
+    public void serverStopped(FMLServerStoppedEvent event) {
+        // Dirty frequency handlers are still serialized during the final world save.
+        privateTeleporters.clear();
+        privateEntangloporters.clear();
+        FrequencyManager.reset();
     }
 
     @EventHandler

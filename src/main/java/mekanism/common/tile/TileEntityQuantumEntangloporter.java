@@ -335,7 +335,9 @@ public class TileEntityQuantumEntangloporter extends TileEntityElectricBlock imp
                       && modeIndex < AccessMode.values().length) {
                     Frequency probe = new InventoryFrequency(name, owner).setAccessMode(AccessMode.values()[modeIndex]);
                     FrequencyManager manager = getManager(probe);
-                    if (manager != null) manager.remove(name, owner);
+                    if (manager != null) {
+                        manager.remove(probe);
+                    }
                 }
             }
             return;

@@ -5,15 +5,15 @@ import io.netty.buffer.ByteBuf;
 import java.lang.reflect.Constructor;
 import java.util.Arrays;
 import java.util.Collection;
+import java.util.HashMap;
 import java.util.HashSet;
 import java.util.Iterator;
 import java.util.List;
+import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
 import javax.annotation.Nonnull;
 
-import it.unimi.dsi.fastutil.ints.Int2ObjectMap;
-import it.unimi.dsi.fastutil.ints.Int2ObjectOpenHashMap;
 import mekanism.api.Coord4D;
 import mekanism.api.TileNetworkList;
 import mekanism.common.Mekanism;
@@ -34,7 +34,7 @@ public class FrequencyManager {
 
     private static Set<FrequencyManager> managers = new HashSet<>();
 
-    private Int2ObjectMap<Frequency> frequencies = new Int2ObjectOpenHashMap<>();
+    private final Map<Frequency, Frequency> frequencies = new HashMap<>();
 
     private FrequencyDataHandler dataHandler;
 
@@ -76,11 +76,13 @@ public class FrequencyManager {
             manager.frequencies.clear();
             manager.dataHandler = null;
         }
+        // Only the public and security managers are reused across worlds.
+        managers.removeIf(manager -> manager.ownerUUID != null);
         loaded = false;
     }
 
     public Frequency update(Coord4D coord, Frequency freq) {
-        Frequency iterFreq = frequencies.get(freq.hashCode());
+        Frequency iterFreq = frequencies.get(freq);
         if (iterFreq != null) {
             iterFreq.activeCoords.add(coord);
             dataHandler.markDirty();
@@ -90,20 +92,25 @@ public class FrequencyManager {
         return null;
     }
 
+    public boolean remove(Frequency frequency) {
+        if (frequencies.remove(frequency) == null) {
+            return false;
+        }
+        dataHandler.markDirty();
+        return true;
+    }
+
+    // Legacy packets could only select public or private channels.
     public void remove(String name, UUID owner) {
-        for (Iterator<Frequency> iter = getFrequencies().iterator(); iter.hasNext(); ) {
-            Frequency iterFreq = iter.next();
-            if (iterFreq.name.equals(name) && iterFreq.ownerUUID.equals(owner)) {
-                iter.remove();
-                dataHandler.markDirty();
-            }
+        if (owner != null) {
+            remove(new Frequency(name, owner).setPublic(ownerUUID == null));
         }
     }
 
     public void remove(String name) {
         for (Iterator<Frequency> iter = getFrequencies().iterator(); iter.hasNext(); ) {
             Frequency iterFreq = iter.next();
-            if (iterFreq.name.equals(name)) {
+            if (iterFreq.name.equals(name) && !iterFreq.isTrusted()) {
                 iter.remove();
                 dataHandler.markDirty();
             }
@@ -118,7 +125,7 @@ public class FrequencyManager {
     }
 
     public Frequency validateFrequency(UUID uuid, Coord4D coord, Frequency freq) {
-        Frequency iterFreq = frequencies.get(freq.hashCode());
+        Frequency iterFreq = frequencies.get(freq);
         if (iterFreq != null) {
             iterFreq.activeCoords.add(coord);
             dataHandler.markDirty();
@@ -128,7 +135,7 @@ public class FrequencyManager {
         if (SecurityUtils.canUseFrequency(freq, uuid)) {
             freq.activeCoords.add(coord);
             freq.valid = true;
-            frequencies.put(freq.hashCode(), freq);
+            frequencies.put(freq, freq);
             dataHandler.markDirty();
             return freq;
         }
@@ -155,7 +162,7 @@ public class FrequencyManager {
     }
 
     public void addFrequency(Frequency freq) {
-        frequencies.put(freq.hashCode(), freq);
+        frequencies.put(freq, freq);
         dataHandler.markDirty();
     }
 
@@ -234,7 +241,7 @@ public class FrequencyManager {
 
         public void syncManager() {
             if (loadedFrequencies != null) {
-                loadedFrequencies.forEach(frequency -> manager.frequencies.put(frequency.hashCode(), frequency));
+                loadedFrequencies.forEach(frequency -> manager.frequencies.put(frequency, frequency));
                 manager.ownerUUID = loadedOwner;
             }
         }

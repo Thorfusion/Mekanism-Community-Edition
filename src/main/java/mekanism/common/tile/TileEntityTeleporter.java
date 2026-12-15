@@ -491,7 +491,9 @@ public class TileEntityTeleporter extends TileEntityElectricBlock implements ICo
                       && modeIndex < AccessMode.values().length) {
                     Frequency probe = new Frequency(name, owner).setAccessMode(AccessMode.values()[modeIndex]);
                     FrequencyManager manager = getManager(probe);
-                    if (manager != null) manager.remove(name, owner);
+                    if (manager != null) {
+                        manager.remove(probe);
+                    }
                 }
             }
             return;

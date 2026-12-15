@@ -69,10 +69,14 @@ public class PacketPortableTeleporter implements IMessageHandler<PortableTelepor
                         break;
                     case DEL_FREQ:
                         FrequencyManager manager = getManager(message.frequency, player.getUniqueID(), world);
-                        if (manager != null && player.getUniqueID().equals(message.frequency.ownerUUID)) {
-                            manager.remove(message.frequency.name, player.getUniqueID());
+                        if (manager != null && player.getUniqueID().equals(message.frequency.ownerUUID) && manager.remove(message.frequency)) {
+                            Frequency.Identity selected = item.getFrequency(itemstack);
+                            if (selected != null && selected.name.equals(message.frequency.name)
+                                  && selected.accessMode == message.frequency.getAccessMode()
+                                  && (selected.ownerUUID == null || selected.ownerUUID.equals(message.frequency.ownerUUID))) {
+                                item.setFrequency(itemstack, null);
+                            }
                         }
-                        item.setFrequency(itemstack, null);
                         break;
                     case TELEPORT:
                         FrequencyManager manager2 = getManager(message.frequency, player.getUniqueID(), world);
