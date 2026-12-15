@@ -1083,6 +1083,8 @@ mekanism.configgui.ctgy.generators.mekasuit.tooltip=Solar and geothermal MekaSui
 mekanism.configgui.ctgy.generators.general=General Settings
 mekanism.configgui.ctgy.generators.generators=Generator Settings
 mekanism.configgui.ctgy.generators.generation=Generation Settings
+mekanism.configgui.ctgy.mekcegen=MEK:CE Generators Settings
+mekanism.configgui.ctgy.mekcegen.tooltip=Generator settings added by MEK:CE
 
 # Config Tooltips
 mekanism.configgui.ctgy.generators.general.tooltip=Settings regarding MekanismGenerators' general configuration

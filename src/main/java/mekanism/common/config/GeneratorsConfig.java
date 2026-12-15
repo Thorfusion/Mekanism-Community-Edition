@@ -19,6 +19,12 @@ public class GeneratorsConfig extends BaseConfig {
     // The released config packet is positional. Send newer generator options after all modules.
     private final BaseConfig additionalOptions = new BaseConfig() {};
 
+    private final BaseConfig upgradeOptions = new BaseConfig() {};
+    public final BooleanOption enableGeneratorUpgrades = new BooleanOption(upgradeOptions, "mekce_generation", "EnableGeneratorUpgrades", true,
+          "Allow upgrades in generators. When disabled, installed upgrades have no effect and can still be removed.");
+    public final IntOption generatorUpgradeModifier = new IntOption(upgradeOptions, "mekce_generation", "GeneratorUpgradeModifier", 10,
+          "Maximum generator output and storage multiplier at eight upgrades. Speed upgrades also increase fuel use. Set to 1 for no bonus.", 1, Integer.MAX_VALUE);
+
     public final DoubleOption advancedSolarGeneration = new DoubleOption(this, "generation", "AdvancedSolarGeneration", 300D,
           "Peak output for the Advanced Solar Generator. Note: It can go higher than this value in some extreme environments.");
 
@@ -118,9 +124,15 @@ public class GeneratorsConfig extends BaseConfig {
         validate();
     }
 
+    public void loadUpgradeOptions(Configuration config) {
+        upgradeOptions.load(config);
+        generatorUpgradeModifier.set(Math.max(1, generatorUpgradeModifier.val()));
+    }
+
     public void writeAdditionalOptions(ByteBuf data) {
         additionalOptions.write(data);
         fusionSteamTransferEfficiency.write(data);
+        upgradeOptions.write(data);
     }
 
     public void readAdditionalOptions(ByteBuf data) {
@@ -130,6 +142,9 @@ public class GeneratorsConfig extends BaseConfig {
             enableWindmillWhitelist.set(false);
         }
         readSteamTransferEfficiency(data);
+        if (data.isReadable(1 + Integer.BYTES)) {
+            upgradeOptions.read(data);
+        }
     }
 
     public void readSteamTransferEfficiency(ByteBuf data) {

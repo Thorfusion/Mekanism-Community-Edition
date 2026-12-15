@@ -8,6 +8,7 @@ import mekanism.common.Mekanism;
 import mekanism.common.Upgrade;
 import mekanism.common.base.IRedstoneControl;
 import mekanism.common.base.IUpgradeTile;
+import mekanism.common.config.GeneratorsConfig;
 import mekanism.common.config.MekanismConfig;
 import mekanism.common.integration.computer.IComputerIntegration;
 import mekanism.common.security.ISecurityTile;
@@ -40,6 +41,8 @@ public abstract class TileEntityGenerator extends TileEntityEffectsBlock impleme
 
     public TileComponentSecurity securityComponent = new TileComponentSecurity(this);
     private final TileComponentUpgrade upgradeComponent;
+    private final Upgrade generatorUpgrade;
+    private int cachedUpgradeModifier;
     protected double upgradeMultiplier = 1;
     private double burnRemainder;
 
@@ -56,9 +59,30 @@ public abstract class TileEntityGenerator extends TileEntityEffectsBlock impleme
         inventory = NonNullList.withSize(upgradeSlot + 1, ItemStack.EMPTY);
         upgradeComponent = new TileComponentUpgrade(this, upgradeSlot);
         upgradeComponent.clearSupportedTypes();
-        upgradeComponent.setSupported(upgrade);
+        generatorUpgrade = upgrade;
+        refreshUpgradeSettings();
         output = out;
         controlType = RedstoneControl.DISABLED;
+    }
+
+    // Zero disables installation. A modifier of one still allows upgrades with no bonus.
+    private static int configuredUpgradeModifier() {
+        GeneratorsConfig config = MekanismConfig.current().generators;
+        return config.enableGeneratorUpgrades.val() ? Math.max(1, config.generatorUpgradeModifier.val()) : 0;
+    }
+
+    @Override
+    public int getUpgradeModifier() {
+        return Math.max(1, configuredUpgradeModifier());
+    }
+
+    private void refreshUpgradeSettings() {
+        int modifier = configuredUpgradeModifier();
+        if (cachedUpgradeModifier != modifier) {
+            cachedUpgradeModifier = modifier;
+            upgradeComponent.setSupported(generatorUpgrade, modifier > 0);
+            recalculateUpgradables(generatorUpgrade);
+        }
     }
 
     @Override
@@ -73,14 +97,14 @@ public abstract class TileEntityGenerator extends TileEntityEffectsBlock impleme
 
     @Override
     public void recalculateUpgradables(Upgrade upgrade) {
-        if (upgradeComponent.supports(upgrade)) {
+        if (upgrade == generatorUpgrade) {
             upgradeMultiplier = getUpgradeMultiplier(upgrade, upgradeComponent.getUpgrades(upgrade));
             maxEnergy = BASE_MAX_ENERGY * upgradeMultiplier;
         }
     }
 
     public static double getUpgradeMultiplier(Upgrade upgrade, int count) {
-        return Math.pow(MekanismConfig.current().general.maxUpgradeMultiplier.val(), (float) count / upgrade.getMax());
+        return Math.pow(Math.max(1, configuredUpgradeModifier()), (float) count / upgrade.getMax());
     }
 
     // Only carry the fractional rate. Blocked generators must not bank unused work.
@@ -99,6 +123,7 @@ public abstract class TileEntityGenerator extends TileEntityEffectsBlock impleme
 
     @Override
     public void onUpdate() {
+        refreshUpgradeSettings();
         super.onUpdate();
         if (!world.isRemote) {
             if (MekanismConfig.current().general.destroyDisabledBlocks.val()) {
