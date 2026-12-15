@@ -1,6 +1,6 @@
 {
   "type": "mekanism:ore_shaped",
-  "pattern": [" G ", "AIA", " G "],
+  "pattern": [" A ", "GIG", " A "],
   "key": {
     "G": {"type": "forge:ore_dict", "ore": "blockGlass"},
     "A": {"type": "forge:ore_dict", "ore": "alloyAdvanced"},
