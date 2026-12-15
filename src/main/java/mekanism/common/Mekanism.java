@@ -818,6 +818,9 @@ public class Mekanism {
 
     @EventHandler
     public void init(FMLInitializationEvent event) {
+        // Let Forestry register its placeable biomass block before binding our gas to the Forge fluid.
+        MekanismFluids.Biomass.registerFluid();
+
         //Register the mod's world generators
         GameRegistry.registerWorldGenerator(genHandler, 1);
 

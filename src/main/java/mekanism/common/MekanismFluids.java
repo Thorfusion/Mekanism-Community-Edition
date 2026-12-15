@@ -59,7 +59,7 @@ public class MekanismFluids {
         GasRegistry.register(FusionFuel).registerFluid("liquidfusionfuel");
         GasRegistry.register(Lithium).registerFluid("liquidlithium");
 
-        Biomass = registerBiofuelGas("biomass", "liquidbiomass").registerFluid();
+        Biomass = registerBiofuelGas("biomass", "liquidbiomass");
         Bioethanol = registerBiofuelGas("bioethanol", "liquidethanol").registerFluid();
         Molasse = registerBiofuelGas("molasse", "liquidmolasse").setVisible(false);
 
