@@ -12,6 +12,7 @@ import mekanism.common.Upgrade;
 import mekanism.common.base.ITileComponent;
 import mekanism.common.base.IUpgradeItem;
 import mekanism.common.tile.prefab.TileEntityContainerBlock;
+import net.minecraft.item.ItemStack;
 import net.minecraft.nbt.NBTTagCompound;
 
 public class TileComponentUpgrade implements ITileComponent {
@@ -65,7 +66,6 @@ public class TileComponentUpgrade implements ITileComponent {
                         addUpgrade(type);
                         tileEntity.inventory.get(upgradeSlot).shrink(1);
                         Mekanism.packetHandler.sendUpdatePacket(tileEntity);
-                        tileEntity.markDirty();
                     }
                 } else {
                     upgradeTicks = 0;
@@ -98,6 +98,7 @@ public class TileComponentUpgrade implements ITileComponent {
     public void addUpgrade(Upgrade upgrade) {
         upgrades.put(upgrade, Math.min(upgrade.getMax(), getUpgrades(upgrade) + 1));
         tileEntity.recalculateUpgradables(upgrade);
+        tileEntity.markDirty();
     }
 
     public void removeUpgrade(Upgrade upgrade) {
@@ -106,6 +107,7 @@ public class TileComponentUpgrade implements ITileComponent {
             upgrades.remove(upgrade);
         }
         tileEntity.recalculateUpgradables(upgrade);
+        tileEntity.markDirty();
     }
 
     public void setSupported(Upgrade upgrade) {
@@ -122,6 +124,10 @@ public class TileComponentUpgrade implements ITileComponent {
 
     public boolean supports(Upgrade upgrade) {
         return supported.contains(upgrade);
+    }
+
+    public boolean supportsItem(ItemStack stack) {
+        return stack.getItem() instanceof IUpgradeItem && supports(((IUpgradeItem) stack.getItem()).getUpgradeType(stack));
     }
 
     public Set<Upgrade> getInstalledTypes() {

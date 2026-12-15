@@ -12,6 +12,7 @@ import mekanism.api.gas.IGasHandler;
 import mekanism.api.gas.IGasItem;
 import mekanism.common.MekanismFluids;
 import mekanism.common.MekanismItems;
+import mekanism.common.Upgrade;
 import mekanism.common.base.FluidHandlerWrapper;
 import mekanism.common.base.IComparatorSupport;
 import mekanism.common.base.IFluidHandlerWrapper;
@@ -29,7 +30,6 @@ import net.minecraft.inventory.Container;
 import net.minecraft.item.ItemStack;
 import net.minecraft.nbt.NBTTagCompound;
 import net.minecraft.util.EnumFacing;
-import net.minecraft.util.NonNullList;
 import net.minecraftforge.common.capabilities.Capability;
 import net.minecraftforge.fluids.FluidStack;
 import net.minecraftforge.fluids.FluidTankInfo;
@@ -45,12 +45,12 @@ public class TileEntityBioGenerator extends TileEntityGenerator implements IGasH
     public FluidSlot bioFuelSlot = new FluidSlot(24000, -1);
     private final GasTank fuelTank = new GasTank(18000);
     private int ticksOnCurrentUnit;
+    public double producingEnergy;
 
     private int currentRedstoneLevel;
 
     public TileEntityBioGenerator() {
-        super("bio", "BioGenerator", 160000, MekanismConfig.current().generators.bioGeneration.val() * 2);
-        inventory = NonNullList.withSize(2, ItemStack.EMPTY);
+        super("bio", "BioGenerator", 160000, MekanismConfig.current().generators.bioGeneration.val() * 2, Upgrade.SPEED);
     }
 
     @Override
@@ -62,31 +62,36 @@ public class TileEntityBioGenerator extends TileEntityGenerator implements IGasH
         }
         ChargeUtils.charge(1, this);
         fillFromItem();
-        boolean running = canOperate();
-        setActive(running);
         GeneratorsConfig config = MekanismConfig.current().generators;
         Gas gas = getFuelGas();
         double generation = config.bioGeneration.val() * (gas == MekanismFluids.Bioethanol ? config.ethanolMultiplier.val() : 1);
         output = generation * 2;
-        if (running) {
-            if (gas == null) {
-                bioFuelSlot.setFluid(bioFuelSlot.fluidStored - 1);
-            } else {
-                int extraTicks = gas == MekanismFluids.Bioethanol ? config.ethanolDuration.val() : config.biogasDuration.val();
-                if (ticksOnCurrentUnit >= extraTicks) {
-                    fuelTank.draw(1, true);
-                    ticksOnCurrentUnit = 0;
-                } else {
-                    ticksOnCurrentUnit++;
-                }
-            }
-            setEnergy(electricityStored + generation);
+        int ticks = canOperate() && generation > 0 ? burnFuel(gas, generation, config) : 0;
+        producingEnergy = generation * ticks;
+        setActive(ticks > 0);
+        if (ticks > 0) {
+            setEnergy(getEnergy() + producingEnergy);
         }
         int newRedstoneLevel = getRedstoneLevel();
         if (newRedstoneLevel != currentRedstoneLevel) {
             world.updateComparatorOutputLevel(pos, getBlockType());
             currentRedstoneLevel = newRedstoneLevel;
         }
+    }
+
+    private int burnFuel(Gas gas, double generation, GeneratorsConfig config) {
+        if (gas == null) {
+            int ticks = getBurnTicks(1, bioFuelSlot.fluidStored, generation, true);
+            bioFuelSlot.setFluid(bioFuelSlot.fluidStored - ticks);
+            return ticks;
+        }
+        long duration = 1L + Math.max(0, gas == MekanismFluids.Bioethanol ? config.ethanolDuration.val() : config.biogasDuration.val());
+        long progress = Math.min(ticksOnCurrentUnit, duration - 1);
+        int ticks = getBurnTicks(1, fuelTank.getStored() * duration - progress, generation, true);
+        progress += ticks;
+        fuelTank.draw((int) (progress / duration), true);
+        ticksOnCurrentUnit = (int) (progress % duration);
+        return ticks;
     }
 
     private static boolean reworkedBiofuel() {
@@ -151,7 +156,7 @@ public class TileEntityBioGenerator extends TileEntityGenerator implements IGasH
             FluidStack fluid = FluidUtil.getFluidContained(stack);
             return fluid != null && fluid.getFluid() == MekanismFluids.Bioethanol.getFluid();
         }
-        return slotID == 1 && ChargeUtils.canBeCharged(stack);
+        return slotID == 1 ? ChargeUtils.canBeCharged(stack) : super.isItemValidForSlot(slotID, stack);
     }
 
     @Override
@@ -173,7 +178,7 @@ public class TileEntityBioGenerator extends TileEntityGenerator implements IGasH
 
     @Override
     public boolean canOperate() {
-        return electricityStored < BASE_MAX_ENERGY && getFuelStored() > 0 && MekanismUtils.canFunction(this);
+        return electricityStored < getMaxEnergy() && getFuelStored() > 0 && MekanismUtils.canFunction(this);
     }
 
     @Override
@@ -226,6 +231,7 @@ public class TileEntityBioGenerator extends TileEntityGenerator implements IGasH
             if (dataStream.isReadable()) {
                 TileUtils.readTankData(dataStream, fuelTank);
                 output = dataStream.readDouble();
+                producingEnergy = dataStream.isReadable(8) ? dataStream.readDouble() : 0;
             } else {
                 fuelTank.setGas(null);
                 output = MekanismConfig.current().generators.bioGeneration.val() * 2;
@@ -239,6 +245,7 @@ public class TileEntityBioGenerator extends TileEntityGenerator implements IGasH
         data.add(bioFuelSlot.fluidStored);
         TileUtils.addTankData(data, fuelTank);
         data.add(output);
+        data.add(producingEnergy);
         return data;
     }
 
@@ -253,11 +260,11 @@ public class TileEntityBioGenerator extends TileEntityGenerator implements IGasH
             case 0:
                 return new Object[]{electricityStored};
             case 1:
-                return new Object[]{output};
+                return new Object[]{getMaxOutput()};
             case 2:
-                return new Object[]{BASE_MAX_ENERGY};
+                return new Object[]{getMaxEnergy()};
             case 3:
-                return new Object[]{BASE_MAX_ENERGY - electricityStored};
+                return new Object[]{getMaxEnergy() - electricityStored};
             case 4:
                 return new Object[]{getFuelStored()};
             case 5:

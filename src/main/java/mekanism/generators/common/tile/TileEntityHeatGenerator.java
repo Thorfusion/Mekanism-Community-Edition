@@ -5,6 +5,7 @@ import javax.annotation.Nonnull;
 import mekanism.api.Coord4D;
 import mekanism.api.IHeatTransfer;
 import mekanism.api.TileNetworkList;
+import mekanism.common.Upgrade;
 import mekanism.common.base.FluidHandlerWrapper;
 import mekanism.common.base.IComparatorSupport;
 import mekanism.common.base.IFluidHandlerWrapper;
@@ -26,7 +27,6 @@ import net.minecraft.nbt.NBTTagCompound;
 import net.minecraft.tileentity.TileEntity;
 import net.minecraft.tileentity.TileEntityFurnace;
 import net.minecraft.util.EnumFacing;
-import net.minecraft.util.NonNullList;
 import net.minecraft.util.math.BlockPos;
 import net.minecraftforge.common.capabilities.Capability;
 import net.minecraftforge.fluids.FluidRegistry;
@@ -54,8 +54,7 @@ public class TileEntityHeatGenerator extends TileEntityGenerator implements IFlu
     private int currentRedstoneLevel;
 
     public TileEntityHeatGenerator() {
-        super("heat", "HeatGenerator", 160000, MekanismConfig.current().generators.heatGeneration.val() * 2);
-        inventory = NonNullList.withSize(2, ItemStack.EMPTY);
+        super("heat", "HeatGenerator", 160000, MekanismConfig.current().generators.heatGeneration.val() * 2, Upgrade.SPEED);
     }
 
     @Override
@@ -85,18 +84,25 @@ public class TileEntityHeatGenerator extends TileEntityGenerator implements IFlu
 
             double prev = getEnergy();
             transferHeatTo(getBoost());
-            if (canOperate()) {
-                setActive(true);
-                lavaTank.drain(10, true);
-                transferHeatTo(MekanismConfig.current().generators.heatGeneration.val());
-            } else {
-                setActive(false);
+            double heat = MekanismConfig.current().generators.heatGeneration.val();
+            int ticks = canOperate() && heat > 0 ? getBurnTicks(1, lavaTank.getFluidAmount() / 10, heat, true) : 0;
+            setActive(ticks > 0);
+            if (ticks > 0) {
+                lavaTank.drain(ticks * 10, true);
             }
 
-            double[] loss = simulateHeat();
-            applyTemperatureChange();
-            lastTransferLoss = loss[0];
-            lastEnvironmentLoss = loss[1];
+            // Run normal burn cycles. Combining the heat would also increase Carnot efficiency.
+            lastTransferLoss = 0;
+            lastEnvironmentLoss = 0;
+            for (int cycle = 0; cycle < Math.max(1, ticks); cycle++) {
+                if (ticks > 0) {
+                    transferHeatTo(heat);
+                }
+                double[] loss = simulateHeat();
+                applyTemperatureChange();
+                lastTransferLoss += loss[0];
+                lastEnvironmentLoss += loss[1];
+            }
             producingEnergy = getEnergy() - prev;
 
             int newRedstoneLevel = getRedstoneLevel();
@@ -118,12 +124,12 @@ public class TileEntityHeatGenerator extends TileEntityGenerator implements IFlu
         } else if (slotID == 1) {
             return ChargeUtils.canBeCharged(itemstack);
         }
-        return true;
+        return super.isItemValidForSlot(slotID, itemstack);
     }
 
     @Override
     public boolean canOperate() {
-        return electricityStored < BASE_MAX_ENERGY && lavaTank.getFluid() != null && lavaTank.getFluid().amount >= 10 && MekanismUtils.canFunction(this);
+        return electricityStored < getMaxEnergy() && lavaTank.getFluidAmount() >= 10 && MekanismUtils.canFunction(this);
     }
 
     @Override
@@ -229,11 +235,11 @@ public class TileEntityHeatGenerator extends TileEntityGenerator implements IFlu
             case 0:
                 return new Object[]{electricityStored};
             case 1:
-                return new Object[]{output};
+                return new Object[]{getMaxOutput()};
             case 2:
-                return new Object[]{BASE_MAX_ENERGY};
+                return new Object[]{getMaxEnergy()};
             case 3:
-                return new Object[]{BASE_MAX_ENERGY - electricityStored};
+                return new Object[]{getMaxEnergy() - electricityStored};
             case 4:
                 return new Object[]{lavaTank.getFluid() != null ? lavaTank.getFluid().amount : 0};
             case 5:

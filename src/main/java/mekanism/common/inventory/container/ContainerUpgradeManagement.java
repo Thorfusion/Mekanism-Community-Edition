@@ -69,7 +69,7 @@ public class ContainerUpgradeManagement extends Container {
             stack = slotStack.copy();
             if (slotStack.getItem() instanceof IUpgradeItem) {
                 if (slotID != 0) {
-                    if (!mergeItemStack(slotStack, 0, 1, false)) {
+                    if (!getSlot(0).isItemValid(slotStack) || !mergeItemStack(slotStack, 0, 1, false)) {
                         return ItemStack.EMPTY;
                     }
                 } else if (!mergeItemStack(slotStack, 1, inventorySlots.size(), true)) {

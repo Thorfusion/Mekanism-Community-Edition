@@ -1,6 +1,7 @@
 package mekanism.common.inventory.slot;
 
 import mekanism.common.base.IUpgradeItem;
+import mekanism.common.base.IUpgradeTile;
 import net.minecraft.inventory.IInventory;
 import net.minecraft.inventory.Slot;
 import net.minecraft.item.ItemStack;
@@ -13,6 +14,7 @@ public class SlotMachineUpgrade extends Slot {
 
     @Override
     public boolean isItemValid(ItemStack itemstack) {
-        return itemstack.getItem() instanceof IUpgradeItem;
+        return inventory instanceof IUpgradeTile ? ((IUpgradeTile) inventory).getComponent().supportsItem(itemstack)
+            : itemstack.getItem() instanceof IUpgradeItem;
     }
 }

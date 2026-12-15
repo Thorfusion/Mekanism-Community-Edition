@@ -4,13 +4,13 @@ import io.netty.buffer.ByteBuf;
 import javax.annotation.Nonnull;
 import mekanism.api.Coord4D;
 import mekanism.api.TileNetworkList;
+import mekanism.common.Upgrade;
 import mekanism.common.base.IBoundingBlock;
 import mekanism.common.config.MekanismConfig;
 import mekanism.common.util.ChargeUtils;
 import mekanism.common.util.MekanismUtils;
 import net.minecraft.item.ItemStack;
 import net.minecraft.util.EnumFacing;
-import net.minecraft.util.NonNullList;
 
 public class TileEntityWindGenerator extends TileEntityGenerator implements IBoundingBlock {
 
@@ -25,8 +25,7 @@ public class TileEntityWindGenerator extends TileEntityGenerator implements IBou
     private boolean isBlacklistDimension = false;
 
     public TileEntityWindGenerator() {
-        super("wind", "WindGenerator", 200000, MekanismConfig.current().generators.windGenerationMax.val() * 2);
-        inventory = NonNullList.withSize(SLOTS.length, ItemStack.EMPTY);
+        super("wind", "WindGenerator", 200000, MekanismConfig.current().generators.windGenerationMax.val() * 2, Upgrade.ENERGY);
     }
 
     @Override
@@ -39,6 +38,10 @@ public class TileEntityWindGenerator extends TileEntityGenerator implements IBou
         }
     }
 
+    public double getProduction() {
+        return getActive() ? MekanismConfig.current().generators.windGenerationMin.val() * currentMultiplier * upgradeMultiplier : 0;
+    }
+
     @Override
     public void onUpdate() {
         super.onUpdate();
@@ -48,10 +51,10 @@ public class TileEntityWindGenerator extends TileEntityGenerator implements IBou
             if (ticker % 20 == 0) {
                 updateDimensionRule();
                 currentMultiplier = getMultiplier();
-                setActive(currentMultiplier > 0);
             }
-            if (getActive()) {
-                setEnergy(electricityStored + (MekanismConfig.current().generators.windGenerationMin.val() * currentMultiplier));
+            setActive(currentMultiplier > 0 && MekanismUtils.canFunction(this));
+            if (getActive() && getEnergy() < getMaxEnergy()) {
+                setEnergy(electricityStored + getProduction());
             }
         } else if (getActive()) {
             angle = (angle + (getPos().getY() + 4F) / SPEED_SCALED) % 360;
@@ -105,11 +108,11 @@ public class TileEntityWindGenerator extends TileEntityGenerator implements IBou
             case 0:
                 return new Object[]{electricityStored};
             case 1:
-                return new Object[]{isBlacklistDimension ? 0D : output};
+                return new Object[]{isBlacklistDimension ? 0D : getMaxOutput()};
             case 2:
-                return new Object[]{BASE_MAX_ENERGY};
+                return new Object[]{getMaxEnergy()};
             case 3:
-                return new Object[]{BASE_MAX_ENERGY - electricityStored};
+                return new Object[]{getMaxEnergy() - electricityStored};
             case 4:
                 return new Object[]{getMultiplier()};
             default:
@@ -119,7 +122,7 @@ public class TileEntityWindGenerator extends TileEntityGenerator implements IBou
 
     @Override
     public boolean canOperate() {
-        return electricityStored < BASE_MAX_ENERGY && getMultiplier() > 0 && MekanismUtils.canFunction(this);
+        return electricityStored < getMaxEnergy() && getMultiplier() > 0 && MekanismUtils.canFunction(this);
     }
 
     @Override
@@ -175,6 +178,6 @@ public class TileEntityWindGenerator extends TileEntityGenerator implements IBou
 
     @Override
     public boolean isItemValidForSlot(int slot, @Nonnull ItemStack stack) {
-        return ChargeUtils.canBeCharged(stack);
+        return slot == 0 ? ChargeUtils.canBeCharged(stack) : super.isItemValidForSlot(slot, stack);
     }
 }

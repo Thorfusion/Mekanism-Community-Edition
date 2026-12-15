@@ -3,13 +3,13 @@ package mekanism.generators.common.tile;
 import io.netty.buffer.ByteBuf;
 import javax.annotation.Nonnull;
 import mekanism.api.TileNetworkList;
+import mekanism.common.Upgrade;
 import mekanism.common.config.MekanismConfig;
 import mekanism.common.util.ChargeUtils;
 import mekanism.common.util.MekanismUtils;
 import micdoodle8.mods.galacticraft.api.world.ISolarLevel;
 import net.minecraft.item.ItemStack;
 import net.minecraft.util.EnumFacing;
-import net.minecraft.util.NonNullList;
 import net.minecraft.world.biome.Biome;
 import net.minecraftforge.fml.common.FMLCommonHandler;
 
@@ -26,8 +26,7 @@ public class TileEntitySolarGenerator extends TileEntityGenerator {
     }
 
     public TileEntitySolarGenerator(String name, double maxEnergy, double output) {
-        super("solar", name, maxEnergy, output);
-        inventory = NonNullList.withSize(1, ItemStack.EMPTY);
+        super("solar", name, maxEnergy, output, Upgrade.ENERGY);
     }
 
     public boolean canSeeSun() {
@@ -102,7 +101,7 @@ public class TileEntitySolarGenerator extends TileEntityGenerator {
         if (slotID == 0) {
             return ChargeUtils.canBeCharged(itemstack);
         }
-        return true;
+        return super.isItemValidForSlot(slotID, itemstack);
     }
 
     @Override
@@ -125,7 +124,7 @@ public class TileEntitySolarGenerator extends TileEntityGenerator {
         if (needsRainCheck && (world.isRaining() || world.isThundering())) {
             production *= 0.2;
         }
-        return production;
+        return production * upgradeMultiplier;
     }
 
     public String getEfficiencyStr() {
@@ -143,11 +142,11 @@ public class TileEntitySolarGenerator extends TileEntityGenerator {
             case 0:
                 return new Object[]{electricityStored};
             case 1:
-                return new Object[]{output};
+                return new Object[]{getMaxOutput()};
             case 2:
-                return new Object[]{BASE_MAX_ENERGY};
+                return new Object[]{getMaxEnergy()};
             case 3:
-                return new Object[]{BASE_MAX_ENERGY - electricityStored};
+                return new Object[]{getMaxEnergy() - electricityStored};
             case 4:
                 return new Object[]{seesSun};
             default:
@@ -191,6 +190,6 @@ public class TileEntitySolarGenerator extends TileEntityGenerator {
 
     @Override
     public double getMaxOutput() {
-        return peakOutput;
+        return peakOutput * upgradeMultiplier;
     }
 }

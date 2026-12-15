@@ -3,14 +3,15 @@ package mekanism.generators.common.block;
 import java.util.Random;
 import javax.annotation.Nonnull;
 import mekanism.api.IMekWrench;
-import mekanism.api.energy.IEnergizedItem;
 import mekanism.common.Mekanism;
 import mekanism.common.base.IActiveState;
 import mekanism.common.base.IBoundingBlock;
 import mekanism.common.base.IComparatorSupport;
+import mekanism.common.base.IMachineGui;
 import mekanism.common.base.ISustainedData;
 import mekanism.common.base.ISustainedInventory;
 import mekanism.common.base.ISustainedTank;
+import mekanism.common.base.IUpgradeTile;
 import mekanism.common.block.BlockMekanismContainer;
 import mekanism.common.block.states.BlockStateFacing;
 import mekanism.common.config.MekanismConfig;
@@ -22,6 +23,7 @@ import mekanism.common.tile.TileEntityMultiblock;
 import mekanism.common.tile.prefab.TileEntityBasicBlock;
 import mekanism.common.tile.prefab.TileEntityContainerBlock;
 import mekanism.common.tile.prefab.TileEntityElectricBlock;
+import mekanism.common.util.ItemDataUtils;
 import mekanism.common.util.MekanismUtils;
 import mekanism.common.util.SecurityUtils;
 import mekanism.generators.common.GeneratorsBlocks;
@@ -30,6 +32,7 @@ import mekanism.generators.common.MekanismGenerators;
 import mekanism.generators.common.block.states.BlockStateGenerator;
 import mekanism.generators.common.block.states.BlockStateGenerator.GeneratorBlock;
 import mekanism.generators.common.block.states.BlockStateGenerator.GeneratorType;
+import mekanism.generators.common.item.ItemBlockGenerator;
 import mekanism.generators.common.tile.TileEntitySolarGenerator;
 import mekanism.generators.common.tile.turbine.TileEntityTurbineRotor;
 import net.minecraft.block.Block;
@@ -68,7 +71,7 @@ import net.minecraftforge.fml.relauncher.SideOnly;
  *
  * @author AidanBrady
  */
-public abstract class BlockGenerator extends BlockMekanismContainer {
+public abstract class BlockGenerator extends BlockMekanismContainer implements IMachineGui {
 
     private static final AxisAlignedBB SOLAR_BOUNDS = new AxisAlignedBB(0.0F, 0.0F, 0.0F, 1.0F, 0.7F, 1.0F);
     private static final AxisAlignedBB ROTOR_BOUNDS = new AxisAlignedBB(0.375F, 0.0F, 0.375F, 0.625F, 1.0F, 0.625F);
@@ -371,7 +374,7 @@ public abstract class BlockGenerator extends BlockMekanismContainer {
         if (guiId != -1 && tileEntity != null) {
             if (!entityplayer.isSneaking()) {
                 if (SecurityUtils.canAccess(entityplayer, tileEntity)) {
-                    entityplayer.openGui(MekanismGenerators.instance, guiId, world, pos.getX(), pos.getY(), pos.getZ());
+                    openMachineGui(entityplayer, world, pos);
                 } else {
                     SecurityUtils.displayNoAccess(entityplayer);
                 }
@@ -379,6 +382,14 @@ public abstract class BlockGenerator extends BlockMekanismContainer {
             }
         }
         return false;
+    }
+
+    @Override
+    public void openMachineGui(EntityPlayer player, World world, BlockPos pos) {
+        GeneratorType type = GeneratorType.get(world.getBlockState(pos));
+        if (type != null && type.guiId != -1) {
+            player.openGui(MekanismGenerators.instance, type.guiId, world, pos.getX(), pos.getY(), pos.getZ());
+        }
     }
 
     @Override
@@ -476,9 +487,11 @@ public abstract class BlockGenerator extends BlockMekanismContainer {
             }
         }
 
+        if (tileEntity instanceof IUpgradeTile) {
+            ((IUpgradeTile) tileEntity).getComponent().write(ItemDataUtils.getDataMap(itemStack));
+        }
         if (tileEntity instanceof TileEntityElectricBlock) {
-            IEnergizedItem electricItem = (IEnergizedItem) itemStack.getItem();
-            electricItem.setEnergy(itemStack, ((TileEntityElectricBlock) tileEntity).electricityStored);
+            ItemBlockGenerator.saveEnergy(itemStack, ((TileEntityElectricBlock) tileEntity).getEnergy());
         }
         if (tileEntity instanceof TileEntityContainerBlock && ((TileEntityContainerBlock) tileEntity).handleInventory()) {
             ISustainedInventory inventory = (ISustainedInventory) itemStack.getItem();
