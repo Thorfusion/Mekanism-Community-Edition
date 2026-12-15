@@ -7,6 +7,7 @@ import mekanism.api.MekanismConfig.machines;
 import mekanism.api.MekanismConfig.usage;
 import mekanism.api.MekanismConfig.recipes;
 import mekanism.api.MekanismConfig.mekce;
+import mekanism.api.MekanismConfig.mekce_generators;
 import mekanism.api.gas.Gas;
 import mekanism.api.gas.GasRegistry;
 import mekanism.api.util.UnitDisplayUtils.EnergyType;
@@ -250,6 +251,8 @@ public class PacketConfigSync implements IMessageHandler<ConfigSyncMessage, IMes
 				{
 					ByteBufUtils.writeUTF8String(dataStream, gas.getName());
 				}
+				dataStream.writeBoolean(mekce_generators.enableGeneratorUpgrades);
+				dataStream.writeInt(mekce_generators.generatorUpgradeModifier);
 			} catch(Exception e) {
 				e.printStackTrace();
 			}
@@ -480,6 +483,9 @@ public class PacketConfigSync implements IMessageHandler<ConfigSyncMessage, IMes
 					}
 				}
 			}
+			boolean hasGeneratorUpgrades = dataStream.readableBytes() >= 5;
+			mekce_generators.enableGeneratorUpgrades = !hasGeneratorUpgrades || dataStream.readBoolean();
+			mekce_generators.generatorUpgradeModifier = hasGeneratorUpgrades ? Math.max(1, dataStream.readInt()) : 10;
 			if(!gasRegistryMismatch)
 			{
 				Mekanism.proxy.onConfigSync(true);

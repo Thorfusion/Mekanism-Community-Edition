@@ -202,6 +202,8 @@ public class MekanismConfig
 		public static int ethanolDuration;
 		public static int biogasDuration;
 		public static double ethanolMultiplier;
+		public static boolean enableGeneratorUpgrades = true;
+		public static int generatorUpgradeModifier = 10;
 		public static boolean enableWindmillWhitelist;
 		public static List<String> winddimensionids;
 		public static double laserHeatCoefficient;

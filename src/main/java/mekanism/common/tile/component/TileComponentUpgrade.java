@@ -123,6 +123,10 @@ public class TileComponentUpgrade implements ITileComponent
 	
 	public void addUpgrade(Upgrade upgrade)
 	{
+		if(!supports(upgrade))
+		{
+			return;
+		}
 		upgrades.put(upgrade, Math.min(upgrade.getMax(), getUpgrades(upgrade)+1));
 
 		tileEntity.recalculateUpgradables(upgrade);

@@ -7,6 +7,7 @@ import java.util.EnumSet;
 
 import mekanism.api.Coord4D;
 import mekanism.api.MekanismConfig.general;
+import mekanism.api.MekanismConfig.mekce_generators;
 import mekanism.api.Range4D;
 import mekanism.client.sound.ISoundSource;
 import mekanism.common.Mekanism;
@@ -49,6 +50,8 @@ public abstract class TileEntityGenerator extends TileEntityNoisyElectricBlock i
 	
 	public TileComponentSecurity securityComponent = new TileComponentSecurity(this);
 	private final TileComponentUpgrade upgradeComponent;
+	private final Upgrade generatorUpgrade;
+	private int cachedUpgradeModifier;
 	protected double upgradeMultiplier = 1;
 	private double burnRemainder;
 
@@ -66,10 +69,34 @@ public abstract class TileEntityGenerator extends TileEntityNoisyElectricBlock i
 		inventory = new ItemStack[upgradeSlot + 1];
 		upgradeComponent = new TileComponentUpgrade(this, upgradeSlot);
 		upgradeComponent.clearSupportedTypes();
-		upgradeComponent.setSupported(upgrade);
+		generatorUpgrade = upgrade;
+		refreshUpgradeSettings();
 		output = out;
 		isActive = false;
 		controlType = RedstoneControl.DISABLED;
+	}
+
+	// Zero disables installation. A modifier of one still allows upgrades with no bonus.
+	private static int configuredUpgradeModifier()
+	{
+		return mekce_generators.enableGeneratorUpgrades ? Math.max(1, mekce_generators.generatorUpgradeModifier) : 0;
+	}
+
+	@Override
+	public int getUpgradeModifier()
+	{
+		return Math.max(1, configuredUpgradeModifier());
+	}
+
+	private void refreshUpgradeSettings()
+	{
+		int modifier = configuredUpgradeModifier();
+		if(cachedUpgradeModifier != modifier)
+		{
+			cachedUpgradeModifier = modifier;
+			upgradeComponent.setSupported(generatorUpgrade, modifier > 0);
+			recalculateUpgradables(generatorUpgrade);
+		}
 	}
 
 	@Override
@@ -87,7 +114,7 @@ public abstract class TileEntityGenerator extends TileEntityNoisyElectricBlock i
 	@Override
 	public void recalculateUpgradables(Upgrade upgrade)
 	{
-		if(upgradeComponent.supports(upgrade))
+		if(upgrade == generatorUpgrade)
 		{
 			upgradeMultiplier = getUpgradeMultiplier(upgrade, upgradeComponent.getUpgrades(upgrade));
 			maxEnergy = BASE_MAX_ENERGY * upgradeMultiplier;
@@ -96,7 +123,7 @@ public abstract class TileEntityGenerator extends TileEntityNoisyElectricBlock i
 
 	public static double getUpgradeMultiplier(Upgrade upgrade, int count)
 	{
-		return Math.pow(general.maxUpgradeMultiplier, (float) count / upgrade.getMax());
+		return Math.pow(Math.max(1, configuredUpgradeModifier()), (float) count / upgrade.getMax());
 	}
 
 	// Only carry the fractional rate. Blocked generators must not bank unused work.
@@ -119,6 +146,7 @@ public abstract class TileEntityGenerator extends TileEntityNoisyElectricBlock i
 	@Override
 	public void onUpdate()
 	{
+		refreshUpgradeSettings();
 		super.onUpdate();
 
 		if(worldObj.isRemote && updateDelay > 0)

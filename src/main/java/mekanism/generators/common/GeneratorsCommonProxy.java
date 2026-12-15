@@ -102,6 +102,7 @@ public class GeneratorsCommonProxy implements IGuiProvider
 	{
 		generators.advancedSolarGeneration = Mekanism.configurationgenerators.get("generation", "AdvancedSolarGeneration", 300D).getDouble();
 		generators.bioGeneration = Mekanism.configurationgenerators.get("generation", "BioGeneration", 100D).getDouble();
+		loadUpgradeSettings();
 		mekce_generators.biogasDuration = Mekanism.configurationce.get("mekce_generation", "BiogasDuration", 1).getInt();
 		mekce_generators.ethanolDuration = Mekanism.configurationce.get("mekce_generation", "EthanolDuration", 2).getInt();
 		mekce_generators.ethanolMultiplier = Mekanism.configurationce.get("mekce_generation", "EthanolMultiplier", 3D).getDouble();
@@ -155,6 +156,14 @@ public class GeneratorsCommonProxy implements IGuiProvider
 		{
 			Mekanism.configurationce.save();
 		}
+	}
+
+	void loadUpgradeSettings()
+	{
+		mekce_generators.enableGeneratorUpgrades = Mekanism.configurationce.get("mekce_generation", "EnableGeneratorUpgrades", true,
+				"Allow upgrades in generators. When disabled, installed upgrades have no effect and can still be removed.").getBoolean();
+		mekce_generators.generatorUpgradeModifier = Math.max(1, Mekanism.configurationce.get("mekce_generation", "GeneratorUpgradeModifier", 10,
+				"Maximum generator output and storage multiplier at eight upgrades. Speed upgrades also increase fuel use. Set to 1 for no bonus.", 1, Integer.MAX_VALUE).getInt());
 	}
 
 	public void loadwinddimension()

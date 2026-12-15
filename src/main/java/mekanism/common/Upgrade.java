@@ -6,7 +6,6 @@ import java.util.List;
 import java.util.Map;
 
 import mekanism.api.EnumColor;
-import mekanism.api.MekanismConfig.general;
 import mekanism.common.base.IUpgradeTile;
 import mekanism.common.util.LangUtils;
 import net.minecraft.item.ItemStack;
@@ -102,7 +101,7 @@ public enum Upgrade
 		
 		if(canMultiply())
 		{
-			double effect = Math.pow(general.maxUpgradeMultiplier, (float)tile.getComponent().getUpgrades(this)/(float)getMax());
+			double effect = Math.pow(tile.getUpgradeModifier(), (float)tile.getComponent().getUpgrades(this)/(float)getMax());
 			
 			ret.add(LangUtils.localize("gui.upgrades.effect") + ": " + (Math.round(effect*100)/100F) + "x");
 		}
