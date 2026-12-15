@@ -253,7 +253,7 @@ public class MekanismUltimate implements IModule
               new ShapedMekanismRecipe(
                     new ItemStack(UltimateBlocks.PersonalBarrel),
                     new Object[] {
-                          "SGS", "PCP", "SSS",
+                          "SSS", "PCP", "SGS",
                           Character.valueOf('S'), "ingotSteel",
                           Character.valueOf('G'), "blockGlass",
                           Character.valueOf('P'), "chestWood",
@@ -297,7 +297,7 @@ public class MekanismUltimate implements IModule
               new ShapedMekanismRecipe(
                     new ItemStack(UltimateBlocks.BasicChemicalTank),
                     new Object[] {
-                          "AOA", "O O", "AOA",
+                          "OAO", "A A", "OAO",
                           Character.valueOf('A'), "alloyBasic",
                           Character.valueOf('O'), "ingotOsmium"
                     }));
