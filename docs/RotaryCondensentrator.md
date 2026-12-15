@@ -17,7 +17,7 @@ S:AdditionalRotaryFluids <
 
 The list creates a matching Mekanism gas. It preserves the original Forge fluid, including its texture and name. Unknown names and conflicts are skipped. The gaseous flag alone does not opt a fluid in. Fluids with extra NBT cannot round-trip through a gas tank and are rejected.
 
-Install matching configs on clients and servers and restart after editing the list. Empty any tanks containing custom gases before removing entries.
+Install matching configs on clients and servers and restart after editing the list. At login, Mekanism checks that gas IDs refer to the same names on both sides. If they differ, compare installed mods and the AdditionalRotaryFluids lists. Empty any tanks containing custom gases before removing entries.
 
 ## Built-in conversions
 

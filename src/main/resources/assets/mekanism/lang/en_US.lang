@@ -2,6 +2,8 @@
 //MEKANISM//
 //********//
 
+mekanism.disconnect.gasRegistry=Mekanism gas IDs differ from the server. Match the server's mods and AdditionalRotaryFluids in MekanismCE.cfg, then restart Minecraft.
+
 //Items
 tile.ObsidianTNT.name=Obsidian TNT
 item.EnrichedAlloy.name=Enriched Alloy

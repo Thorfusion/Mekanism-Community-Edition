@@ -27,7 +27,7 @@ public class GasRegistry {
      * @return gas associated with defined ID
      */
     public static Gas getGas(int id) {
-        return id == -1 ? null : registeredGasses.get(id);
+        return id < 0 || id >= registeredGasses.size() ? null : registeredGasses.get(id);
     }
 
     /**
