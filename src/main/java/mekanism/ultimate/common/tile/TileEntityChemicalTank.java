@@ -96,7 +96,8 @@ public class TileEntityChemicalTank extends TileEntityContainerBlock
         super("ChemicalTank");
         this.tier = tier == null ? ChemicalTankTier.BASIC : tier;
         chemicalTank = new TieredChemicalTank(this.tier.getStorage(),
-              this.tier.isCreative(), this::onTankChanged, UltimateChemicalRegistry.INSTANCE);
+              this.tier.isCreative(), this::onTankChanged,
+              UltimateChemicalRegistry.INSTANCE, () -> !isInvalid());
         gasTank = new LongBackedMekGasTank(chemicalTank);
 
         configComponent = new TileComponentConfig(this,
@@ -463,7 +464,7 @@ public class TileEntityChemicalTank extends TileEntityContainerBlock
     @Override
     public GasTankInfo[] getTankInfo()
     {
-        return new GasTankInfo[] {gasTank};
+        return isInvalid() ? IGasTankInfoProvider.NONE : new GasTankInfo[] {gasTank};
     }
 
     @Override
@@ -512,14 +513,14 @@ public class TileEntityChemicalTank extends TileEntityContainerBlock
 
     private boolean allowsInput(@Nullable ForgeDirection side)
     {
-        return side == null || configComponent.getSidesForData(
-              TransmissionType.GAS, facing, 1).contains(side);
+        return !isInvalid() && (side == null || configComponent.getSidesForData(
+              TransmissionType.GAS, facing, 1).contains(side));
     }
 
     private boolean allowsOutput(@Nullable ForgeDirection side)
     {
-        return side == null || configComponent.getSidesForData(
-              TransmissionType.GAS, facing, 2).contains(side);
+        return !isInvalid() && (side == null || configComponent.getSidesForData(
+              TransmissionType.GAS, facing, 2).contains(side));
     }
 
     @Override

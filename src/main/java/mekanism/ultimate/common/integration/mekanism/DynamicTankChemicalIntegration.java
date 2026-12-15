@@ -468,11 +468,16 @@ public final class DynamicTankChemicalIntegration
             this.data = data;
         }
 
+        private boolean isValid()
+        {
+            return !tile.isInvalid() && tile.structure == data;
+        }
+
         @Nullable
         @Override
         public IChemicalStackCE getStack()
         {
-            IChemicalTypeCE type = data.chemicalStored == null ? null
+            IChemicalTypeCE type = !isValid() || data.chemicalStored == null ? null
                   : resolve(data.chemicalStored);
             return type == null ? null : new ChemicalStackCE(type,
                   data.chemicalStored.amount);
@@ -481,20 +486,20 @@ public final class DynamicTankChemicalIntegration
         @Override
         public long getStored()
         {
-            return data.chemicalStored == null ? 0
+            return !isValid() || data.chemicalStored == null ? 0
                   : data.chemicalStored.amount;
         }
 
         @Override
         public long getCapacity()
         {
-            return DynamicTankChemicalHooks.getCapacity(data.volume);
+            return isValid() ? DynamicTankChemicalHooks.getCapacity(data.volume) : 0;
         }
 
         @Override
         public long insert(IChemicalStackCE stack, Action action)
         {
-            if(stack == null || stack.isEmpty() || data.fluidStored != null
+            if(!isValid() || stack == null || stack.isEmpty() || data.fluidStored != null
                   || UltimateChemicalRegistry.INSTANCE.resolve(stack.getType().getKind(), stack.getType().getRegistryName()) == null
                   || !DynamicTankChemicalStack.isValidId(
                         stack.getType().getKind().name())
