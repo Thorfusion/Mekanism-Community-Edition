@@ -52,7 +52,9 @@ public class MachineGuideRecipeHandler extends BaseRecipeHandler {
         if (inputs.length == 1 && ("gas".equals(id) || "item".equals(id) || isFluidLookup(id))) {
             addIfUsed(MachineGuide.heavyWater(), inputs[0]);
             for (MachineGuide guide : generators) {
-                addIfUsed(guide, inputs[0]);
+                if (guide.enabled.getAsBoolean()) {
+                    addIfUsed(guide, inputs[0]);
+                }
             }
         }
         super.loadUsageRecipes(id, inputs);

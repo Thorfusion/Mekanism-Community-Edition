@@ -2,6 +2,7 @@ package mekanism.generators.client.nei;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.function.BooleanSupplier;
 import mekanism.api.MekanismConfig;
 import mekanism.api.gas.Gas;
 import mekanism.api.gas.GasRegistry;
@@ -30,13 +31,13 @@ final class GeneratorGuides {
         guides.add(new MachineGuide(GeneratorType.HEAT_GENERATOR.getStack(), "heat").fluid("lava", 1));
         guides.add(new MachineGuide(GeneratorType.TURBINE_VALVE.getStack(), "steam").fluid("steam", 1));
         ItemStack bio = GeneratorType.BIO_GENERATOR.getStack();
-        if (MekanismConfig.mekce.reworkedBiofuel) {
-            guides.add(new MachineGuide(bio, "bio").gas(GasRegistry.getGas("biomass"), 1));
-            guides.add(new MachineGuide(bio, "bio").gas(GasRegistry.getGas("bioethanol"), 1));
-        } else {
-            guides.add(new MachineGuide(bio, "bio.legacy").part(new ItemStack(MekanismItems.BioFuel)));
-            guides.add(new MachineGuide(bio, "bio.legacy").fluid("bioethanol", 1));
-        }
+        // Server config arrives after NEI registers its handlers.
+        BooleanSupplier reworked = () -> MekanismConfig.mekce.reworkedBiofuel;
+        BooleanSupplier legacy = () -> !MekanismConfig.mekce.reworkedBiofuel;
+        guides.add(new MachineGuide(bio, "bio").gas(GasRegistry.getGas("biomass"), 1).when(reworked));
+        guides.add(new MachineGuide(bio, "bio").gas(GasRegistry.getGas("bioethanol"), 1).when(reworked));
+        guides.add(new MachineGuide(bio, "bio.legacy").part(new ItemStack(MekanismItems.BioFuel)).when(legacy));
+        guides.add(new MachineGuide(bio, "bio.legacy").fluid("bioethanol", 1).when(legacy));
         for (Gas gas : GasRegistry.getRegisteredGasses()) {
             if (FuelHandler.getFuel(gas) != null) {
                 guides.add(new MachineGuide(GeneratorType.GAS_GENERATOR.getStack(), "gas").gas(gas, 1));

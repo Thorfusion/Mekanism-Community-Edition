@@ -1,5 +1,6 @@
 package mekanism.client.nei;
 
+import java.util.function.BooleanSupplier;
 import mekanism.api.MekanismConfig;
 import mekanism.common.block.BlockMachine.MachineType;
 import mekanism.api.gas.Gas;
@@ -18,6 +19,7 @@ public final class MachineGuide {
     public ItemStack part;
     public GasStack gas, secondGas;
     public FluidStack fluid, output;
+    BooleanSupplier enabled = () -> true;
 
     public MachineGuide(ItemStack machine, String key, Object... arguments) {
         this.machine = machine;
@@ -27,6 +29,11 @@ public final class MachineGuide {
 
     public String text() {
         return String.format(LangUtils.localize(message), arguments);
+    }
+
+    public MachineGuide when(BooleanSupplier condition) {
+        enabled = condition;
+        return this;
     }
 
     public MachineGuide part(ItemStack stack) {
