@@ -1442,7 +1442,7 @@ public class Mekanism
 		GasRegistry.register(new Gas("fusionFuelDT")).registerFluid();
 		GasRegistry.register(new Gas("lithium")).registerFluid();
 		GasRegistry.register(new Gas("methane")).registerFluid();
-		GasRegistry.register(new Gas("biomass")).registerFluid();
+		GasRegistry.register(new Gas("biomass"));
 		GasRegistry.register(new Gas("bioethanol")).registerFluid();
 		GasRegistry.register(new Gas("molasse").setVisible(false));
 
@@ -1486,6 +1486,9 @@ public class Mekanism
 	@EventHandler
 	public void init(FMLInitializationEvent event)
 	{
+		// Let Forestry register its placeable biomass block before binding our gas to the Forge fluid.
+		GasRegistry.getGas("biomass").registerFluid();
+
 		Mekanism.proxy.Cape();
 
 		//Register the mod's world generators
