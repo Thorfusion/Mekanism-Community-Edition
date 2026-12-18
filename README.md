@@ -2,7 +2,7 @@
   <img src="https://files.thorfusion.com/mekanism/MEKBANNERWHITENEW.png" alt="Mekanism Community Edition banner" />
 </p>
 
-Mekanism Community Edition (Mek:CE) is a community-maintained fork of Mekanism for Minecraft **1.7.10** and **1.12.2** on Forge. It began as a collection of fixes for the Terralization modpack. Today we support both versions long term, backport machines and equipment from newer Mekanism, and develop new ways to process resources and generate power. We also fix crashes, item duplication bugs, and performance problems. Our goal is to keep the two versions close in gameplay.
+Mekanism Community Edition (Mek:CE) is a community-maintained fork of Mekanism for Minecraft **1.7.10** and **1.12.2** on Forge. It began as a collection of fixes for the Terralization modpack. Today we support both versions long term, backport machines and equipment from newer Mekanism, and develop new ways to process resources and generate power. We also fix crashes, item duplication bugs, and performance problems. MEK:CE also backports V10 features like the MekaSuit and fission reactors, and improves mod compatibility. Our goal is to keep the two versions close in gameplay.
 
 ## What CE adds and fixes on both versions
 
@@ -39,7 +39,7 @@ Choose files for your Minecraft version and keep the CE version the same across 
 - **Nuclear** requires Core, Generators, and Ultimate on both versions.
 - **MekaSuit** requires Core and Ultimate on both versions. Install Generators to add the Solar Recharging Unit for the helmet and the Geothermal Generator Unit for the leggings. The Jetpack and Charge Distribution units need polonium pellets. The Gravitational Modulating Unit needs antimatter pellets. The Elytra Unit needs both and also requires Et Futurum Requiem on 1.7.10. The Radiation Shielding Unit needs a lead block and Ultimate's Industrial Alarm needs lead ingots. Install Nuclear or supply the same OreDictionary entries through another mod.
 - **1.7.10 packs** should include ForgeMultipart and its matching CodeChicken libraries.
-- **Water-cooled fusion reactors** use `FusionReactorSteamTransferEfficiency=0.0025` by default. Set it to `0.1` to keep the previous 1.12.2 steam output.
+- **Fusion reactors.** `FusionReactorEnergyEfficiency` and `FusionReactorSteamTransferEfficiency` both default to `0.005`. Existing packs keep their configured values. Edit `config/mekanism/MekanismCE.cfg` on 1.7.10 or `config/mekanism/MekanismGenerators.cfg` on 1.12.2. For legacy Mekanism output, set energy efficiency to `0.05` and steam efficiency to `0.1`.
 
 List the mod as **Mekanism Community Edition** in your pack credits. When distributing it, include the license and its copyright notices for the version you ship. [1.7.10 license](https://github.com/Thorfusion/Mekanism-Community-Edition/blob/1.7.10/LICENSE.md) · [1.12.2 license](https://github.com/Thorfusion/Mekanism-Community-Edition/blob/1.12.2/LICENSE.md)
 

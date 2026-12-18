@@ -148,7 +148,9 @@ minecraft {
     useDependencyAccessTransformers.set(true)
 
     injectedTags.put('${version}', mod_version)
-    tagReplacementFiles.add('Mekanism.java')
+    // Keep the numeric module version independent of the development build suffix.
+    injectedTags.put('999, 999, 999', baseModVersion.replace('.', ', '))
+    tagReplacementFiles.add('{Mekanism.java,MekanismGenerators.java,MekanismTools.java,MekanismUltimate.java,MekanismNuclear.java,MekanismMekaSuit.java}')
 }
 
 tasks.named('deobfuscateMergedJarToSrg') {
