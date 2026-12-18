@@ -1,6 +1,6 @@
 # Writing a Mekanism CE add-on
 
-These entry points target the 9.10.53 branch for Minecraft 1.7.10 and the 9.12.18 branch for 1.12.2. Compile against the matching `-API.jar` as a compile-only dependency. Install the actual CE modules at runtime. Keep CE classes out of your own JAR. The 1.7.10 MDK also includes the API sources.
+These entry points target Mekanism CE 9.10.54 for Minecraft 1.7.10 and 9.12.19 for Minecraft 1.12.2. Compile against the matching `-API.jar` as a compile-only dependency. Install the actual CE modules at runtime. Keep CE classes out of your own JAR. The 1.7.10 MDK also includes the API sources.
 
 | Runtime owner | Mod ID | Java entry points |
 | --- | --- | --- |

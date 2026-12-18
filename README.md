@@ -2,7 +2,7 @@
   <img src="https://files.thorfusion.com/mekanism/MEKBANNERWHITENEW.png" alt="Mekanism Community Edition banner" />
 </p>
 
-Mekanism Community Edition (Mek:CE) is a community-maintained fork of Mekanism for Minecraft **1.7.10** and **1.12.2** on Forge. It began as a collection of fixes for the Terralization modpack. Today we support both versions long term, backport machines and equipment from newer Mekanism, and develop new ways to process resources and generate power. We also fix crashes, item duplication bugs, and performance problems. Our goal is to keep the two versions close in gameplay.
+Mekanism Community Edition (Mek:CE) is a community-maintained fork of Mekanism for Minecraft **1.7.10** and **1.12.2** on Forge. It began as a collection of fixes for the Terralization modpack. Today we support both versions long term, backport machines and equipment from newer Mekanism, and develop new ways to process resources and generate power. We also fix crashes, item duplication bugs, and performance problems. MEK:CE also backports V10 features like the MekaSuit and fission reactors, and improves mod compatibility. Our goal is to keep the two versions close in gameplay.
 
 ## What CE adds and fixes on both versions
 
@@ -42,7 +42,7 @@ Choose files for your Minecraft version and keep the CE version the same across 
 - With **DefenseTech and Nuclear** installed together, the Elite Launcher Control Panel uses a Fission Reactor Logic Adapter and the EMP Tower uses a Supercharged Coil. With Core alone, those slots take a Reinforced Alloy and a Basic Universal Cable, respectively.
 - **Ultimate Launcher (1.7.10).** Upgrade the Elite platform, control panel, and support frame to launch Antimatter and Red Matter missiles. Leave a 2×6 space on the ground and six blocks of clearance for the platform, then place the frame and panel against its edge.
 - **1.7.10 packs** should include ForgeMultipart and its matching CodeChicken libraries.
-- **Water-cooled fusion reactors** use `FusionReactorSteamTransferEfficiency=0.0025` by default. Set it to `0.1` to keep the previous 1.12.2 steam output.
+- **Fusion reactors.** `FusionReactorEnergyEfficiency` and `FusionReactorSteamTransferEfficiency` both default to `0.005`. Existing packs keep their configured values. Edit `config/mekanism/MekanismCE.cfg` on 1.7.10 or `config/mekanism/MekanismGenerators.cfg` on 1.12.2. For legacy Mekanism output, set energy efficiency to `0.05` and steam efficiency to `0.1`.
 
 List the mod as **Mekanism Community Edition** in your pack credits. When distributing it, include the license and its copyright notices for the version you ship. [1.7.10 license](https://github.com/Thorfusion/Mekanism-Community-Edition/blob/1.7.10/LICENSE.md) · [1.12.2 license](https://github.com/Thorfusion/Mekanism-Community-Edition/blob/1.12.2/LICENSE.md)
 
