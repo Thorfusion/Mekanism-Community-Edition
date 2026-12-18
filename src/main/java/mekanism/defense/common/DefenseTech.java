@@ -295,8 +295,8 @@ public final class DefenseTech
               "WWW", "ACA", "SBS", 'W', basicCable, 'A', "alloyAdvanced", 'C', advancedCircuit, 'S', "ingotSteel", 'B', energyTablet));
 
         // Antidote
-        GameRegistry.addRecipe(new ShapedOreRecipe(new ItemStack(DefenseTechItems.itemAntidote, 6), new Object[] { "@@@", "@@@", "@@@", '@', Items.pumpkin_seeds }));
-        GameRegistry.addRecipe(new ShapedOreRecipe(new ItemStack(DefenseTechItems.itemAntidote), new Object[] { "@@@", "@@@", "@@@", '@', Items.wheat_seeds }));
+        GameRegistry.addRecipe(new ShapelessOreRecipe(new ItemStack(DefenseTechItems.itemAntidote, 3),
+              Items.milk_bucket, new ItemStack(Items.coal, 1, 1), "dustSugar"));
         
         /** Add all Recipes */
         // Rocket Launcher
