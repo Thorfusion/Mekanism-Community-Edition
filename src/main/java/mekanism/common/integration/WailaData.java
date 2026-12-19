@@ -5,6 +5,8 @@ import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.function.BiConsumer;
+import mekanism.api.IHeatTransfer;
+import mekanism.api.MekanismConfig.general;
 import mekanism.api.energy.IStrictEnergyStorage;
 import mekanism.api.gas.Gas;
 import mekanism.api.gas.GasNetwork;
@@ -14,8 +16,12 @@ import mekanism.api.gas.GasTankInfo;
 import mekanism.api.transmitters.DynamicNetwork;
 import mekanism.api.transmitters.IGridTransmitter;
 import mekanism.api.transmitters.ITransmitterTile;
+import mekanism.api.transmitters.TransmissionType;
+import mekanism.api.util.UnitDisplayUtils;
+import mekanism.api.util.UnitDisplayUtils.TemperatureUnit;
 import mekanism.common.EnergyNetwork;
 import mekanism.common.FluidNetwork;
+import mekanism.common.HeatNetwork;
 import mekanism.common.content.boiler.BoilerUpdateProtocol;
 import mekanism.common.content.boiler.SynchronizedBoilerData;
 import mekanism.common.content.tank.DynamicTankChemicalHooks;
@@ -45,7 +51,7 @@ public final class WailaData
 
     static
     {
-        register(ITransmitterTile.class, (data, tile) -> data.network(tile.getTransmitter()));
+        register(ITransmitterTile.class, WailaData::network);
         register(TileEntityEnergyCube.class, WailaData::energy);
         register(TileEntityFluidTank.class, (data, tile) -> data.fluid(tile.fluidTank));
         register(TileEntityGasTank.class, (data, tile) -> data.gas(tile.gasTank));
@@ -116,9 +122,18 @@ public final class WailaData
         }
     }
 
-    private void network(IGridTransmitter<?, ?> transmitter)
+    private void network(ITransmitterTile<?, ?> tile)
     {
-        if (transmitter == null || !transmitter.hasTransmitterNetwork())
+        IGridTransmitter<?, ?> transmitter = tile.getTransmitter();
+        if (transmitter == null)
+        {
+            return;
+        }
+        if (tile instanceof IHeatTransfer && transmitter.getTransmissionType() == TransmissionType.HEAT)
+        {
+            values.setDouble("temperature", ((IHeatTransfer)tile).getTemp());
+        }
+        if (!transmitter.hasTransmitterNetwork())
         {
             return;
         }
@@ -148,6 +163,15 @@ public final class WailaData
             EnergyNetwork cables = (EnergyNetwork)network;
             energy(cables.buffer.amount, cables.getCapacityAsDouble());
             values.setDouble("transfer", cables.getLastTransfer());
+        }
+        else if (network instanceof HeatNetwork)
+        {
+            HeatNetwork heat = (HeatNetwork)network;
+            if (heat.heatTransferred > 0 || heat.heatLost > 0)
+            {
+                values.setDouble("heatTransferred", heat.heatTransferred);
+                values.setDouble("heatLost", heat.heatLost);
+            }
         }
     }
 
@@ -276,6 +300,19 @@ public final class WailaData
             if (values.hasKey("transfer"))
             {
                 tip.add(LangUtils.localize("gui.flowRate") + ": " + MekanismUtils.getEnergyDisplay(values.getDouble("transfer")) + "/t");
+            }
+            if (values.hasKey("temperature"))
+            {
+                tip.add(LangUtils.localize("gui.temp") + ": "
+                      + MekanismUtils.getTemperatureDisplay(values.getDouble("temperature"), TemperatureUnit.AMBIENT));
+            }
+            if (values.hasKey("heatTransferred"))
+            {
+                TemperatureUnit unit = TemperatureUnit.values()[general.tempUnit.ordinal()];
+                tip.add(LangUtils.localize("gui.networkHeatTransfer") + ": "
+                      + UnitDisplayUtils.getDisplayShort(values.getDouble("heatTransferred"), false, unit) + "/t");
+                tip.add(LangUtils.localize("gui.networkHeatLoss") + ": "
+                      + UnitDisplayUtils.getDisplayShort(values.getDouble("heatLost"), false, unit) + "/t");
             }
         }
     }

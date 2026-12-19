@@ -90,7 +90,7 @@ public class ClientProxy extends CommonProxy
 		mekce_client.showWailaTanks = Mekanism.configurationce.get("mekce_client", "ShowWailaTanks", true,
 				"Show tank contents and fluid or gas flow rates in Waila.").getBoolean();
 		mekce_client.showWailaEnergy = Mekanism.configurationce.get("mekce_client", "ShowWailaEnergy", true,
-				"Show stored energy, generator output and cable transfer rates in Waila.").getBoolean();
+				"Show stored energy, generator output, cable transfer rates and conductor heat in Waila.").getBoolean();
 		mekce_client.recipeGaugeLookups = Mekanism.configurationce.get("mekce_client", "RecipeGaugeLookups", true,
 				"Look up recipes and uses in NEI from filled machine gauges.").getBoolean();
 		mekce_client.doMultiblockSparkle = Mekanism.configurationce.get("mekce_client", "DoMultiblockSparkle", true).getBoolean();
