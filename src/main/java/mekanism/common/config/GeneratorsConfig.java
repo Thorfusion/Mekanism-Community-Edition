@@ -14,8 +14,8 @@ import net.minecraftforge.common.config.Configuration;
  */
 public class GeneratorsConfig extends BaseConfig {
 
-    public static final double DEFAULT_FUSION_ENERGY_EFFICIENCY = 0.005D;
-    public static final double DEFAULT_FUSION_STEAM_EFFICIENCY = 0.005D;
+    public static final double DEFAULT_FUSION_ENERGY_EFFICIENCY = 0.01D;
+    public static final double DEFAULT_FUSION_STEAM_EFFICIENCY = 0.01D;
 
     // The released config packet is positional. Send newer generator options after all modules.
     private final BaseConfig additionalOptions = new BaseConfig() {};
