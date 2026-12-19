@@ -107,6 +107,7 @@ public class ChemicalInfuserRecipeHandler extends BaseRecipeHandler
 	@Override
 	public void loadCraftingRecipes(String outputId, Object... results)
 	{
+		GasStack gas = lookupGas(outputId, results);
 		if(outputId.equals(getRecipeId()))
 		{
 			for(ChemicalInfuserRecipe irecipe : getRecipes())
@@ -114,11 +115,11 @@ public class ChemicalInfuserRecipeHandler extends BaseRecipeHandler
 				arecipes.add(new CachedIORecipe(irecipe));
 			}
 		}
-		else if(outputId.equals("gas") && results.length == 1 && results[0] instanceof GasStack)
+		else if(gas != null)
 		{
 			for(ChemicalInfuserRecipe irecipe : getRecipes())
 			{
-				if(((GasStack)results[0]).isGasEqual(irecipe.getOutput().output))
+				if(gas.isGasEqual(irecipe.getOutput().output))
 				{
 					arecipes.add(new CachedIORecipe(irecipe));
 				}
@@ -132,11 +133,12 @@ public class ChemicalInfuserRecipeHandler extends BaseRecipeHandler
 	@Override
 	public void loadUsageRecipes(String inputId, Object... ingredients)
 	{
-		if(inputId.equals("gas") && ingredients.length == 1 && ingredients[0] instanceof GasStack)
+		GasStack gas = lookupGas(inputId, ingredients);
+		if(gas != null)
 		{
 			for(ChemicalInfuserRecipe irecipe : getRecipes())
 			{
-				if(irecipe.getInput().containsType((GasStack)ingredients[0]))
+				if(irecipe.getInput().containsType(gas))
 				{
 					arecipes.add(new CachedIORecipe(irecipe));
 				}

@@ -99,6 +99,7 @@ public class ThermalEvaporationRecipeHandler extends BaseRecipeHandler
 	@Override
 	public void loadCraftingRecipes(String outputId, Object... results)
 	{
+		FluidStack fluid = lookupFluid(outputId, results);
 		if(outputId.equals(getRecipeId()))
 		{
 			for(ThermalEvaporationRecipe irecipe : getRecipes())
@@ -106,15 +107,8 @@ public class ThermalEvaporationRecipeHandler extends BaseRecipeHandler
 				arecipes.add(new CachedIORecipe(irecipe));
 			}
 		}
-		else if(isFluidLookup(outputId) && results.length == 1 && results[0] instanceof FluidStack)
+		else if(fluid != null)
 		{
-			FluidStack fluid = (FluidStack)results[0];
-
-			if(fluid.getFluid() == null)
-			{
-				return;
-			}
-
 			for(ThermalEvaporationRecipe irecipe : getRecipes())
 			{
 				if(irecipe != null && irecipe.recipeOutput != null && irecipe.recipeOutput.output != null && fluid.isFluidEqual(irecipe.recipeOutput.output))
@@ -131,15 +125,9 @@ public class ThermalEvaporationRecipeHandler extends BaseRecipeHandler
 	@Override
 	public void loadUsageRecipes(String inputId, Object... ingredients)
 	{
-		if(isFluidLookup(inputId) && ingredients.length == 1 && ingredients[0] instanceof FluidStack)
+		FluidStack fluid = lookupFluid(inputId, ingredients);
+		if(fluid != null)
 		{
-			FluidStack fluid = (FluidStack)ingredients[0];
-
-			if(fluid.getFluid() == null)
-			{
-				return;
-			}
-
 			for(ThermalEvaporationRecipe irecipe : getRecipes())
 			{
 				if(irecipe != null && irecipe.recipeInput != null && irecipe.recipeInput.ingredient != null && irecipe.recipeInput.ingredient.isFluidEqual(fluid))

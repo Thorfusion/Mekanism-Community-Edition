@@ -128,10 +128,9 @@ public class NucleosynthesizingRecipeHandler extends BaseRecipeHandler
     @Override
     public void loadUsageRecipes(String inputId, Object... ingredients)
     {
-        if ("gas".equals(inputId) && ingredients.length == 1
-              && ingredients[0] instanceof GasStack)
+        GasStack wanted = lookupGas(inputId, ingredients);
+        if (wanted != null)
         {
-            GasStack wanted = (GasStack)ingredients[0];
             for (ItemChemicalToItemRecipeCE recipe : getRecipes())
             {
                 CachedNucleosynthesizingRecipe cached =

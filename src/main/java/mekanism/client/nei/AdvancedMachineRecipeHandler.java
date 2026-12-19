@@ -5,6 +5,7 @@ import codechicken.nei.PositionedStack;
 import codechicken.nei.recipe.TemplateRecipeHandler;
 import mekanism.api.gas.Gas;
 import mekanism.api.gas.GasStack;
+import mekanism.api.gas.IGasItem;
 import mekanism.client.gui.element.GuiElement;
 import mekanism.client.gui.element.GuiPowerBar;
 import mekanism.client.gui.element.GuiPowerBar.IPowerInfoHandler;
@@ -23,7 +24,10 @@ import org.lwjgl.opengl.GL11;
 
 import java.awt.*;
 import java.util.Collection;
+import java.util.Collections;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 
 import static codechicken.lib.gui.GuiDraw.changeTexture;
 import static codechicken.lib.gui.GuiDraw.drawTexturedModalRect;
@@ -139,11 +143,12 @@ public abstract class AdvancedMachineRecipeHandler extends BaseRecipeHandler
 	@Override
 	public void loadUsageRecipes(String inputId, Object... ingredients)
 	{
-		if(inputId.equals("gas") && ingredients.length == 1 && ingredients[0] instanceof GasStack)
+		GasStack gas = lookupGas(inputId, ingredients);
+		if(gas != null)
 		{
 			for(AdvancedMachineRecipe<?> irecipe : getRecipes())
 			{
-				if(irecipe.getInput().gasType == ((GasStack)ingredients[0]).getGas())
+				if(irecipe.getInput().gasType == gas.getGas())
 				{
 					arecipes.add(new CachedIORecipe(irecipe, getFuelStacks(irecipe.getInput().gasType)));
 				}
@@ -157,11 +162,25 @@ public abstract class AdvancedMachineRecipeHandler extends BaseRecipeHandler
 	@Override
 	public void loadUsageRecipes(ItemStack ingredient)
 	{
+		Map<Gas, List<ItemStack>> fuels = new HashMap<>();
 		for(AdvancedMachineRecipe<?> irecipe : getRecipes())
 		{
+			List<ItemStack> stacks = fuels.computeIfAbsent(irecipe.getInput().gasType, this::getFuelStacks);
 			if(NEIServerUtils.areStacksSameTypeCrafting(irecipe.getInput().itemStack, ingredient))
 			{
-				arecipes.add(new CachedIORecipe(irecipe, getFuelStacks(irecipe.getInput().gasType)));
+				arecipes.add(new CachedIORecipe(irecipe, stacks));
+			}
+			else if(!(ingredient.getItem() instanceof IGasItem))
+			{
+				// Tanks are matched by their actual contents in BaseRecipeHandler.
+				for(ItemStack fuel : stacks)
+				{
+					if(NEIServerUtils.areStacksSameTypeCrafting(fuel, ingredient))
+					{
+						arecipes.add(new CachedIORecipe(irecipe, Collections.singletonList(fuel)));
+						break;
+					}
+				}
 			}
 		}
 	}
@@ -196,7 +215,7 @@ public abstract class AdvancedMachineRecipeHandler extends BaseRecipeHandler
 		@Override
 		public PositionedStack getOtherStack()
 		{
-			return new PositionedStack(fuelStacks.get(cycleticks/40 % fuelStacks.size()), 40, 48);
+			return fuelStacks.isEmpty() ? null : new PositionedStack(fuelStacks.get(cycleticks/40 % fuelStacks.size()), 40, 48);
 		}
 
 		public CachedIORecipe(AdvancedMachineInput adv, ItemStack output, List<ItemStack> fuels)

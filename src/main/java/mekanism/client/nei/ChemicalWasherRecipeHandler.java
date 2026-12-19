@@ -104,6 +104,7 @@ public class ChemicalWasherRecipeHandler extends BaseRecipeHandler
 	@Override
 	public void loadCraftingRecipes(String outputId, Object... results)
 	{
+		GasStack gas = lookupGas(outputId, results);
 		if(outputId.equals(getRecipeId()))
 		{
 			for(WasherRecipe irecipe : getRecipes())
@@ -111,11 +112,11 @@ public class ChemicalWasherRecipeHandler extends BaseRecipeHandler
 				arecipes.add(new CachedIORecipe(irecipe));
 			}
 		}
-		else if(outputId.equals("gas") && results.length == 1 && results[0] instanceof GasStack)
+		else if(gas != null)
 		{
 			for(WasherRecipe irecipe : getRecipes())
 			{
-				if(((GasStack)results[0]).isGasEqual(irecipe.getOutput().output))
+				if(gas.isGasEqual(irecipe.getOutput().output))
 				{
 					arecipes.add(new CachedIORecipe(irecipe));
 				}
@@ -129,23 +130,17 @@ public class ChemicalWasherRecipeHandler extends BaseRecipeHandler
 	@Override
 	public void loadUsageRecipes(String inputId, Object... ingredients)
 	{
-		if(isFluidLookup(inputId) && ingredients.length == 1 && ingredients[0] instanceof FluidStack)
+		FluidStack fluid = lookupFluid(inputId, ingredients);
+		GasStack gas = lookupGas(inputId, ingredients);
+		if(fluid != null && fluid.getFluid() == FluidRegistry.WATER)
 		{
-			FluidStack fluid = (FluidStack)ingredients[0];
-
-			if(fluid.getFluid() == FluidRegistry.WATER)
-			{
-				for(WasherRecipe irecipe : getRecipes())
-				{
-					arecipes.add(new CachedIORecipe(irecipe));
-				}
-			}
+			loadCraftingRecipes(getRecipeId());
 		}
-		else if(inputId.equals("gas") && ingredients.length == 1 && ingredients[0] instanceof GasStack)
+		else if(gas != null)
 		{
 			for(WasherRecipe irecipe : getRecipes())
 			{
-				if(irecipe.getInput().ingredient.isGasEqual((GasStack)ingredients[0]))
+				if(irecipe.getInput().ingredient.isGasEqual(gas))
 				{
 					arecipes.add(new CachedIORecipe(irecipe));
 				}

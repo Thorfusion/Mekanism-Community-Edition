@@ -99,6 +99,7 @@ public class SolarNeutronRecipeHandler extends BaseRecipeHandler
 	@Override
 	public void loadCraftingRecipes(String outputId, Object... results)
 	{
+		GasStack gas = lookupGas(outputId, results);
 		if(outputId.equals(getRecipeId()))
 		{
 			for(SolarNeutronRecipe irecipe : getRecipes())
@@ -106,11 +107,11 @@ public class SolarNeutronRecipeHandler extends BaseRecipeHandler
 				arecipes.add(new CachedIORecipe(irecipe));
 			}
 		}
-		else if(outputId.equals("gas") && results.length == 1 && results[0] instanceof GasStack)
+		else if(gas != null)
 		{
 			for(SolarNeutronRecipe irecipe : getRecipes())
 			{
-				if(((GasStack)results[0]).isGasEqual(irecipe.getOutput().output))
+				if(gas.isGasEqual(irecipe.getOutput().output))
 				{
 					arecipes.add(new CachedIORecipe(irecipe));
 				}
@@ -124,11 +125,12 @@ public class SolarNeutronRecipeHandler extends BaseRecipeHandler
 	@Override
 	public void loadUsageRecipes(String inputId, Object... ingredients)
 	{
-		if(inputId.equals("gas") && ingredients.length == 1 && ingredients[0] instanceof GasStack)
+		GasStack gas = lookupGas(inputId, ingredients);
+		if(gas != null)
 		{
 			for(SolarNeutronRecipe irecipe : getRecipes())
 			{
-				if(irecipe.getInput().ingredient.isGasEqual((GasStack)ingredients[0]))
+				if(irecipe.getInput().ingredient.isGasEqual(gas))
 				{
 					arecipes.add(new CachedIORecipe(irecipe));
 				}

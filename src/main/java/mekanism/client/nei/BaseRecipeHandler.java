@@ -6,12 +6,14 @@ import codechicken.nei.recipe.GuiRecipe;
 import codechicken.nei.recipe.GuiUsageRecipe;
 import codechicken.nei.recipe.TemplateRecipeHandler;
 import cpw.mods.fml.relauncher.ReflectionHelper;
+import mekanism.api.gas.Gas;
 import mekanism.api.gas.GasStack;
 import mekanism.api.gas.IGasItem;
 import mekanism.client.gui.IGuiWrapper;
 import mekanism.client.gui.element.GuiElement;
 import mekanism.client.render.MekanismRenderer;
 import mekanism.common.ObfuscatedNames;
+import mekanism.common.recipe.RotaryRecipes;
 import mekanism.common.util.LangUtils;
 import net.minecraft.client.gui.FontRenderer;
 import net.minecraft.client.gui.inventory.GuiContainer;
@@ -200,6 +202,11 @@ public abstract class BaseRecipeHandler extends TemplateRecipeHandler implements
 		}
 		FluidStack fluid = stack.getItem() instanceof IFluidContainerItem
 				? ((IFluidContainerItem)stack.getItem()).getFluid(stack) : FluidContainerRegistry.getFluidForFilledItem(stack);
+		// GTNH NEI lists fluid types as zero-mB display items. Real empty tanks must stay empty.
+		if(fluid != null && fluid.amount == 0 && NEIFluidDisplay.isDisplayItem(stack))
+		{
+			fluid = new FluidStack(fluid, 1);
+		}
 		if(fluid != null && fluid.getFluid() != null && fluid.amount > 0)
 		{
 			if(usage)
@@ -215,6 +222,40 @@ public abstract class BaseRecipeHandler extends TemplateRecipeHandler implements
 	public static boolean isFluidLookup(String id)
 	{
 		return "fluid".equals(id) || FLUID_LOOKUP_ID.equals(id);
+	}
+
+	// Machine recipes can be found from either side of an enabled Rotary conversion.
+	// The Rotary handler itself needs the original side to choose the conversion direction.
+	protected static GasStack lookupGas(String id, Object[] stacks)
+	{
+		if(stacks.length != 1)
+		{
+			return null;
+		}
+		if("gas".equals(id) && stacks[0] instanceof GasStack)
+		{
+			GasStack gas = (GasStack)stacks[0];
+			return gas.amount > 0 && gas.getGas() != null ? gas : null;
+		}
+		if(isFluidLookup(id) && stacks[0] instanceof FluidStack)
+		{
+			FluidStack fluid = (FluidStack)stacks[0];
+			Gas gas = RotaryRecipes.gasFor(fluid);
+			return gas != null && fluid.amount > 0 ? new GasStack(gas, fluid.amount) : null;
+		}
+		return null;
+	}
+
+	protected static FluidStack lookupFluid(String id, Object[] stacks)
+	{
+		if(stacks.length == 1 && isFluidLookup(id) && stacks[0] instanceof FluidStack)
+		{
+			FluidStack fluid = (FluidStack)stacks[0];
+			return fluid.amount > 0 && fluid.getFluid() != null ? fluid : null;
+		}
+
+		GasStack gas = lookupGas(id, stacks);
+		return gas != null && gas.getGas().hasFluid() ? new FluidStack(gas.getGas().getFluid(), gas.amount) : null;
 	}
 
 	public void displayGauge(int length, int xPos, int yPos, int overlayX, int overlayY, int scale, FluidStack fluid, GasStack gas)

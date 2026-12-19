@@ -39,7 +39,7 @@ public class MachineGuideRecipeHandler extends BaseRecipeHandler {
     @Override
     public void loadCraftingRecipes(String id, Object... results) {
         if (results.length == 1 && (isFluidLookup(id) || "gas".equals(id))) {
-            findGuides(results[0], false);
+            findGuides(id, results, false);
         } else {
             super.loadCraftingRecipes(id, results);
         }
@@ -54,34 +54,34 @@ public class MachineGuideRecipeHandler extends BaseRecipeHandler {
                     arecipes.add(new Entry(storage));
                 }
             }
-            findGuides(inputs[0], true);
+            findGuides(id, inputs, true);
         }
         super.loadUsageRecipes(id, inputs);
     }
 
-    private void findGuides(Object ingredient, boolean usage) {
-        addIfMatching(MachineGuide.heavyWater(), ingredient, usage);
-        addIfMatching(MachineGuide.boiler(), ingredient, usage);
+    private void findGuides(String id, Object[] stacks, boolean usage) {
+        ItemStack item = stacks[0] instanceof ItemStack ? (ItemStack)stacks[0] : null;
+        GasStack gas = lookupGas(id, stacks);
+        FluidStack fluid = lookupFluid(id, stacks);
+        addIfMatching(MachineGuide.heavyWater(), item, gas, fluid, usage);
+        addIfMatching(MachineGuide.boiler(), item, gas, fluid, usage);
         for (List<MachineGuide> guides : modules.values()) {
             for (MachineGuide guide : guides) {
                 if (guide.enabled.getAsBoolean()) {
-                    addIfMatching(guide, ingredient, usage);
+                    addIfMatching(guide, item, gas, fluid, usage);
                 }
             }
         }
     }
 
-    private void addIfMatching(MachineGuide guide, Object ingredient, boolean usage) {
-        boolean matches = false;
-        if (ingredient instanceof ItemStack && usage) {
-            ItemStack item = (ItemStack)ingredient;
-            matches = guide.machine.isItemEqual(item) || guide.part != null && guide.part.isItemEqual(item);
-        } else if (ingredient instanceof GasStack) {
-            GasStack gas = (GasStack)ingredient;
-            matches = usage ? gas.isGasEqual(guide.gas) || gas.isGasEqual(guide.secondGas) : gas.isGasEqual(guide.gasOutput);
-        } else if (ingredient instanceof FluidStack) {
-            FluidStack fluid = usage ? guide.fluid : guide.output;
-            matches = fluid != null && fluid.isFluidEqual((FluidStack)ingredient);
+    private void addIfMatching(MachineGuide guide, ItemStack item, GasStack gas, FluidStack fluid, boolean usage) {
+        boolean matches = item != null && usage && (guide.machine.isItemEqual(item) || guide.part != null && guide.part.isItemEqual(item));
+        if (gas != null) {
+            matches |= usage ? gas.isGasEqual(guide.gas) || gas.isGasEqual(guide.secondGas) : gas.isGasEqual(guide.gasOutput);
+        }
+        if (fluid != null) {
+            FluidStack target = usage ? guide.fluid : guide.output;
+            matches |= target != null && fluid.isFluidEqual(target);
         }
         if (matches) {
             arecipes.add(new Entry(guide));

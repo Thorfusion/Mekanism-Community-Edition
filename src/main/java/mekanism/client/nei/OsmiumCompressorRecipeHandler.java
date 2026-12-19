@@ -1,15 +1,16 @@
 package mekanism.client.nei;
 
 import mekanism.api.gas.Gas;
-import mekanism.api.util.ListUtils;
 import mekanism.client.gui.GuiOsmiumCompressor;
 import mekanism.client.gui.element.GuiProgress.ProgressBar;
-import mekanism.common.MekanismItems;
+import mekanism.common.Resource;
 import mekanism.common.recipe.RecipeHandler.Recipe;
 import mekanism.common.recipe.machines.OsmiumCompressorRecipe;
 import mekanism.common.util.LangUtils;
 import net.minecraft.item.ItemStack;
+import net.minecraftforge.oredict.OreDictionary;
 
+import java.util.ArrayList;
 import java.util.Collection;
 import java.util.List;
 
@@ -48,7 +49,10 @@ public class OsmiumCompressorRecipeHandler extends AdvancedMachineRecipeHandler
 	@Override
 	public List<ItemStack> getFuelStacks(Gas gasType)
 	{
-		return ListUtils.asList(new ItemStack(MekanismItems.Ingot, 1, 1));
+		String material = Resource.OSMIUM.getOredictName();
+		List<ItemStack> fuels = new ArrayList<>(OreDictionary.getOres("ingot" + material));
+		fuels.addAll(OreDictionary.getOres("block" + material));
+		return fuels;
 	}
 
 	@Override

@@ -47,9 +47,9 @@ public class PRCRecipeHandler extends BaseRecipeHandler
 		guiElements.add(new GuiSlot(SlotType.POWER, this, MekanismUtils.getResource(ResourceType.GUI, stripTexture()), 140, 18).with(SlotOverlay.POWER));
 		guiElements.add(new GuiSlot(SlotType.OUTPUT, this, MekanismUtils.getResource(ResourceType.GUI, stripTexture()), 115, 34));
 		
-		guiElements.add(fluidInput = GuiFluidGauge.getDummy(GuiGauge.Type.STANDARD, this, MekanismUtils.getResource(ResourceType.GUI, "GuiPRC.png"), 5, 10));
-		guiElements.add(gasInput = GuiGasGauge.getDummy(GuiGauge.Type.STANDARD, this, MekanismUtils.getResource(ResourceType.GUI, "GuiPRC.png"), 28, 10));
-		guiElements.add(gasOutput = GuiGasGauge.getDummy(GuiGauge.Type.SMALL, this, MekanismUtils.getResource(ResourceType.GUI, "GuiPRC.png"), 140, 40));
+		guiElements.add(fluidInput = GuiFluidGauge.getDummy(GuiGauge.Type.STANDARD, this, MekanismUtils.getResource(ResourceType.GUI, stripTexture()), 5, 10));
+		guiElements.add(gasInput = GuiGasGauge.getDummy(GuiGauge.Type.STANDARD, this, MekanismUtils.getResource(ResourceType.GUI, stripTexture()), 28, 10));
+		guiElements.add(gasOutput = GuiGasGauge.getDummy(GuiGauge.Type.SMALL, this, MekanismUtils.getResource(ResourceType.GUI, stripTexture()), 140, 40));
 
 		guiElements.add(new GuiPowerBar(this, new IPowerInfoHandler() {
 			@Override
@@ -166,6 +166,7 @@ public class PRCRecipeHandler extends BaseRecipeHandler
 	@Override
 	public void loadCraftingRecipes(String outputId, Object... results)
 	{
+		GasStack gas = lookupGas(outputId, results);
 		if(outputId.equals(getRecipeId()))
 		{
 			for(Map.Entry irecipe : getRecipes())
@@ -173,11 +174,11 @@ public class PRCRecipeHandler extends BaseRecipeHandler
 				arecipes.add(new CachedIORecipe(irecipe));
 			}
 		}
-		else if(outputId.equals("gas") && results.length == 1 && results[0] instanceof GasStack)
+		else if(gas != null)
 		{
 			for(Map.Entry<PressurizedInput, PressurizedRecipe> irecipe : getRecipes())
 			{
-				if(((GasStack)results[0]).isGasEqual(irecipe.getValue().getOutput().getGasOutput()))
+				if(gas.isGasEqual(irecipe.getValue().getOutput().getGasOutput()))
 				{
 					arecipes.add(new CachedIORecipe(irecipe));
 				}
@@ -203,28 +204,14 @@ public class PRCRecipeHandler extends BaseRecipeHandler
 	@Override
 	public void loadUsageRecipes(String inputId, Object... ingredients)
 	{
-		if(inputId.equals("gas") && ingredients.length == 1 && ingredients[0] instanceof GasStack)
+		FluidStack fluid = lookupFluid(inputId, ingredients);
+		GasStack gas = lookupGas(inputId, ingredients);
+		if(gas != null || fluid != null)
 		{
 			for(Map.Entry<PressurizedInput, PressurizedRecipe> irecipe : getRecipes())
 			{
-				if(irecipe.getKey().containsType((GasStack)ingredients[0]))
-				{
-					arecipes.add(new CachedIORecipe(irecipe));
-				}
-			}
-		}
-		else if(isFluidLookup(inputId) && ingredients.length == 1 && ingredients[0] instanceof FluidStack)
-		{
-			FluidStack fluid = (FluidStack)ingredients[0];
-
-			if(fluid.getFluid() == null)
-			{
-				return;
-			}
-
-			for(Map.Entry<PressurizedInput, PressurizedRecipe> irecipe : getRecipes())
-			{
-				if(irecipe != null && irecipe.getKey() != null && irecipe.getKey().containsType(fluid))
+				PressurizedInput input = irecipe == null ? null : irecipe.getKey();
+				if(input != null && (input.containsType(gas) || input.containsType(fluid)))
 				{
 					arecipes.add(new CachedIORecipe(irecipe));
 				}

@@ -156,6 +156,7 @@ public class ElectrolyticSeparatorRecipeHandler extends BaseRecipeHandler
 	@Override
 	public void loadCraftingRecipes(String outputId, Object... results)
 	{
+		GasStack gas = lookupGas(outputId, results);
 		if(outputId.equals(getRecipeId()))
 		{
 			for(SeparatorRecipe irecipe : getRecipes())
@@ -163,11 +164,11 @@ public class ElectrolyticSeparatorRecipeHandler extends BaseRecipeHandler
 				arecipes.add(new CachedIORecipe(irecipe));
 			}
 		}
-		else if(outputId.equals("gas") && results.length == 1 && results[0] instanceof GasStack)
+		else if(gas != null)
 		{
 			for(SeparatorRecipe irecipe : getRecipes())
 			{
-				if(irecipe.recipeOutput.containsType((GasStack)results[0]))
+				if(irecipe.recipeOutput.containsType(gas))
 				{
 					arecipes.add(new CachedIORecipe(irecipe));
 				}
@@ -181,15 +182,9 @@ public class ElectrolyticSeparatorRecipeHandler extends BaseRecipeHandler
 	@Override
 	public void loadUsageRecipes(String inputId, Object... ingredients)
 	{
-		if(isFluidLookup(inputId) && ingredients.length == 1 && ingredients[0] instanceof FluidStack)
+		FluidStack fluid = lookupFluid(inputId, ingredients);
+		if(fluid != null)
 		{
-			FluidStack fluid = (FluidStack)ingredients[0];
-
-			if(fluid.getFluid() == null)
-			{
-				return;
-			}
-
 			for(SeparatorRecipe irecipe : getRecipes())
 			{
 				if(irecipe != null && irecipe.recipeInput != null && irecipe.recipeInput.ingredient != null && irecipe.recipeInput.ingredient.isFluidEqual(fluid))

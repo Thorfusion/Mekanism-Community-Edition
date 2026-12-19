@@ -4,6 +4,7 @@ import codechicken.lib.gui.GuiDraw;
 import codechicken.nei.NEIClientConfig;
 import codechicken.nei.NEIClientUtils;
 import codechicken.nei.guihook.IContainerInputHandler;
+import codechicken.nei.recipe.GuiRecipe;
 import java.awt.Point;
 import java.util.function.BiPredicate;
 import mekanism.api.MekanismConfig.mekce_client;
@@ -50,7 +51,7 @@ public final class NEIGaugeHandler implements IContainerInputHandler
     @Override
     public boolean lastKeyTyped(GuiContainer gui, char keyChar, int keyCode)
     {
-        if (!(gui instanceof GuiMekanism) || keyCode == 0)
+        if (keyCode == 0 || !(gui instanceof GuiMekanism || gui instanceof GuiRecipe))
         {
             return false;
         }
@@ -58,6 +59,10 @@ public final class NEIGaugeHandler implements IContainerInputHandler
         if (!usage && keyCode != NEIClientConfig.getKeyBinding("gui.recipe"))
         {
             return false;
+        }
+        if (gui instanceof GuiRecipe)
+        {
+            return NEIFluidDisplay.recipeKeyTyped((GuiRecipe)gui, keyChar, keyCode);
         }
         Point mouse = GuiDraw.getMousePosition();
         return lookup(ingredientAt(gui, mouse.x, mouse.y), usage || NEIClientUtils.shiftKey());

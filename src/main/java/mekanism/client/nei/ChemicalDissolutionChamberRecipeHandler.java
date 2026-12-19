@@ -100,6 +100,7 @@ public class ChemicalDissolutionChamberRecipeHandler extends BaseRecipeHandler
 	@Override
 	public void loadCraftingRecipes(String outputId, Object... results)
 	{
+		GasStack gas = lookupGas(outputId, results);
 		if(outputId.equals(getRecipeId()))
 		{
 			for(DissolutionRecipe irecipe : getRecipes())
@@ -107,11 +108,11 @@ public class ChemicalDissolutionChamberRecipeHandler extends BaseRecipeHandler
 				arecipes.add(new CachedIORecipe(irecipe));
 			}
 		}
-		else if(outputId.equals("gas") && results.length == 1 && results[0] instanceof GasStack)
+		else if(gas != null)
 		{
 			for(DissolutionRecipe irecipe : getRecipes())
 			{
-				if(((GasStack)results[0]).isGasEqual(irecipe.getOutput().output))
+				if(gas.isGasEqual(irecipe.getOutput().output))
 				{
 					arecipes.add(new CachedIORecipe(irecipe));
 				}
@@ -139,8 +140,8 @@ public class ChemicalDissolutionChamberRecipeHandler extends BaseRecipeHandler
 	@Override
 	public void loadUsageRecipes(String inputId, Object... ingredients)
 	{
-		if("gas".equals(inputId) && ingredients.length == 1 && ingredients[0] instanceof GasStack
-			&& ((GasStack)ingredients[0]).getGas() == GasRegistry.getGas("sulfuricAcid"))
+		GasStack gas = lookupGas(inputId, ingredients);
+		if(gas != null && gas.getGas() == GasRegistry.getGas("sulfuricAcid"))
 		{
 			loadCraftingRecipes(getRecipeId());
 		}

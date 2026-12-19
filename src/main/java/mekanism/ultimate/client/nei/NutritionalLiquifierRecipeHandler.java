@@ -99,14 +99,8 @@ public final class NutritionalLiquifierRecipeHandler
     @Override
     public void loadCraftingRecipes(String outputId, Object... results)
     {
-        if (getRecipeId().equals(outputId))
-        {
-            addAllFoods();
-        }
-        else if (isFluidLookup(outputId) && results.length == 1
-              && results[0] instanceof FluidStack
-              && ((FluidStack)results[0]).getFluid()
-                    == UltimateFluids.NutritionalPaste)
+        FluidStack fluid = lookupFluid(outputId, results);
+        if (getRecipeId().equals(outputId) || fluid != null && fluid.getFluid() == UltimateFluids.NutritionalPaste)
         {
             addAllFoods();
         }

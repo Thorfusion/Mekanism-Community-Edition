@@ -137,11 +137,12 @@ public class ChemicalCrystallizerRecipeHandler extends BaseRecipeHandler
 	@Override
 	public void loadUsageRecipes(String inputId, Object... ingredients)
 	{
-		if(inputId.equals("gas") && ingredients.length == 1 && ingredients[0] instanceof GasStack)
+		GasStack gas = lookupGas(inputId, ingredients);
+		if(gas != null)
 		{
 			for(CrystallizerRecipe irecipe : getRecipes())
 			{
-				if(irecipe.getInput().ingredient.isGasEqual((GasStack)ingredients[0]))
+				if(irecipe.getInput().ingredient.isGasEqual(gas))
 				{
 					arecipes.add(new CachedIORecipe(irecipe));
 				}

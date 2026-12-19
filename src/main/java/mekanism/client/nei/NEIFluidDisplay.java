@@ -6,6 +6,7 @@ import codechicken.nei.guihook.IContainerObjectHandler;
 import codechicken.nei.recipe.GuiRecipe;
 import java.awt.Point;
 import java.lang.reflect.Method;
+import java.util.Collections;
 import java.util.List;
 import mekanism.client.gui.GuiMekanism;
 import net.minecraft.client.gui.inventory.GuiContainer;
@@ -41,6 +42,11 @@ final class NEIFluidDisplay implements IContainerObjectHandler
         return instance != null;
     }
 
+    static boolean isDisplayItem(ItemStack stack)
+    {
+        return instance != null && instance.createStack.getDeclaringClass().isInstance(stack.getItem());
+    }
+
     static ItemStack stackFor(FluidStack fluid) throws ReflectiveOperationException
     {
         return (ItemStack)instance.createStack.invoke(null, fluid.copy());
@@ -48,7 +54,8 @@ final class NEIFluidDisplay implements IContainerObjectHandler
 
     static ItemStack displayStack(FluidStack fluid)
     {
-        if (instance == null || fluid.amount <= 0 || fluid.getFluid() == null)
+        // The native display item only retains the fluid ID and amount.
+        if (instance == null || fluid.amount <= 0 || fluid.getFluid() == null || fluid.tag != null && !fluid.tag.hasNoTags())
         {
             return null;
         }
@@ -74,34 +81,65 @@ final class NEIFluidDisplay implements IContainerObjectHandler
             Object stack = NEIGaugeHandler.ingredientAt(gui, x, y);
             return stack instanceof FluidStack ? displayStack((FluidStack)stack) : null;
         }
-        if (instance == null || !(gui instanceof GuiRecipe))
+        if (!(gui instanceof GuiRecipe))
         {
             return null;
         }
         GuiRecipe recipes = (GuiRecipe)gui;
-        if (recipes.currenthandlers == null || recipes.recipetype < 0 || recipes.recipetype >= recipes.currenthandlers.size())
+        BaseRecipeHandler handler = activeHandler(recipes);
+        if (handler == null)
+        {
+            return null;
+        }
+        Point mouse = new Point(x, y);
+        for (Object index : indices(recipes))
+        {
+            BaseRecipeHandler.GaugeHit hit = handler.gaugeAt(recipes, (Integer)index, mouse);
+            if (hit != null && hit.fluid != null)
+            {
+                return displayStack(hit.fluid);
+            }
+        }
+        return null;
+    }
+
+    // GTNH NEI routes recipe keys through container input handlers instead of IRecipeHandler.keyTyped.
+    static boolean recipeKeyTyped(GuiRecipe recipes, char keyChar, int keyCode)
+    {
+        BaseRecipeHandler handler = activeHandler(recipes);
+        if (handler == null)
+        {
+            return false;
+        }
+        for (Object index : indices(recipes))
+        {
+            if (handler.keyTyped(recipes, keyChar, keyCode, (Integer)index))
+            {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    private static BaseRecipeHandler activeHandler(GuiRecipe recipes)
+    {
+        if (instance == null || recipes.currenthandlers == null || recipes.recipetype < 0
+              || recipes.recipetype >= recipes.currenthandlers.size())
         {
             return null;
         }
         Object handler = recipes.currenthandlers.get(recipes.recipetype);
-        if (!(handler instanceof BaseRecipeHandler))
-        {
-            return null;
-        }
+        return handler instanceof BaseRecipeHandler ? (BaseRecipeHandler)handler : null;
+    }
+
+    private static List<?> indices(GuiRecipe recipes)
+    {
         try {
-            Point mouse = new Point(x, y);
-            for (Object index : (List<?>)visibleRecipes.invoke(recipes))
-            {
-                BaseRecipeHandler.GaugeHit hit = ((BaseRecipeHandler)handler).gaugeAt(recipes, (Integer)index, mouse);
-                if (hit != null && hit.fluid != null)
-                {
-                    return stackFor(hit.fluid);
-                }
-            }
+            return (List<?>)instance.visibleRecipes.invoke(recipes);
         } catch (ReflectiveOperationException ex) {
             disable(ex);
+            return Collections.emptyList();
         }
-        return null;
     }
 
     @Override

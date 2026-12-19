@@ -84,6 +84,7 @@ public class IsotopicCentrifugeRecipeHandler extends BaseRecipeHandler
     @Override
     public void loadCraftingRecipes(String outputId, Object... results)
     {
+        GasStack wanted = lookupGas(outputId, results);
         if (getRecipeId().equals(outputId))
         {
             for (ChemicalToChemicalRecipeCE recipe : getRecipes())
@@ -91,10 +92,8 @@ public class IsotopicCentrifugeRecipeHandler extends BaseRecipeHandler
                 arecipes.add(new CachedCentrifugingRecipe(recipe));
             }
         }
-        else if ("gas".equals(outputId) && results.length == 1
-              && results[0] instanceof GasStack)
+        else if (wanted != null)
         {
-            GasStack wanted = (GasStack)results[0];
             for (ChemicalToChemicalRecipeCE recipe : getRecipes())
             {
                 CachedCentrifugingRecipe cached = new CachedCentrifugingRecipe(recipe);
@@ -113,10 +112,9 @@ public class IsotopicCentrifugeRecipeHandler extends BaseRecipeHandler
     @Override
     public void loadUsageRecipes(String inputId, Object... ingredients)
     {
-        if ("gas".equals(inputId) && ingredients.length == 1
-              && ingredients[0] instanceof GasStack)
+        GasStack wanted = lookupGas(inputId, ingredients);
+        if (wanted != null)
         {
-            GasStack wanted = (GasStack)ingredients[0];
             for (ChemicalToChemicalRecipeCE recipe : getRecipes())
             {
                 CachedCentrifugingRecipe cached = new CachedCentrifugingRecipe(recipe);
