@@ -21,7 +21,6 @@ import mekanism.ultimate.client.render.LegacyJsonModel.Rotation;
 import mekanism.ultimate.common.block.ILegacyJsonModelBlock;
 import net.minecraft.block.Block;
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.renderer.RenderHelper;
 import net.minecraft.client.renderer.RenderBlocks;
 import net.minecraft.client.renderer.Tessellator;
 import net.minecraft.client.renderer.texture.TextureMap;
@@ -125,10 +124,7 @@ public final class LegacyJsonModelRenderer
               Math.max(sizeY, sizeZ)));
 
         GL11.glPushMatrix();
-        GL11.glPushAttrib(GL11.GL_ENABLE_BIT | GL11.GL_LIGHTING_BIT
-              | GL11.GL_COLOR_BUFFER_BIT);
-        RenderHelper.enableGUIStandardItemLighting();
-        GL11.glColor4f(1F, 1F, 1F, 1F);
+        GL11.glPushAttrib(GL11.GL_ENABLE_BIT | GL11.GL_COLOR_BUFFER_BIT);
         if (block.getRenderBlockPass() > 0)
         {
             GL11.glEnable(GL11.GL_BLEND);
@@ -203,9 +199,9 @@ public final class LegacyJsonModelRenderer
                     rotateModel(vertex, rotationX, rotationY);
                 }
                 double[] normal = normal(vertices);
-                float shade = element.shade ? shade(normal) : 1F;
                 if (inventory)
                 {
+                    // Minecraft already lights item faces from their normals.
                     tessellator.setNormal((float)normal[0],
                           (float)normal[1], (float)normal[2]);
                 }
@@ -214,9 +210,10 @@ public final class LegacyJsonModelRenderer
                     tessellator.setBrightness(faceBrightness(world,
                           offsetX, offsetY, offsetZ, vertices, normal,
                           brightness));
+                    float shade = element.shade ? shade(normal) : 1F;
+                    tessellator.setColorOpaque_F(red * shade,
+                          green * shade, blue * shade);
                 }
-                tessellator.setColorOpaque_F(red * shade,
-                      green * shade, blue * shade);
                 for (int vertex = 0; vertex < 4; vertex++)
                 {
                     int uvVertex = (vertex + face.rotation / 90) & 3;
