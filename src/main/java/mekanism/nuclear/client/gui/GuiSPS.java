@@ -2,10 +2,12 @@ package mekanism.nuclear.client.gui;
 
 import java.util.Arrays;
 import java.util.Locale;
+import mekanism.api.gas.GasStack;
 import mekanism.client.gui.GuiMekanism;
 import mekanism.common.util.LangUtils;
 import mekanism.common.util.MekanismUtils;
 import mekanism.common.util.MekanismUtils.ResourceType;
+import mekanism.nuclear.common.NuclearChemicals;
 import mekanism.nuclear.common.content.sps.SPSStatus;
 import mekanism.nuclear.common.inventory.ContainerSPS;
 import mekanism.nuclear.common.tile.TileEntitySPSPort;
@@ -52,6 +54,17 @@ public class GuiSPS extends GuiMekanism {
             int height = Math.max(1, (int) Math.min(52, 52D * stored / capacity));
             drawRect(x + 1, y + 53 - height, x + 9, y + 53, color);
         }
+    }
+
+    @Override
+    public Object getIngredientAt(int x, int y) {
+        if (inGauge(x, y, 14, 24, 10, 54)) {
+            return new GasStack(NuclearChemicals.Polonium, (int) Math.min(Integer.MAX_VALUE, tile.getStatus().getPolonium()));
+        }
+        if (inGauge(x, y, 153, 24, 10, 54)) {
+            return new GasStack(NuclearChemicals.Antimatter, (int) Math.min(Integer.MAX_VALUE, tile.getStatus().getAntimatter()));
+        }
+        return super.getIngredientAt(x, y);
     }
 
     @Override

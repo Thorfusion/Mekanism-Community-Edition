@@ -158,7 +158,7 @@ public class MekanismJEI implements IModPlugin {
     @Override
     public void register(IModRegistry registry) {
         RecipeRegistryHelper.beginRegistration();
-        registry.addRecipes(java.util.Collections.singletonList(MachineGuide.heavyWater()), MachineGuideCategory.UID);
+        registry.addRecipes(MachineGuide.coreGuides(), MachineGuideCategory.UID);
         registry.addAdvancedGuiHandlers(new GuiElementHandler());
 
         //Blacklist

@@ -1,16 +1,26 @@
 package mekanism.client.jei;
 
+import java.util.ArrayList;
 import java.util.Arrays;
+import java.util.List;
+import mekanism.api.gas.Gas;
+import mekanism.api.gas.GasStack;
+import mekanism.common.MekanismItems;
+import mekanism.common.base.ITierItem;
+import mekanism.common.block.states.BlockStateBasic.BasicBlockType;
+import mekanism.common.block.states.BlockStateMachine.MachineType;
+import mekanism.common.block.states.BlockStateTransmitter.TransmitterType;
 import mekanism.common.config.MekanismConfig;
+import mekanism.common.tier.FluidTankTier;
+import mekanism.common.tier.GasTankTier;
+import mekanism.common.tier.PipeTier;
+import mekanism.common.tier.TubeTier;
+import mekanism.common.util.LangUtils;
+import mekanism.common.util.MekanismUtils;
 import mezz.jei.api.ingredients.IIngredients;
 import mezz.jei.api.ingredients.VanillaTypes;
 import mezz.jei.api.recipe.IRecipeWrapper;
 import net.minecraft.client.Minecraft;
-import mekanism.common.block.states.BlockStateMachine.MachineType;
-import mekanism.api.gas.Gas;
-import mekanism.api.gas.GasStack;
-import mekanism.common.MekanismItems;
-import mekanism.common.util.LangUtils;
 import net.minecraft.item.ItemStack;
 import net.minecraftforge.fluids.FluidRegistry;
 import net.minecraftforge.fluids.FluidStack;
@@ -21,7 +31,7 @@ public final class MachineGuide implements IRecipeWrapper {
     public final String message;
     public final Object[] arguments;
     public ItemStack part;
-    public GasStack gas, secondGas;
+    public GasStack gas, secondGas, gasOutput;
     public FluidStack fluid, output;
 
     public MachineGuide(ItemStack machine, String key, Object... arguments) {
@@ -53,13 +63,52 @@ public final class MachineGuide implements IRecipeWrapper {
         return this;
     }
 
+    public MachineGuide produces(Gas type, int amount) {
+        gasOutput = new GasStack(type, amount);
+        return this;
+    }
+
+    public MachineGuide produces(String fluidName, int amount) {
+        output = FluidRegistry.getFluidStack(fluidName, amount);
+        return this;
+    }
+
+    static List<MachineGuide> coreGuides() {
+        List<MachineGuide> guides = new ArrayList<>();
+        guides.add(heavyWater());
+        guides.add(new MachineGuide(BasicBlockType.DYNAMIC_TANK.getStack(1), "dynamicTank").part(BasicBlockType.DYNAMIC_VALVE.getStack(1)));
+        guides.add(new MachineGuide(BasicBlockType.BOILER_CASING.getStack(1), "boiler").part(BasicBlockType.BOILER_VALVE.getStack(1))
+              .fluid("water", 1).produces("steam", 1));
+        for (PipeTier tier : PipeTier.values()) {
+            ItemStack pipe = MekanismUtils.getTransmitter(TransmitterType.MECHANICAL_PIPE, tier.getBaseTier(), 1);
+            guides.add(new MachineGuide(pipe, "pipe", tier.getPipeCapacity(), tier.getPipePullAmount()).part(new ItemStack(MekanismItems.Configurator)));
+        }
+        for (TubeTier tier : TubeTier.values()) {
+            ItemStack tube = MekanismUtils.getTransmitter(TransmitterType.PRESSURIZED_TUBE, tier.getBaseTier(), 1);
+            guides.add(new MachineGuide(tube, "tube", tier.getTubeCapacity(), tier.getTubePullAmount()).part(new ItemStack(MekanismItems.Configurator)));
+        }
+        for (FluidTankTier tier : FluidTankTier.values()) {
+            if (tier != FluidTankTier.CREATIVE) {
+                ItemStack tank = MachineType.FLUID_TANK.getStack();
+                ((ITierItem) tank.getItem()).setBaseTier(tank, tier.getBaseTier());
+                guides.add(new MachineGuide(tank, "fluidTank"));
+            }
+        }
+        for (GasTankTier tier : GasTankTier.values()) {
+            if (tier != GasTankTier.CREATIVE) {
+                guides.add(new MachineGuide(MekanismUtils.getEmptyGasTank(tier), "gasTank"));
+            }
+        }
+        return guides;
+    }
+
     public static MachineGuide heavyWater() {
         boolean separator = MekanismConfig.current().mekce.accurateHeavyWater.val();
         MachineGuide guide = separator ? new MachineGuide(MachineType.ELECTROLYTIC_SEPARATOR.getStack(),
               "heavyWater.separator", Math.max(1, MekanismConfig.current().mekce.heavyWaterChance.val()))
               : new MachineGuide(MachineType.ELECTRIC_PUMP.getStack(), "heavyWater.pump");
-        guide.output = FluidRegistry.getFluidStack("heavywater", separator ? 1 : 10);
-        return guide.part(new ItemStack(MekanismItems.FilterUpgrade)).fluid("water", separator ? 2 : 1000);
+        return guide.part(new ItemStack(MekanismItems.FilterUpgrade)).fluid("water", separator ? 2 : 1000)
+              .produces("heavywater", separator ? 1 : 10);
     }
 
     @Override
@@ -76,6 +125,9 @@ public final class MachineGuide implements IRecipeWrapper {
                 ingredients.setInputs(MekanismJEI.TYPE_GAS, Arrays.asList(gas, secondGas));
             }
         }
+        if (gasOutput != null) {
+            ingredients.setOutput(MekanismJEI.TYPE_GAS, gasOutput);
+        }
         if (fluid != null) {
             ingredients.setInput(VanillaTypes.FLUID, fluid);
         }
@@ -86,7 +138,7 @@ public final class MachineGuide implements IRecipeWrapper {
 
     @Override
     public void drawInfo(Minecraft minecraft, int width, int height, int mouseX, int mouseY) {
-        if (output != null) {
+        if (output != null || gasOutput != null) {
             minecraft.fontRenderer.drawString("->", 91, 7, 0x404040);
         }
         minecraft.fontRenderer.drawSplitString(text(), 4, 24, width - 8, 0x404040);

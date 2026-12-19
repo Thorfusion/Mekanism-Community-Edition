@@ -27,11 +27,6 @@ public abstract class GuiTankGauge<T, TANK> extends GuiGauge<T> {
     }
 
     @Override
-    protected boolean inBounds(int xAxis, int yAxis) {
-        return xAxis >= xLocation + 1 && xAxis <= xLocation + width - 1 && yAxis >= yLocation + 1 && yAxis <= yLocation + height - 1;
-    }
-
-    @Override
     public void mouseClicked(int xAxis, int yAxis, int button) {
         if (inBounds(xAxis, yAxis)) {
             ItemStack stack = GuiElement.mc.player.inventory.getItemStack();

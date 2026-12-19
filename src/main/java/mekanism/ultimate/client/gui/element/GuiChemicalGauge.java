@@ -69,6 +69,12 @@ public final class GuiChemicalGauge extends GuiGauge<IChemicalStackCE> {
     }
 
     @Override
+    protected IChemicalStackCE getIngredient() {
+        IChemicalTankCE tank = tankSupplier.get();
+        return tank == null ? null : tank.getStack();
+    }
+
+    @Override
     public TransmissionType getTransmission() {
         // The facade supports more than the legacy GAS transmission type.
         return null;

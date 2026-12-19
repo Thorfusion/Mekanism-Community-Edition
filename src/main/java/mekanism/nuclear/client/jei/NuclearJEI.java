@@ -1,10 +1,16 @@
 package mekanism.nuclear.client.jei;
 
+import java.util.Arrays;
 import java.util.stream.Collectors;
+import mekanism.client.jei.MachineGuide;
+import mekanism.client.jei.MachineGuideCategory;
+import mekanism.common.block.states.BlockStateBasic.BasicBlockType;
 import mekanism.nuclear.client.gui.GuiIsotopicCentrifuge;
 import mekanism.nuclear.client.gui.GuiAntiprotonicNucleosynthesizer;
 import mekanism.nuclear.common.MekanismNuclear;
 import mekanism.nuclear.common.NuclearBlocks;
+import mekanism.nuclear.common.NuclearChemicals;
+import mekanism.nuclear.common.config.NuclearSPSConfig;
 import mekanism.nuclear.common.recipe.NuclearRecipeRegistry;
 import mezz.jei.api.IGuiHelper;
 import mezz.jei.api.IModPlugin;
@@ -28,6 +34,22 @@ public class NuclearJEI implements IModPlugin {
 
     @Override
     public void register(IModRegistry registry) {
+        ItemStack reactor = new ItemStack(NuclearBlocks.FissionReactorCasing);
+        ItemStack port = new ItemStack(NuclearBlocks.FissionReactorPort);
+        registry.addRecipes(Arrays.asList(
+              new MachineGuide(reactor, "fission.fuel").part(port)
+                    .gas(NuclearChemicals.FissileFuel, 1).produces(NuclearChemicals.NuclearWaste, 1),
+              new MachineGuide(reactor, "fission.water").part(port).fluid("water", 1).produces("steam", 1),
+              new MachineGuide(reactor, "fission.sodium").part(port)
+                    .gas(NuclearChemicals.Sodium, 1).produces(NuclearChemicals.SuperheatedSodium, 1),
+              new MachineGuide(BasicBlockType.BOILER_CASING.getStack(1), "boiler.sodium").part(BasicBlockType.BOILER_VALVE.getStack(1))
+                    .gas(NuclearChemicals.SuperheatedSodium, 1).produces(NuclearChemicals.Sodium, 1),
+              new MachineGuide(new ItemStack(NuclearBlocks.SPSCasing), "sps").part(new ItemStack(NuclearBlocks.SPSPort))
+                    .gas(NuclearChemicals.Polonium, NuclearSPSConfig.getInputPerAntimatter()).produces(NuclearChemicals.Antimatter, 1),
+              new MachineGuide(new ItemStack(NuclearBlocks.RadioactiveWasteBarrel), "wasteBarrel")
+                    .gas(NuclearChemicals.NuclearWaste, 1),
+              new MachineGuide(new ItemStack(NuclearBlocks.RadioactiveWasteBarrel), "wasteBarrel")
+                    .gas(NuclearChemicals.SpentNuclearWaste, 1)), MachineGuideCategory.UID);
         registry.addRecipes(NuclearRecipeRegistry.CENTRIFUGING.getRecipes().stream()
               .map(CentrifugingRecipeWrapper::new).collect(Collectors.toList()), UID);
         registry.addRecipeCatalyst(new ItemStack(NuclearBlocks.IsotopicCentrifuge), UID);

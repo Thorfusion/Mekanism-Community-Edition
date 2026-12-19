@@ -1,6 +1,8 @@
 package mekanism.generators.client.gui;
 
 import java.util.Arrays;
+import mekanism.api.gas.Gas;
+import mekanism.api.gas.GasStack;
 import mekanism.client.gui.GuiMekanismTile;
 import mekanism.client.gui.element.GuiEnergyInfo;
 import mekanism.client.gui.element.GuiPowerBar;
@@ -10,6 +12,7 @@ import mekanism.client.gui.element.GuiSlot.SlotOverlay;
 import mekanism.client.gui.element.GuiSlot.SlotType;
 import mekanism.client.gui.element.tab.GuiSecurityTab;
 import mekanism.client.gui.element.tab.GuiUpgradeTab;
+import mekanism.common.MekanismFluids;
 import mekanism.common.util.LangUtils;
 import mekanism.common.util.MekanismUtils;
 import mekanism.common.util.MekanismUtils.ResourceType;
@@ -17,6 +20,7 @@ import mekanism.generators.common.inventory.container.ContainerBioGenerator;
 import mekanism.generators.common.tile.TileEntityBioGenerator;
 import net.minecraft.entity.player.InventoryPlayer;
 import net.minecraft.util.ResourceLocation;
+import net.minecraftforge.fluids.FluidStack;
 import net.minecraftforge.fml.relauncher.Side;
 import net.minecraftforge.fml.relauncher.SideOnly;
 
@@ -35,6 +39,18 @@ public class GuiBioGenerator extends GuiMekanismTile<TileEntityBioGenerator> {
         addGuiElement(new GuiPowerBar(this, tileEntity, resource, 164, 15));
         addGuiElement(new GuiSlot(SlotType.NORMAL, this, resource, 16, 34));
         addGuiElement(new GuiSlot(SlotType.NORMAL, this, resource, 142, 34).with(SlotOverlay.POWER));
+    }
+
+    @Override
+    public Object getIngredientAt(int x, int y) {
+        if (inGauge(x, y, 7, 17, 4, 52) || inGauge(x, y, 51, 35, 90, 9)) {
+            int amount = tileEntity.getFuelStored();
+            if (amount > 0) {
+                Gas gas = tileEntity.getFuelGas();
+                return gas == null ? new FluidStack(MekanismFluids.Bioethanol.getFluid(), amount) : new GasStack(gas, amount);
+            }
+        }
+        return super.getIngredientAt(x, y);
     }
 
     @Override

@@ -286,7 +286,7 @@ public final class DynamicTankChemicalIntegration implements DynamicTankChemical
     }
 
     @Nullable
-    private static IChemicalTypeCE resolve(DynamicTankChemicalStack stack) {
+    public static IChemicalTypeCE resolve(DynamicTankChemicalStack stack) {
         try {
             return UltimateChemicalRegistry.INSTANCE.resolve(ChemicalKind.valueOf(stack.kind), stack.registryName);
         } catch (IllegalArgumentException ignored) {

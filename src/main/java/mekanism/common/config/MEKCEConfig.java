@@ -65,6 +65,9 @@ public class MEKCEConfig extends BaseConfig {
     public final BooleanOption showWailaEnergy = new BooleanOption(localOptions, "mekce_client", "ShowWailaEnergy", true,
           "Show stored energy, generator output and cable transfer rates in Waila.");
 
+    public final BooleanOption recipeGaugeLookups = new BooleanOption(localOptions, "mekce_client", "RecipeGaugeLookups", true,
+          "Look up recipes and uses in JEI from filled machine gauges.");
+
     public final BooleanOption allowInterdimensionalTeleportation = new BooleanOption(localOptions, "mekce", "AllowInterdimensionalTeleportation", true,
           "Allow Teleporters and Portable Teleporters to travel between dimensions.");
 

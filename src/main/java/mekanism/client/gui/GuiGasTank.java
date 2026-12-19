@@ -39,6 +39,12 @@ public class GuiGasTank extends GuiMekanismTile<TileEntityGasTank> {
     }
 
     @Override
+    public Object getIngredientAt(int x, int y) {
+        return inGauge(x, y, 65, 17, 72, 10) || inGauge(x, y, 45, 40, 112, 18)
+              ? tileEntity.gasTank.getGas() : super.getIngredientAt(x, y);
+    }
+
+    @Override
     protected void drawGuiContainerForegroundLayer(int mouseX, int mouseY) {
         String stored = "" + (tileEntity.gasTank.getStored() == Integer.MAX_VALUE ? LangUtils.localize("gui.infinite") : tileEntity.gasTank.getStored());
         String capacityInfo = stored + " / " + (tileEntity.tier.getStorage() == Integer.MAX_VALUE ? LangUtils.localize("gui.infinite") : tileEntity.tier.getStorage());

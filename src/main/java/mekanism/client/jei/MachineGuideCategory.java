@@ -53,13 +53,14 @@ public final class MachineGuideCategory implements IRecipeCategory<MachineGuide>
         }
         layout.getFluidStacks().set(ingredients);
         IGuiIngredientGroup<GasStack> gases = layout.getIngredientsGroup(MekanismJEI.TYPE_GAS);
-        addGas(gases, 0, 53, guide.gas);
-        addGas(gases, 1, 76, guide.secondGas);
+        addGas(gases, 0, true, 53, guide.gas);
+        addGas(gases, 1, true, 76, guide.secondGas);
+        addGas(gases, 2, false, 125, guide.gasOutput);
     }
 
-    private void addGas(IGuiIngredientGroup<GasStack> gases, int slot, int x, GasStack stack) {
+    private void addGas(IGuiIngredientGroup<GasStack> gases, int slot, boolean input, int x, GasStack stack) {
         if (stack != null) {
-            gases.init(slot, true, new GasStackRenderer(stack.amount, false, 16, 16, null), x, 3, 16, 16, 0, 0);
+            gases.init(slot, input, new GasStackRenderer(stack.amount, false, 16, 16, null), x, 3, 16, 16, 0, 0);
             gases.set(slot, stack);
         }
     }

@@ -61,6 +61,12 @@ public class GuiIndustrialTurbine extends GuiEmbeddedGaugeTile<TileEntityTurbine
     }
 
     @Override
+    public Object getIngredientAt(int x, int y) {
+        return inGauge(x, y, 7, 14, 32, 58) && tileEntity.structure != null
+              ? tileEntity.structure.fluidStored : super.getIngredientAt(x, y);
+    }
+
+    @Override
     protected void drawGuiContainerForegroundLayer(int mouseX, int mouseY) {
         fontRenderer.drawString(LangUtils.localize("container.inventory"), 8, (ySize - 96) + 4, 0x404040);
         fontRenderer.drawString(tileEntity.getName(), (xSize / 2) - (fontRenderer.getStringWidth(tileEntity.getName()) / 2), 5, 0x404040);
@@ -77,7 +83,7 @@ public class GuiIndustrialTurbine extends GuiEmbeddedGaugeTile<TileEntityTurbine
             renderScaledText(name, 156 - (int) (fontRenderer.getStringWidth(name) * getNeededScale(name, 66)), 73, 0x404040, 66);
             int xAxis = mouseX - guiLeft;
             int yAxis = mouseY - guiTop;
-            if (xAxis >= 7 && xAxis <= 39 && yAxis >= 14 && yAxis <= 72) {
+            if (inGauge(xAxis, yAxis, 7, 14, 32, 58)) {
                 displayTooltip(tileEntity.structure.fluidStored != null
                                ? LangUtils.localizeFluidStack(tileEntity.structure.fluidStored) + ": " + tileEntity.structure.fluidStored.amount + "mB"
                                : LangUtils.localize("gui.empty"), xAxis, yAxis);
