@@ -120,7 +120,6 @@ repositories {
 
 dependencies {
     compileOnly "org.jetbrains:annotations:${jb_annotations}"
-    testImplementation 'junit:junit:4.13.2'
 
     implementation rfg.deobf("MCMultiPart2:MCMultiPart:${mcmp_version}")
     compileOnly "mezz.jei:jei_${minecraft_version}:${jei_version}:api"
@@ -141,11 +140,6 @@ dependencies {
     // Optional integrations whose API jars are deliberately checked into libs/.
     compileOnly fileTree(dir: 'libs', include: ['*.jar'])
 }
-
-// Core machine enums reference optional API types during class initialization.
-// Keep them compile-only for shipped artifacts, but present while integration
-// tests exercise the real recipe registries.
-configurations.testRuntimeClasspath.extendsFrom(configurations.compileOnly)
 
 minecraft {
     mcVersion.set(minecraft_version)
