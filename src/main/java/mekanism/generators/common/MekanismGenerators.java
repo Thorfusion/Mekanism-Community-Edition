@@ -183,7 +183,6 @@ public class MekanismGenerators implements IModule {
 
     @Override
     public void resetClient() {
-        SynchronizedTurbineData.clientRotationMap.clear();
         FusionReactor.thermocoupleEfficiency = MekanismConfig.local().generators.fusionThermocoupleEfficiency.val();
         if (Loader.isModLoaded("mekanismmekasuit")) {
             GeneratorsMekaSuitConfig.load(Mekanism.configurationgenerators);

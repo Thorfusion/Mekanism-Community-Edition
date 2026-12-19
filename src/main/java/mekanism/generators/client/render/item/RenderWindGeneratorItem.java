@@ -15,9 +15,8 @@ import net.minecraftforge.fml.relauncher.SideOnly;
 @SideOnly(Side.CLIENT)
 public class RenderWindGeneratorItem {
 
-    private static ModelWindGenerator windGenerator = new ModelWindGenerator();
-    private static int angle = 0;
-    private static float lastTicksUpdated = 0;
+    private static final ModelWindGenerator windGenerator = new ModelWindGenerator();
+    private static final int TICKS_PER_ROTATION = 60;
 
     public static void renderStack(@Nonnull ItemStack stack, TransformType transformType) {
         GlStateManager.pushMatrix();
@@ -43,15 +42,10 @@ public class RenderWindGeneratorItem {
         }
 
         MekanismRenderer.bindTexture(MekanismUtils.getResource(ResourceType.RENDER, "WindGenerator.png"));
-        //TODO: Only update angle if the player is not in a blacklisted dimension, one that has no "wind".
-        //The best way to do this would be to add an event listener for dimension change.
-        //The event is server side only so we would need to send a packet to clients to tell them if they are
-        //in a blacklisted dimension or not.
-        if (lastTicksUpdated != Minecraft.getMinecraft().getRenderPartialTicks()) {
-            angle = (angle + 2) % 360;
-            lastTicksUpdated = Minecraft.getMinecraft().getRenderPartialTicks();
-        }
-        windGenerator.render(0.016F, angle);
+        Minecraft mc = Minecraft.getMinecraft();
+        float ticks = mc.player == null ? 0 : mc.player.ticksExisted % TICKS_PER_ROTATION
+              + (mc.isGamePaused() ? 0 : mc.getRenderPartialTicks());
+        windGenerator.render(0.016F, ticks * (360F / TICKS_PER_ROTATION));
         GlStateManager.popMatrix();
     }
 }

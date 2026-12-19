@@ -22,10 +22,6 @@ public class TileEntityTurbineRotor extends TileEntityInternalMultiblock {
     // Position of this rotor, relative to bottom
     private int position = -1;
 
-    // Rendering helpers
-    public float rotationLower;
-    public float rotationUpper;
-
     @Override
     public void onNeighborChange(Block block) {
         if (!world.isRemote) {
@@ -133,15 +129,8 @@ public class TileEntityTurbineRotor extends TileEntityInternalMultiblock {
     public void handlePacketData(ByteBuf dataStream) {
         super.handlePacketData(dataStream);
         if (FMLCommonHandler.instance().getEffectiveSide().isClient()) {
-            int prevBlades = blades;
-            int prevPosition = position;
             blades = dataStream.readInt();
             position = dataStream.readInt();
-
-            if (prevBlades != blades || prevPosition != prevBlades) {
-                rotationLower = 0;
-                rotationUpper = 0;
-            }
         }
     }
 
