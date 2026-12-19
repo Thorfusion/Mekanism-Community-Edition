@@ -96,8 +96,6 @@ repositories {
 }
 
 dependencies {
-    testImplementation 'junit:junit:4.13.2'
-
     if (codeChickenVariant == 'gtnh') {
         // Current GTNH CodeChickenCore contains the codechicken.lib API. Adding
         // GTNH CodeChickenLib separately would put duplicate classes on the
