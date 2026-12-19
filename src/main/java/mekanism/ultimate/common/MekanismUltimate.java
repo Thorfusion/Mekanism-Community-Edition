@@ -1,5 +1,6 @@
 package mekanism.ultimate.common;
 
+import cpw.mods.fml.common.Loader;
 import io.netty.buffer.ByteBuf;
 
 import java.io.File;
@@ -28,6 +29,7 @@ import mekanism.ultimate.common.content.chemical.UltimateChemicalRegistry;
 import mekanism.ultimate.common.gear.ArmoredFreeRunnersHandler;
 import mekanism.ultimate.common.gear.HDPEElytraTickHandler;
 import mekanism.ultimate.common.integration.EtFuturumElytraCompat;
+import mekanism.ultimate.common.integration.UltimateWailaData;
 import mekanism.ultimate.common.integration.mekanism.DynamicTankChemicalIntegration;
 import mekanism.ultimate.common.item.ItemBlockChemicalTank;
 import mekanism.ultimate.common.item.ItemBlockUltimateFactory;
@@ -135,6 +137,10 @@ public class MekanismUltimate implements IModule
         FMLCommonHandler.instance().bus().register(
               HDPEElytraTickHandler.INSTANCE);
         Mekanism.modulesLoaded.add(this);
+        if (Loader.isModLoaded("Waila"))
+        {
+            UltimateWailaData.register();
+        }
         UltimatePigmentRecipes.registerDefaults();
         UltimateAPI.install(UltimateChemicalRegistry.INSTANCE);
         addRecipes();

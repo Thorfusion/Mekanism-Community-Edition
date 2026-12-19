@@ -123,6 +123,8 @@ public class MekanismConfig
 
 	public static class mekce_client
 	{
+		public static boolean showWailaTanks = true;
+		public static boolean showWailaEnergy = true;
 		public static boolean doMultiblockSparkle = true;
 		public static int multiblockSparkleIntensity = 6;
 		public static boolean opaqueTransmitters = false;

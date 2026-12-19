@@ -466,6 +466,11 @@ public class EnergyNetwork extends DynamicNetwork<EnergyAcceptorWrapper, EnergyN
 		joulesTransmitted = 0;
 	}
 
+	public double getLastTransfer()
+	{
+		return joulesTransmitted;
+	}
+
 	public double getPower()
 	{
 		return jouleBufferLastTick * 20;

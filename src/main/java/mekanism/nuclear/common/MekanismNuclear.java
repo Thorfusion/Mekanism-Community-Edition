@@ -1,6 +1,8 @@
 package mekanism.nuclear.common;
 
+import cpw.mods.fml.common.Loader;
 import mekanism.api.radiation.RadiationAPI;
+import mekanism.nuclear.common.integration.NuclearWailaData;
 import mekanism.nuclear.common.radiation.RadiationManager;
 import cpw.mods.fml.client.event.ConfigChangedEvent.OnConfigChangedEvent;
 import cpw.mods.fml.common.FMLCommonHandler;
@@ -95,6 +97,10 @@ public final class MekanismNuclear implements IModule
         FMLCommonHandler.instance().bus().register(this);
         NetworkRegistry.INSTANCE.registerGuiHandler(this, proxy);
         Mekanism.modulesLoaded.add(this);
+        if (Loader.isModLoaded("Waila"))
+        {
+            NuclearWailaData.register();
+        }
         MinecraftForge.EVENT_BUS.register(FissionReactorFormationManager.INSTANCE);
         MinecraftForge.EVENT_BUS.register(SPSFormationManager.INSTANCE);
         NuclearLegacyRecipeRegistry.register();

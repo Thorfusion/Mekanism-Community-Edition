@@ -1,5 +1,6 @@
 package mekanism.generators.common;
 
+import cpw.mods.fml.common.Loader;
 import io.netty.buffer.ByteBuf;
 
 import java.io.IOException;
@@ -21,6 +22,7 @@ import mekanism.common.recipe.RecipeHandler;
 import mekanism.common.recipe.ShapedMekanismRecipe;
 import mekanism.common.util.MekanismUtils;
 import mekanism.generators.common.content.turbine.SynchronizedTurbineData;
+import mekanism.generators.common.integration.GeneratorWailaData;
 import net.minecraft.init.Blocks;
 import net.minecraft.init.Items;
 import net.minecraft.item.ItemStack;
@@ -68,6 +70,10 @@ public class MekanismGenerators implements IModule
 	{
 		//Add this module to the core list
 		Mekanism.modulesLoaded.add(this);
+		if (Loader.isModLoaded("Waila"))
+		{
+			GeneratorWailaData.register();
+		}
 		
 		//Register this module's GUI handler in the simple packet protocol
 		PacketSimpleGui.handlers.add(1, proxy);

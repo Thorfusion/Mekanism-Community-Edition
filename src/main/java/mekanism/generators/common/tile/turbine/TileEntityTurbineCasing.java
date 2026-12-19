@@ -5,8 +5,6 @@ import io.netty.buffer.ByteBuf;
 import java.util.ArrayList;
 
 import mekanism.api.Coord4D;
-import mekanism.api.MekanismConfig.general;
-import mekanism.api.MekanismConfig.generators;
 import mekanism.api.Range4D;
 import mekanism.api.energy.IStrictEnergyStorage;
 import mekanism.common.Mekanism;
@@ -64,7 +62,7 @@ public class TileEntityTurbineCasing extends TileEntityMultiblock<SynchronizedTu
 					
 					if(stored > 0 && getEnergy() < structure.getEnergyCapacity())
 					{
-						double energyMultiplier = (general.maxEnergyPerSteam/TurbineUpdateProtocol.MAX_BLADES)*Math.min(structure.blades, structure.coils*generators.turbineBladesPerCoil);
+						double energyMultiplier = structure.getEnergyPerSteam();
 						double maxRate = structure.getMaxFlow();
 						int available = (int)Math.min(Math.min(stored, maxRate), (getMaxEnergy()-getEnergy())/energyMultiplier);
 						// Round once, including the final mB, so steam use, power and condensate agree.

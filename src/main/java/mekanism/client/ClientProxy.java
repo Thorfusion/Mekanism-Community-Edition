@@ -87,6 +87,10 @@ public class ClientProxy extends CommonProxy
 		client.renderCTM = Mekanism.configuration.get("client", "CTMRenderer", true, "Connected Texture Mapping for supported Mekanism blocks. When true, connected textures are blended/stitched across neighboring blocks for smoother visuals. When false, standard per-block textures are used, which can improve rendering performance slightly.").getBoolean();
 		client.enableAmbientLighting = Mekanism.configuration.get("client", "EnableAmbientLighting", true).getBoolean();
 		client.ambientLightingLevel = Mekanism.configuration.get("client", "AmbientLightingLevel", 15).getInt();
+		mekce_client.showWailaTanks = Mekanism.configurationce.get("mekce_client", "ShowWailaTanks", true,
+				"Show tank contents and fluid or gas flow rates in Waila.").getBoolean();
+		mekce_client.showWailaEnergy = Mekanism.configurationce.get("mekce_client", "ShowWailaEnergy", true,
+				"Show stored energy, generator output and cable transfer rates in Waila.").getBoolean();
 		mekce_client.doMultiblockSparkle = Mekanism.configurationce.get("mekce_client", "DoMultiblockSparkle", true).getBoolean();
 		mekce_client.multiblockSparkleIntensity = Mekanism.configurationce.get("mekce_client", "MultiblockSparkleIntesity", 6).getInt();
 		mekce_client.opaqueTransmitters = Mekanism.configurationce.get("mekce_client", "disableTransparentTransmitterRender", false, "Global transmitter performance mode. Disables dynamic translucent contents for Universal Cables, Mechanical Pipes, Pressurized Tubes, Thermodynamic Conductors, and Logistical Transporters, and skips client visual ENERGY/GAS/FLUID network updates. Transfer behavior is unchanged.").getBoolean();

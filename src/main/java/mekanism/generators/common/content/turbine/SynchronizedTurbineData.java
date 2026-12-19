@@ -4,6 +4,7 @@ import java.util.HashMap;
 import java.util.Map;
 
 import mekanism.api.Coord4D;
+import mekanism.api.MekanismConfig.general;
 import mekanism.api.MekanismConfig.generators;
 import mekanism.common.multiblock.SynchronizedData;
 import mekanism.common.tile.TileEntityGasTank.GasMode;
@@ -51,6 +52,11 @@ public class SynchronizedTurbineData extends SynchronizedData<SynchronizedTurbin
         return Math.min((double) lowerVolume * getDispersers() * generators.turbineDisperserGasFlow,
               (double) vents * generators.turbineVentGasFlow);
     }
+
+	public double getEnergyPerSteam()
+	{
+		return (general.maxEnergyPerSteam / TurbineUpdateProtocol.MAX_BLADES) * Math.min(blades, coils * generators.turbineBladesPerCoil);
+	}
 
 	public int getFluidCapacity()
 	{
