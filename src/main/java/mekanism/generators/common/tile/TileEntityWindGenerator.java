@@ -19,6 +19,9 @@ import cpw.mods.fml.relauncher.SideOnly;
 
 public class TileEntityWindGenerator extends TileEntityGenerator implements IBoundingBlock
 {
+	// Same height scaling as the 1.12.2 Wind Generator.
+	private static final double DEGREES_PER_TICK_AT_BUILD_HEIGHT = 32D;
+
 	/** The angle the blades of this Wind Turbine are currently at. */
 	public double angle;
 	
@@ -60,6 +63,16 @@ public class TileEntityWindGenerator extends TileEntityGenerator implements IBou
 				setEnergy(electricityStored + getProduction());
 			}
 		}
+		else
+		{
+			angle = getAngle(1F);
+		}
+	}
+
+	public double getAngle(float partialTick)
+	{
+		double speed = (yCoord + 4D) / 256D * DEGREES_PER_TICK_AT_BUILD_HEIGHT;
+		return getActive() ? (angle + speed * partialTick) % 360D : angle;
 	}
 	
 	@Override

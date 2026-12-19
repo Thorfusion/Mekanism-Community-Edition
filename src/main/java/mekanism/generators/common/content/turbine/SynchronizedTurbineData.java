@@ -1,8 +1,5 @@
 package mekanism.generators.common.content.turbine;
 
-import java.util.HashMap;
-import java.util.Map;
-
 import mekanism.api.Coord4D;
 import mekanism.api.MekanismConfig.general;
 import mekanism.api.MekanismConfig.generators;
@@ -12,9 +9,8 @@ import net.minecraftforge.fluids.FluidStack;
 
 public class SynchronizedTurbineData extends SynchronizedData<SynchronizedTurbineData>
 {
-	public static Map<String, Float> clientRotationMap = new HashMap<String, Float>();
-	
 	public static final float ROTATION_THRESHOLD = 0.001F;
+	private static final double DEGREES_PER_TICK = 512D / 20D;
 	
 	public FluidStack fluidStored;
 	
@@ -41,6 +37,21 @@ public class SynchronizedTurbineData extends SynchronizedData<SynchronizedTurbin
 	public int clientDispersers;
 	public int clientFlow;
 	public float clientRotation;
+
+	// Each blade divides this angle by its layer number before wrapping at 360 degrees.
+	private double rotorAngle;
+	private double rotorStep;
+
+	public void tickRotor()
+	{
+		rotorAngle += rotorStep;
+		rotorStep = clientRotation * DEGREES_PER_TICK;
+	}
+
+	public double getRotorAngle(float partialTick)
+	{
+		return rotorAngle + rotorStep * partialTick;
+	}
 	
 	public int getDispersers()
 	{

@@ -94,22 +94,20 @@ public class TileEntityTurbineCasing extends TileEntityMultiblock<SynchronizedTu
 					}
 					
 					float newRotation = (float)flowRate;
-					boolean needsRotationUpdate = false;
-					
-					if(Math.abs(newRotation-structure.clientRotation) > SynchronizedTurbineData.ROTATION_THRESHOLD)
+					boolean runningChanged = (newRotation > 0) != (structure.clientRotation > 0);
+					if(runningChanged || Math.abs(newRotation - structure.clientRotation) > SynchronizedTurbineData.ROTATION_THRESHOLD
+						  || structure.needsRenderUpdate())
 					{
 						structure.clientRotation = newRotation;
-						needsRotationUpdate = true;
-					}
-					
-					if(structure.needsRenderUpdate() || needsRotationUpdate)
-					{
 						sendPacketToRenderer();
 					}
-					
 					structure.prevFluid = structure.fluidStored != null ? structure.fluidStored.copy() : null;
 				}
 			}
+		}
+		else if(clientHasStructure && isRendering && structure != null)
+		{
+			structure.tickRotor();
 		}
 	}
 	
@@ -255,7 +253,6 @@ public class TileEntityTurbineCasing extends TileEntityMultiblock<SynchronizedTu
 					structure.complex = Coord4D.read(dataStream);
 					
 					structure.clientRotation = dataStream.readFloat();
-					SynchronizedTurbineData.clientRotationMap.put(structure.inventoryID, structure.clientRotation);
 				}
 			}
 		}

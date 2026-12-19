@@ -373,7 +373,6 @@ public class MekanismGenerators implements IModule
 	@Override
 	public void resetClient()
 	{
-		SynchronizedTurbineData.clientRotationMap.clear();
 		proxy.loadUpgradeSettings();
 	}
 
