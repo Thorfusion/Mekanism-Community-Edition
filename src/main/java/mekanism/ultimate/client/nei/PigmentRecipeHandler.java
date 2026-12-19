@@ -29,6 +29,7 @@ import mekanism.ultimate.common.content.chemical.ChemicalStackCE;
 import mekanism.ultimate.common.content.chemical.LongChemicalTank;
 import mekanism.ultimate.client.gui.GuiPigmentMachine;
 import mekanism.ultimate.client.gui.element.GuiChemicalGauge;
+import mekanism.ultimate.common.item.ItemBlockChemicalTank;
 import mekanism.ultimate.common.recipe.UltimatePigmentRecipes;
 import mekanism.ultimate.common.recipe.type.ChemicalChemicalToChemicalRecipeCE;
 import mekanism.ultimate.common.recipe.type.ItemChemicalToItemRecipeCE;
@@ -258,6 +259,7 @@ public abstract class PigmentRecipeHandler extends BaseRecipeHandler
     @Override
     public void loadCraftingRecipes(ItemStack result)
     {
+        addStoredChemical(result, false);
         if (getMode() == Mode.PAINTING)
         {
             for (ItemChemicalToItemRecipeCE recipe
@@ -276,6 +278,7 @@ public abstract class PigmentRecipeHandler extends BaseRecipeHandler
     @Override
     public void loadUsageRecipes(ItemStack ingredient)
     {
+        addStoredChemical(ingredient, true);
         if (isMachineBlock(ingredient))
         {
             addAllRecipes();
@@ -304,6 +307,18 @@ public abstract class PigmentRecipeHandler extends BaseRecipeHandler
             }
         }
         super.loadUsageRecipes(ingredient);
+    }
+
+    private void addStoredChemical(ItemStack container, boolean usage)
+    {
+        if (container.getItem() instanceof ItemBlockChemicalTank)
+        {
+            IChemicalStackCE stored = ((ItemBlockChemicalTank)container.getItem()).getStoredChemical(container);
+            if (stored != null && stored.getAmount() > 0)
+            {
+                addChemicalRecipes(stored, usage);
+            }
+        }
     }
 
     private boolean isMachineBlock(ItemStack stack)
@@ -454,7 +469,7 @@ public abstract class PigmentRecipeHandler extends BaseRecipeHandler
         return super.mouseClicked(gui, button, recipe);
     }
 
-    private boolean doChemicalLookup(ChemicalStackCE chemical,
+    static boolean doChemicalLookup(IChemicalStackCE chemical,
           boolean usage)
     {
         return usage

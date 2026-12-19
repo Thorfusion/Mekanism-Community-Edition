@@ -2,6 +2,7 @@ package mekanism.client.gui.element;
 
 import mekanism.api.Coord4D;
 import mekanism.api.gas.Gas;
+import mekanism.api.gas.GasStack;
 import mekanism.api.gas.GasTank;
 import mekanism.api.transmitters.TransmissionType;
 import mekanism.client.gui.GuiMekanism;
@@ -39,6 +40,13 @@ public class GuiGasGauge extends GuiGauge<Gas>
 	}
 	
 	@Override
+	public GasStack getIngredientAt(int x, int y)
+	{
+		GasTank tank = !dummy && inGauge(x, y) ? infoHandler.getTank() : null;
+		return tank == null ? null : tank.getGas();
+	}
+
+	@Override
 	public TransmissionType getTransmission()
 	{
 		return TransmissionType.GAS;
@@ -47,7 +55,7 @@ public class GuiGasGauge extends GuiGauge<Gas>
 	@Override
 	public void mouseClicked(int xAxis, int yAxis, int button)
 	{
-		if(xAxis >= xLocation + 1 && xAxis <= xLocation + width - 1 && yAxis >= yLocation + 1 && yAxis <= yLocation + height - 1)
+		if(inGauge(xAxis, yAxis))
 		{
 			ItemStack stack = mc.thePlayer.inventory.getItemStack();
 			
@@ -108,7 +116,7 @@ public class GuiGasGauge extends GuiGauge<Gas>
 			return dummyType.getLocalizedName();
 		}
 		
-		return (infoHandler.getTank().getGas() != null) ? infoHandler.getTank().getGas().getGas().getLocalizedName() + ": " + infoHandler.getTank().getStored() : LangUtils.localize("gui.empty");
+		return (infoHandler.getTank().getGas() != null) ? infoHandler.getTank().getGas().getGas().getLocalizedName() + ": " + infoHandler.getTank().getStored() + " mB" : LangUtils.localize("gui.empty");
 	}
 
 	public static interface IGasInfoHandler

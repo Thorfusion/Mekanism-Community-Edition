@@ -50,6 +50,11 @@ public abstract class GuiGauge<T> extends GuiElement
 		number = type.number;
 	}
 
+	protected boolean inGauge(int x, int y)
+	{
+		return x > xLocation && x < xLocation + width - 1 && y > yLocation && y < yLocation + height - 1;
+	}
+
 	public abstract int getScaledLevel();
 
 	public abstract IIcon getIcon();
@@ -118,7 +123,7 @@ public abstract class GuiGauge<T> extends GuiElement
 	@Override
 	public void renderForeground(int xAxis, int yAxis)
 	{
-		if(xAxis >= xLocation + 1 && xAxis <= xLocation + width - 1 && yAxis >= yLocation + 1 && yAxis <= yLocation + height - 1)
+		if(inGauge(xAxis, yAxis))
 		{
 			ItemStack stack = mc.thePlayer.inventory.getItemStack();
 

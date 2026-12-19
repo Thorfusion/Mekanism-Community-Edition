@@ -271,6 +271,24 @@ public abstract class GuiMekanism extends GuiContainer implements IGuiWrapper
 		handleMouseClick(slot, slotIndex, button, modifier);
 	}
 	
+	public Object getIngredientAt(int x, int y)
+	{
+		for(GuiElement element : guiElements)
+		{
+			Object stack = element.getIngredientAt(x, y);
+			if(stack != null)
+			{
+				return stack;
+			}
+		}
+		return null;
+	}
+
+	protected static boolean inGauge(int x, int y, int left, int top, int width, int height)
+	{
+		return x >= left && x < left + width && y >= top && y < top + height;
+	}
+
 	public int getXPos()
 	{
 		return (width - xSize) / 2;

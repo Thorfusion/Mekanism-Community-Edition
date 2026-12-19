@@ -125,6 +125,7 @@ public class MekanismConfig
 	{
 		public static boolean showWailaTanks = true;
 		public static boolean showWailaEnergy = true;
+		public static boolean recipeGaugeLookups = true;
 		public static boolean doMultiblockSparkle = true;
 		public static int multiblockSparkleIntensity = 6;
 		public static boolean opaqueTransmitters = false;

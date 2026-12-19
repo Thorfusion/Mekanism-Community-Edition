@@ -19,6 +19,7 @@ import mekanism.common.util.MekanismUtils.ResourceType;
 import mekanism.generators.common.inventory.container.ContainerBioGenerator;
 import mekanism.generators.common.tile.TileEntityBioGenerator;
 import net.minecraft.entity.player.InventoryPlayer;
+import net.minecraftforge.fluids.FluidRegistry;
 
 import org.lwjgl.opengl.GL11;
 
@@ -50,6 +51,17 @@ public class GuiBioGenerator extends GuiMekanism
 		guiElements.add(new GuiPowerBar(this, tileEntity, MekanismUtils.getResource(ResourceType.GUI, "GuiBioGenerator.png"), 164, 15));
 		guiElements.add(new GuiSlot(SlotType.NORMAL, this, MekanismUtils.getResource(ResourceType.GUI, "GuiBioGenerator.png"), 16, 34));
 		guiElements.add(new GuiSlot(SlotType.NORMAL, this, MekanismUtils.getResource(ResourceType.GUI, "GuiBioGenerator.png"), 142, 34).with(SlotOverlay.POWER));
+	}
+
+	@Override
+	public Object getIngredientAt(int x, int y)
+	{
+		if(inGauge(x, y, 7, 17, 4, 52) || inGauge(x, y, 51, 35, 90, 9))
+		{
+			return tileEntity.usesLegacyFuel() ? FluidRegistry.getFluidStack("bioethanol", tileEntity.getStoredFuel())
+				  : tileEntity.fuelTank.getGas();
+		}
+		return super.getIngredientAt(x, y);
 	}
 
 	@Override

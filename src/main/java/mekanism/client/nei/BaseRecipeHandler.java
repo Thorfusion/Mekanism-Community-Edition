@@ -140,7 +140,7 @@ public abstract class BaseRecipeHandler extends TemplateRecipeHandler implements
 	private boolean lookup(GuiRecipe gui, int recipe, boolean usage)
 	{
 		GaugeHit hit = gaugeAt(gui, recipe, getMousePosition());
-		return hit != null && (hit.gas != null ? doGasLookup(hit.gas.copy(), usage) : doFluidLookup(hit.fluid, usage));
+		return hit != null && (hit.gas != null ? doGasLookup(hit.gas, usage) : doFluidLookup(hit.fluid, usage));
 	}
 
 	@Override
@@ -263,31 +263,14 @@ public abstract class BaseRecipeHandler extends TemplateRecipeHandler implements
 		drawTexturedModalRect(xPos, yPos, overlayX, overlayY, 16, length+1);
 	}
 
-	/*
-	 * true = usage, false = recipe
-	 */
-	public boolean doGasLookup(GasStack stack, boolean type)
+	public static boolean doGasLookup(GasStack stack, boolean usage)
 	{
-		if(stack != null && stack.amount > 0)
-		{
-			if(type)
-			{
-				if(!GuiUsageRecipe.openRecipeGui("gas", new Object[] {stack}))
-				{
-					return false;
-				}
-			}
-			else {
-				if(!GuiCraftingRecipe.openRecipeGui("gas", new Object[] {stack}))
-				{
-					return false;
-				}
-			}
+		return stack != null && stack.getGas() != null && stack.amount > 0 && openLookup("gas", stack.copy(), usage);
+	}
 
-			return true;
-		}
-
-		return false;
+	private static boolean openLookup(String id, Object stack, boolean usage)
+	{
+		return usage ? GuiUsageRecipe.openRecipeGui(id, stack) : GuiCraftingRecipe.openRecipeGui(id, stack);
 	}
 
 	public void displayGauge(int xPos, int yPos, int sizeX, int sizeY, GasStack gas)
@@ -306,42 +289,21 @@ public abstract class BaseRecipeHandler extends TemplateRecipeHandler implements
 		return getGuiTexture().replace("mekanism:gui/", "");
 	}
 
-	/*
-	 * true = usage, false = recipe
-	 */
-	public boolean doFluidLookup(FluidStack stack, boolean type)
+	public static boolean doFluidLookup(FluidStack stack, boolean usage)
 	{
-		if(stack != null && stack.amount > 0 && stack.getFluid() != null)
+		if(stack == null || stack.amount <= 0 || stack.getFluid() == null)
 		{
-			FluidStack copy = stack.copy();
-
-			try
-			{
-				if(type)
-				{
-					if(!GuiUsageRecipe.openRecipeGui(FLUID_LOOKUP_ID, new Object[] {copy}))
-					{
-						return false;
-					}
-				}
-				else {
-					if(!GuiCraftingRecipe.openRecipeGui(FLUID_LOOKUP_ID, new Object[] {copy}))
-					{
-						return false;
-					}
-				}
-			}
-			catch(Throwable ignored)
-			{
-				return false;
-			}
-
-			return true;
+			return false;
 		}
 
-		return false;
+		ItemStack display = NEIFluidDisplay.displayStack(stack);
+		if(display != null && openLookup("item", display, usage))
+		{
+			return true;
+		}
+		return openLookup(FLUID_LOOKUP_ID, stack.copy(), usage);
 	}
-	
+
 	@Override
 	public void drawTexturedRect(int x, int y, int u, int v, int w, int h)
 	{

@@ -95,12 +95,22 @@ public final class GuiChemicalGauge extends GuiElement
         mc.renderEngine.bindTexture(defaultLocation);
     }
 
+    private boolean inGauge(int x, int y)
+    {
+        return x > xLocation && x < xLocation + width - 1
+              && y > yLocation && y < yLocation + height - 1;
+    }
+
+    @Override
+    public IChemicalStackCE getIngredientAt(int x, int y)
+    {
+        return handler != null && inGauge(x, y) ? getStack() : null;
+    }
+
     @Override
     public void renderForeground(int mouseX, int mouseY)
     {
-        if (mouseX < xLocation + 1 || mouseX > xLocation + width - 1
-              || mouseY < yLocation + 1
-              || mouseY > yLocation + height - 1)
+        if (!inGauge(mouseX, mouseY))
         {
             return;
         }

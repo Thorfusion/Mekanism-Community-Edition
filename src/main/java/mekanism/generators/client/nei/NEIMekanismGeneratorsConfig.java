@@ -7,7 +7,7 @@ import mekanism.generators.common.MekanismGenerators;
 public class NEIMekanismGeneratorsConfig implements IConfigureNEI {
     @Override
     public void loadConfig() {
-        MachineGuideRecipeHandler.setGeneratorGuides(GeneratorGuides.create());
+        MachineGuideRecipeHandler.setGuides("MekanismGenerators", GeneratorGuides.create());
     }
 
     @Override

@@ -56,6 +56,13 @@ public final class GuiChemicalTank extends GuiMekanism
     }
 
     @Override
+    public Object getIngredientAt(int x, int y)
+    {
+        return inGauge(x, y, 65, 17, 72, 10) || inGauge(x, y, 45, 40, 112, 18)
+              ? tileEntity.chemicalTank.getStack() : super.getIngredientAt(x, y);
+    }
+
+    @Override
     protected void drawGuiContainerForegroundLayer(int mouseX, int mouseY)
     {
         IChemicalStackCE stored = tileEntity.chemicalTank.getStack();

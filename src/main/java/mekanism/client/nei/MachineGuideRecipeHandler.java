@@ -3,8 +3,9 @@ package mekanism.client.nei;
 import codechicken.lib.gui.GuiDraw;
 import codechicken.nei.PositionedStack;
 import java.util.ArrayList;
-import java.util.Collections;
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Map;
 import mekanism.api.gas.GasStack;
 import mekanism.client.render.MekanismRenderer;
 import mekanism.common.util.LangUtils;
@@ -16,10 +17,10 @@ import org.lwjgl.opengl.GL11;
 
 /** Searchable in NEI even in packs that hide prefilled gas tanks. */
 public class MachineGuideRecipeHandler extends BaseRecipeHandler {
-    private static List<MachineGuide> generators = Collections.emptyList();
+    private static final Map<String, List<MachineGuide>> modules = new LinkedHashMap<>();
 
-    public static void setGeneratorGuides(List<MachineGuide> guides) {
-        generators = guides;
+    public static void setGuides(String module, List<MachineGuide> guides) {
+        modules.put(module, guides);
     }
 
     @Override
@@ -37,11 +38,8 @@ public class MachineGuideRecipeHandler extends BaseRecipeHandler {
 
     @Override
     public void loadCraftingRecipes(String id, Object... results) {
-        if (isFluidLookup(id) && results.length == 1 && results[0] instanceof FluidStack) {
-            MachineGuide guide = MachineGuide.heavyWater();
-            if (guide.output != null && guide.output.isFluidEqual((FluidStack)results[0])) {
-                arecipes.add(new Entry(guide));
-            }
+        if (results.length == 1 && (isFluidLookup(id) || "gas".equals(id))) {
+            findGuides(results[0], false);
         } else {
             super.loadCraftingRecipes(id, results);
         }
@@ -50,28 +48,42 @@ public class MachineGuideRecipeHandler extends BaseRecipeHandler {
     @Override
     public void loadUsageRecipes(String id, Object... inputs) {
         if (inputs.length == 1 && ("gas".equals(id) || "item".equals(id) || isFluidLookup(id))) {
-            addIfUsed(MachineGuide.heavyWater(), inputs[0]);
-            for (MachineGuide guide : generators) {
-                if (guide.enabled.getAsBoolean()) {
-                    addIfUsed(guide, inputs[0]);
+            if (inputs[0] instanceof ItemStack) {
+                MachineGuide storage = MachineGuide.storage((ItemStack)inputs[0]);
+                if (storage != null) {
+                    arecipes.add(new Entry(storage));
                 }
             }
+            findGuides(inputs[0], true);
         }
         super.loadUsageRecipes(id, inputs);
     }
 
-    private void addIfUsed(MachineGuide guide, Object input) {
-        if (input instanceof ItemStack) {
-            ItemStack item = (ItemStack)input;
-            if (guide.machine.isItemEqual(item) || guide.part != null && guide.part.isItemEqual(item)) {
-                arecipes.add(new Entry(guide));
+    private void findGuides(Object ingredient, boolean usage) {
+        addIfMatching(MachineGuide.heavyWater(), ingredient, usage);
+        addIfMatching(MachineGuide.boiler(), ingredient, usage);
+        for (List<MachineGuide> guides : modules.values()) {
+            for (MachineGuide guide : guides) {
+                if (guide.enabled.getAsBoolean()) {
+                    addIfMatching(guide, ingredient, usage);
+                }
             }
-        } else if (input instanceof GasStack) {
-            GasStack gas = (GasStack)input;
-            if (gas.isGasEqual(guide.gas) || gas.isGasEqual(guide.secondGas)) {
-                arecipes.add(new Entry(guide));
-            }
-        } else if (input instanceof FluidStack && guide.fluid != null && guide.fluid.isFluidEqual((FluidStack)input)) {
+        }
+    }
+
+    private void addIfMatching(MachineGuide guide, Object ingredient, boolean usage) {
+        boolean matches = false;
+        if (ingredient instanceof ItemStack && usage) {
+            ItemStack item = (ItemStack)ingredient;
+            matches = guide.machine.isItemEqual(item) || guide.part != null && guide.part.isItemEqual(item);
+        } else if (ingredient instanceof GasStack) {
+            GasStack gas = (GasStack)ingredient;
+            matches = usage ? gas.isGasEqual(guide.gas) || gas.isGasEqual(guide.secondGas) : gas.isGasEqual(guide.gasOutput);
+        } else if (ingredient instanceof FluidStack) {
+            FluidStack fluid = usage ? guide.fluid : guide.output;
+            matches = fluid != null && fluid.isFluidEqual((FluidStack)ingredient);
+        }
+        if (matches) {
             arecipes.add(new Entry(guide));
         }
     }
@@ -79,10 +91,11 @@ public class MachineGuideRecipeHandler extends BaseRecipeHandler {
     @Override
     protected void findGauge(int recipe, GaugeHit hit) {
         MachineGuide guide = ((Entry)arecipes.get(recipe)).guide;
-        hit.gas(53, 3, 16, guide.gas);
+        hit.gas(53, 3, 16, guide.displayedGas());
         hit.gas(76, 3, 16, guide.secondGas);
         hit.fluid(53, 3, 16, guide.fluid);
         hit.fluid(125, 3, 16, guide.output);
+        hit.gas(125, 3, 16, guide.gasOutput);
     }
 
     @Override
@@ -103,6 +116,8 @@ public class MachineGuideRecipeHandler extends BaseRecipeHandler {
         }
         if (guide.output != null) {
             slot(125, guide.output.getFluid().getIcon());
+        } else if (guide.gasOutput != null) {
+            slot(125, guide.gasOutput.getGas().getIcon());
         }
     }
 
@@ -118,7 +133,7 @@ public class MachineGuideRecipeHandler extends BaseRecipeHandler {
     @Override
     public void drawExtras(int recipe) {
         MachineGuide guide = ((Entry)arecipes.get(recipe)).guide;
-        if (guide.output != null) {
+        if (guide.output != null || guide.gasOutput != null) {
             GuiDraw.drawString("->", 91, 7, 0x404040, false);
         }
         Minecraft.getMinecraft().fontRenderer.drawSplitString(guide.text(), 5, 24, 156, 0x404040);

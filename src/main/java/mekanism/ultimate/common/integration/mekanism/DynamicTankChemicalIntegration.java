@@ -442,7 +442,7 @@ public final class DynamicTankChemicalIntegration
     }
 
     @Nullable
-    private static IChemicalTypeCE resolve(DynamicTankChemicalStack stack)
+    public static IChemicalTypeCE resolve(DynamicTankChemicalStack stack)
     {
         try
         {

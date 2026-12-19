@@ -21,15 +21,21 @@ final class GeneratorGuides {
     static List<MachineGuide> create() {
         List<MachineGuide> guides = new ArrayList<>();
         ItemStack controller = ReactorBlockType.CONTROLLER.getStack();
+        ItemStack port = ReactorBlockType.PORT.getStack();
         Gas deuterium = GasRegistry.getGas("deuterium");
         Gas tritium = GasRegistry.getGas("tritium");
         Gas fuel = GasRegistry.getGas("fusionFuelDT");
         guides.add(new MachineGuide(controller, "fusion.start").part(new ItemStack(GeneratorsItems.Hohlraum))
               .gas(fuel, ItemHohlraum.MAX_GAS));
-        guides.add(new MachineGuide(controller, "fusion.separate").gas(deuterium, 1).gas(tritium, 1));
-        guides.add(new MachineGuide(controller, "fusion.mixed").gas(fuel, 1));
+        guides.add(new MachineGuide(controller, "fusion.separate").part(port).gas(deuterium, 1).gas(tritium, 1));
+        guides.add(new MachineGuide(controller, "fusion.mixed").part(port).gas(fuel, 1));
+        guides.add(new MachineGuide(controller, "fusion.steam").part(port).fluid("water", 1).produces("steam", 1));
         guides.add(new MachineGuide(GeneratorType.HEAT_GENERATOR.getStack(), "heat").fluid("lava", 1));
-        guides.add(new MachineGuide(GeneratorType.TURBINE_VALVE.getStack(), "steam").fluid("steam", 1));
+        guides.add(new MachineGuide(GeneratorType.TURBINE_VALVE.getStack(), "steam")
+              .part(GeneratorType.TURBINE_CASING.getStack()).fluid("steam", 1));
+        guides.add(new MachineGuide(GeneratorType.SOLAR_GENERATOR.getStack(), "solar"));
+        guides.add(new MachineGuide(GeneratorType.ADVANCED_SOLAR_GENERATOR.getStack(), "solar"));
+        guides.add(new MachineGuide(GeneratorType.WIND_GENERATOR.getStack(), "wind"));
         ItemStack bio = GeneratorType.BIO_GENERATOR.getStack();
         // Server config arrives after NEI registers its handlers.
         BooleanSupplier reworked = () -> MekanismConfig.mekce.reworkedBiofuel;

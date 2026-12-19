@@ -4,10 +4,12 @@ import cpw.mods.fml.relauncher.Side;
 import cpw.mods.fml.relauncher.SideOnly;
 import java.util.Arrays;
 import java.util.Locale;
+import mekanism.api.gas.GasStack;
 import mekanism.client.gui.GuiMekanism;
 import mekanism.common.util.LangUtils;
 import mekanism.common.util.MekanismUtils;
 import mekanism.common.util.MekanismUtils.ResourceType;
+import mekanism.nuclear.common.NuclearChemicals;
 import mekanism.nuclear.common.MekanismNuclear;
 import mekanism.nuclear.common.content.fission.FissionReactorStatus;
 import mekanism.nuclear.common.inventory.ContainerFissionReactor;
@@ -17,6 +19,8 @@ import mekanism.nuclear.common.tile.TileEntityFissionReactorPort;
 import net.minecraft.client.gui.GuiButton;
 import net.minecraft.entity.player.EntityPlayer;
 import net.minecraft.util.ResourceLocation;
+import net.minecraftforge.fluids.FluidRegistry;
+import net.minecraftforge.fluids.FluidStack;
 import org.lwjgl.opengl.GL11;
 
 /** Compact controller and stats screen for a formed Fission Reactor. */
@@ -284,38 +288,64 @@ public class GuiFissionReactor extends GuiMekanism
     }
 
     @Override
+    public Object getIngredientAt(int x, int y)
+    {
+        FissionReactorStatus status = tile.getStatus();
+        if (inGauge(x, y, 8, 18, 9, 53))
+        {
+            return new GasStack(NuclearChemicals.FissileFuel, (int)Math.min(Integer.MAX_VALUE, status.getFuel()));
+        }
+        if (inGauge(x, y, 160, 18, 9, 53))
+        {
+            return new GasStack(NuclearChemicals.NuclearWaste, (int)Math.min(Integer.MAX_VALUE, status.getWaste()));
+        }
+        if (inGauge(x, y, 27, 18, 9, 53))
+        {
+            int amount = (int)Math.min(Integer.MAX_VALUE, status.getCoolant());
+            switch (status.getCoolantType())
+            {
+                case WATER: return new FluidStack(FluidRegistry.WATER, amount);
+                case SODIUM: return new GasStack(NuclearChemicals.Sodium, amount);
+            }
+        }
+        if (inGauge(x, y, 141, 18, 9, 53))
+        {
+            int amount = (int)Math.min(Integer.MAX_VALUE, status.getHeatedCoolant());
+            switch (status.getHeatedCoolantType())
+            {
+                case STEAM: return FluidRegistry.getFluidStack("steam", amount);
+                case SUPERHEATED_SODIUM: return new GasStack(NuclearChemicals.SuperheatedSodium, amount);
+            }
+        }
+        return super.getIngredientAt(x, y);
+    }
+
+    @Override
     public void drawScreen(int mouseX, int mouseY, float partialTick)
     {
         super.drawScreen(mouseX, mouseY, partialTick);
         FissionReactorStatus status = tile.getStatus();
-        if (inRegion(8, 18, 9, 53, mouseX, mouseY))
+        if (inGauge(mouseX - guiLeft, mouseY - guiTop, 8, 18, 9, 53))
         {
             tooltip("gas.fissile_fuel", status.getFuel(),
                   status.getFuelCapacity(), mouseX, mouseY);
         }
-        else if (inRegion(27, 18, 9, 53, mouseX, mouseY))
+        else if (inGauge(mouseX - guiLeft, mouseY - guiTop, 27, 18, 9, 53))
         {
             tooltip("fission.mekanismnuclear.gui.coolant", status.getCoolant(),
                   status.getCoolantCapacity(), mouseX, mouseY);
         }
-        else if (inRegion(141, 18, 9, 53, mouseX, mouseY))
+        else if (inGauge(mouseX - guiLeft, mouseY - guiTop, 141, 18, 9, 53))
         {
             tooltip("fission.mekanismnuclear.gui.heated_coolant",
                   status.getHeatedCoolant(), status.getHeatedCoolantCapacity(),
                   mouseX, mouseY);
         }
-        else if (inRegion(160, 18, 9, 53, mouseX, mouseY))
+        else if (inGauge(mouseX - guiLeft, mouseY - guiTop, 160, 18, 9, 53))
         {
             tooltip("gas.nuclear_waste", status.getWaste(),
                   status.getWasteCapacity(), mouseX, mouseY);
         }
-    }
-
-    private boolean inRegion(int x, int y, int width, int height,
-          int mouseX, int mouseY)
-    {
-        return mouseX >= guiLeft + x && mouseX < guiLeft + x + width
-              && mouseY >= guiTop + y && mouseY < guiTop + y + height;
     }
 
     private void tooltip(String key, long stored, long capacity,

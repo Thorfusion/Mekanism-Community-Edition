@@ -29,6 +29,16 @@ public class GuiDynamicTank extends GuiMekanism
 	}
 
 	@Override
+	public Object getIngredientAt(int x, int y)
+	{
+		if(inGauge(x, y, 7, 14, 32, 58) && tileEntity.structure != null)
+		{
+			return tileEntity.structure.chemicalStored != null ? tileEntity.structure.chemicalStored : tileEntity.structure.fluidStored;
+		}
+		return super.getIngredientAt(x, y);
+	}
+
+	@Override
 	protected void drawGuiContainerForegroundLayer(int mouseX, int mouseY)
 	{
 		int xAxis = (mouseX - (width - xSize) / 2);
@@ -47,7 +57,7 @@ public class GuiDynamicTank extends GuiMekanism
 			fontRendererObj.drawString((chemical != null ? chemical.amount : fluid.amount) + "mB", 53, 53, 0x00CD00);
 		}
 
-		if(xAxis >= 7 && xAxis <= 39 && yAxis >= 14 && yAxis <= 72)
+		if(inGauge(xAxis, yAxis, 7, 14, 32, 58))
 		{
 			drawCreativeTabHoveringText(chemical != null ? DynamicTankChemicalHooks.getDisplayName(chemical) + ": " + chemical.amount + "mB" : fluid != null ? LangUtils.localizeFluidStack(fluid) + ": " + fluid.amount + "mB" : LangUtils.localize("gui.empty"), xAxis, yAxis);
 		}

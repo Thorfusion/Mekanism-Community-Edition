@@ -80,6 +80,13 @@ public class GuiIndustrialTurbine extends GuiMekanism
 	}
 	
 	@Override
+	public Object getIngredientAt(int x, int y)
+	{
+		return inGauge(x, y, 7, 14, 32, 58) && tileEntity.structure != null
+			  ? tileEntity.structure.fluidStored : super.getIngredientAt(x, y);
+	}
+
+	@Override
 	protected void drawGuiContainerForegroundLayer(int mouseX, int mouseY)
 	{
 		int xAxis = (mouseX - (width - xSize) / 2);
@@ -101,7 +108,7 @@ public class GuiIndustrialTurbine extends GuiMekanism
 		String name = chooseByMode(tileEntity.structure.dumpMode, LangUtils.localize("gui.idle"), LangUtils.localize("gui.dumping"), LangUtils.localize("gui.dumping_excess"));
 		renderScaledText(name, 156-(int)(fontRendererObj.getStringWidth(name)*getNeededScale(name, 66)), 73, 0x404040, 66);
 		
-		if(xAxis >= 7 && xAxis <= 39 && yAxis >= 14 && yAxis <= 72)
+		if(inGauge(xAxis, yAxis, 7, 14, 32, 58))
 		{
 			drawCreativeTabHoveringText(tileEntity.structure.fluidStored != null ? LangUtils.localizeFluidStack(tileEntity.structure.fluidStored) + ": " + tileEntity.structure.fluidStored.amount + "mB" : LangUtils.localize("gui.empty"), xAxis, yAxis);
 		}
