@@ -5,12 +5,14 @@ import mekanism.common.Mekanism;
 import mekanism.common.Version;
 import mekanism.common.base.IModule;
 import mekanism.common.config.MekanismConfig;
+import mekanism.common.integration.MekanismHooks;
 import mekanism.ultimate.api.UltimateAPI;
 import mekanism.ultimate.common.config.UltimateGearConfig;
 import mekanism.ultimate.common.config.UltimateNutritionConfig;
 import mekanism.ultimate.common.config.UltimateChemicalTankConfig;
 import mekanism.ultimate.common.capability.UltimateChemicalCapabilities;
 import mekanism.ultimate.common.content.chemical.UltimateChemicalRegistry;
+import mekanism.ultimate.common.integration.UltimateWailaData;
 import mekanism.ultimate.common.recipe.UltimatePigmentRecipes;
 import mekanism.common.content.tank.DynamicTankChemicalHooks;
 import mekanism.ultimate.common.integration.mekanism.DynamicTankChemicalIntegration;
@@ -22,6 +24,7 @@ import net.minecraftforge.client.event.ModelRegistryEvent;
 import net.minecraftforge.common.MinecraftForge;
 import net.minecraftforge.event.RegistryEvent;
 import net.minecraftforge.fml.client.event.ConfigChangedEvent.OnConfigChangedEvent;
+import net.minecraftforge.fml.common.Loader;
 import net.minecraftforge.fml.common.Mod;
 import net.minecraftforge.fml.common.Mod.EventHandler;
 import net.minecraftforge.fml.common.Mod.Instance;
@@ -85,6 +88,9 @@ public class MekanismUltimate implements IModule {
         UltimatePigmentRecipes.registerDefaults();
         UltimateAPI.install(UltimateChemicalRegistry.INSTANCE);
         Mekanism.modulesLoaded.add(this);
+        if (Loader.isModLoaded(MekanismHooks.WAILA_MOD_ID)) {
+            UltimateWailaData.register();
+        }
         NetworkRegistry.INSTANCE.registerGuiHandler(this, new UltimateGuiHandler());
         MinecraftForge.EVENT_BUS.register(this);
         MinecraftForge.EVENT_BUS.register(HDPEElytraTickHandler.INSTANCE);

@@ -1,6 +1,8 @@
 package mekanism.nuclear.common;
 
 import mekanism.api.radiation.RadiationAPI;
+import mekanism.common.integration.MekanismHooks;
+import mekanism.nuclear.common.integration.NuclearWailaData;
 import mekanism.nuclear.common.radiation.RadiationManager;
 import io.netty.buffer.ByteBuf;
 import mekanism.common.Mekanism;
@@ -21,6 +23,7 @@ import net.minecraft.block.Block;
 import net.minecraft.item.Item;
 import net.minecraftforge.client.event.ModelRegistryEvent;
 import net.minecraftforge.event.RegistryEvent;
+import net.minecraftforge.fml.common.Loader;
 import net.minecraftforge.fml.common.Mod;
 import net.minecraftforge.fml.common.Mod.EventHandler;
 import net.minecraftforge.fml.common.Mod.Instance;
@@ -101,6 +104,9 @@ public final class MekanismNuclear implements IModule {
     @EventHandler
     public void init(FMLInitializationEvent event) {
         Mekanism.modulesLoaded.add(this);
+        if (Loader.isModLoaded(MekanismHooks.WAILA_MOD_ID)) {
+            NuclearWailaData.register();
+        }
         NuclearLegacyRecipeRegistry.register();
         NetworkRegistry.INSTANCE.registerGuiHandler(this, new NuclearGuiHandler());
         proxy.registerTileEntities();

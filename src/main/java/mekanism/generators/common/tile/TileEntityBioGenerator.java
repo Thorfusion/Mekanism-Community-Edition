@@ -172,7 +172,7 @@ public class TileEntityBioGenerator extends TileEntityGenerator implements IGasH
         return bioFuelSlot.fluidStored > 0 ? bioFuelSlot.fluidStored : fuelTank.getStored();
     }
 
-    private int displayedCapacity() {
+    public int getFuelCapacity() {
         return bioFuelSlot.fluidStored > 0 || (fuelTank.getStored() == 0 && !reworkedBiofuel()) ? bioFuelSlot.MAX_FLUID : fuelTank.getMaxGas();
     }
 
@@ -209,7 +209,7 @@ public class TileEntityBioGenerator extends TileEntityGenerator implements IGasH
      * @return Scaled fuel level
      */
     public int getScaledFuelLevel(int i) {
-        return getFuelStored() * i / displayedCapacity();
+        return getFuelStored() * i / getFuelCapacity();
     }
 
     @Nonnull

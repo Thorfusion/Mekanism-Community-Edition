@@ -52,6 +52,11 @@ public class SynchronizedTurbineData extends SynchronizedData<SynchronizedTurbin
               (double) vents * MekanismConfig.current().generators.turbineVentGasFlow.val());
     }
 
+    public double getEnergyPerSteam() {
+        return (MekanismConfig.current().general.maxEnergyPerSteam.val() / TurbineUpdateProtocol.MAX_BLADES)
+              * Math.min(blades, coils * MekanismConfig.current().generators.turbineBladesPerCoil.val());
+    }
+
     public int getFluidCapacity() {
         return lowerVolume * TurbineUpdateProtocol.FLUID_PER_TANK;
     }

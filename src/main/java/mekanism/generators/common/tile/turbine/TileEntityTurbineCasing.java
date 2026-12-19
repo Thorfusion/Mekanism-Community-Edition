@@ -6,7 +6,6 @@ import mekanism.api.Coord4D;
 import mekanism.api.TileNetworkList;
 import mekanism.api.energy.IStrictEnergyStorage;
 import mekanism.common.Mekanism;
-import mekanism.common.config.MekanismConfig;
 import mekanism.common.multiblock.MultiblockCache;
 import mekanism.common.multiblock.MultiblockManager;
 import mekanism.common.multiblock.UpdateProtocol;
@@ -58,8 +57,7 @@ public class TileEntityTurbineCasing extends TileEntityMultiblock<SynchronizedTu
                     double flowRate = 0;
 
                     if (stored > 0 && getEnergy() < structure.getEnergyCapacity()) {
-                        double energyMultiplier = (MekanismConfig.current().general.maxEnergyPerSteam.val() / TurbineUpdateProtocol.MAX_BLADES) *
-                                                  Math.min(structure.blades, structure.coils * MekanismConfig.current().generators.turbineBladesPerCoil.val());
+                        double energyMultiplier = structure.getEnergyPerSteam();
                         double maxRate = structure.getMaxFlow();
                         int available = (int) Math.min(Math.min(stored, maxRate), (getMaxEnergy() - getEnergy()) / energyMultiplier);
                         // Round once, including the final mB, so steam use, power and condensate agree.
