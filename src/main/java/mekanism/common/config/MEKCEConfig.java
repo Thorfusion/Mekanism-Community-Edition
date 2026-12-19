@@ -63,7 +63,7 @@ public class MEKCEConfig extends BaseConfig {
           "Show tank contents and fluid or gas flow rates in Waila.");
 
     public final BooleanOption showWailaEnergy = new BooleanOption(localOptions, "mekce_client", "ShowWailaEnergy", true,
-          "Show stored energy, generator output and cable transfer rates in Waila.");
+          "Show stored energy, generator output, cable transfer rates and conductor heat in Waila.");
 
     public final BooleanOption recipeGaugeLookups = new BooleanOption(localOptions, "mekce_client", "RecipeGaugeLookups", true,
           "Look up recipes and uses in JEI from filled machine gauges.");
