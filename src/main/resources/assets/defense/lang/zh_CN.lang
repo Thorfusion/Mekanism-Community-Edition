@@ -1,5 +1,4 @@
 ## Master language file
-
 itemGroup.DefenseTech=防御科技
 
 potion.toxin=毒素
@@ -8,7 +7,6 @@ potion.frostBite=冻伤
 potion.radiation=辐射
 
 ## Items
-
 item.sulfur.name=硫磺
 item.saltpeter.name=硝石
 item.poisonPowder.name=毒粉
@@ -22,29 +20,29 @@ item.signalDisrupter.name=信号干扰器
 item.rocketLauncher.name=火箭发射器
 
 ## Machines
-
 machine.LauncherBase.0.name=发射平台 T1
 machine.LauncherBase.1.name=发射平台 T2
 machine.LauncherBase.2.name=发射平台 T3
+machine.LauncherBase.3.name=终极发射平台 T4
 machine.LauncherScreen.0.name=控制面板 T1
 machine.LauncherScreen.1.name=控制面板 T2
 machine.LauncherScreen.2.name=控制面板 T3
+machine.LauncherScreen.3.name=终极控制面板 T4
 machine.LauncherFrame.0.name=发射器支撑架 T1
 machine.LauncherFrame.1.name=发射器支撑架 T2
 machine.LauncherFrame.2.name=发射器支撑架 T3
+machine.LauncherFrame.3.name=终极发射器支撑架 T4
 machine.RadarStation.name=雷达站
 machine.EmpTower.name=电磁脉冲塔
 machine.CruiseLauncher.name=巡航导弹发射器
 machine.MissileCoordinator.name=导弹协调器
 
 ## Blocks
-
 tile.sulfurOre.name=硫磺矿
 
 ## Explosives
 
 ## Block Form
-
 explosive.condensed.name=浓缩炸弹
 explosive.shrapnel.name=榴霰炸弹
 explosive.incendiary.name=燃烧炸弹
@@ -73,9 +71,9 @@ explosive.antimatter.name=反物质炸弹
 explosive.redMatter.name=红物质炸弹
 
 explosive.sMine.name=地雷
+item.defenseTechAircraftBomb.name=%s航空炸弹
 
 ## Missile Form
-
 missile.condensed.name=浓缩导弹
 missile.shrapnel.name=榴霰导弹
 missile.incendiary.name=燃烧导弹
@@ -104,7 +102,6 @@ missile.antimatter.name=反物质导弹
 missile.redMatter.name=红物质导弹
 
 ## Special Missiles
-
 missile.missileModule.name=导弹模块
 missile.antiBallistic.name=反弹道导弹
 missile.cluster.name=集束导弹
@@ -112,7 +109,6 @@ missile.nuclearCluster.name=核集束导弹
 missile.homing.name=跟踪导弹
 
 ## Grenades
-
 grenade.condensed.name=浓缩手雷
 grenade.shrapnel.name=榴霰手雷
 grenade.incendiary.name=燃烧手雷
@@ -123,7 +119,6 @@ grenade.repulsive.name=排斥手雷
 grenade.attractive.name=吸引手雷
 
 ## Explosive Minecarts
-
 minecart.condensed.name=炸药矿车
 minecart.shrapnel.name=榴霰炸弹矿车
 minecart.incendiary.name=燃烧炸弹矿车
@@ -141,7 +136,6 @@ minecart.rejuvenation.name=复活炸弹矿车
 minecart.thermobaric.name=温压炸弹矿车
 
 ## Chat messages
-
 message.tracker.nowtrack=正在追踪：
 message.tracker.nopower=追踪器电量不足！
 message.tracker.banned=该区域禁止使用追踪器！
@@ -166,7 +160,6 @@ message.detonator.nopower=遥控器电量不足！
 message.radar.redstone=雷达红石信号全侧输出：
 
 ## GUI stuff
-
 gui.misc.nopower=电力不足！
 gui.misc.idle=空闲
 gui.misc.freq=频率：
@@ -216,6 +209,8 @@ gui.launcherScreen.inaccuracy=误差：%p 格
 gui.launcherScreen.statusMissing=未连接！
 gui.launcherScreen.statusNoPower=电力不足！
 gui.launcherScreen.statusEmpty=导弹发射井为空！
+gui.launcherScreen.statusTier=需要更高等级的控制面板！
+gui.launcherScreen.statusFrame=需要终极支撑架！
 gui.launcherScreen.statusInvalid=目标无效！
 gui.launcherScreen.statusClose=目标距离过近！
 gui.launcherScreen.statusFar=目标距离过远！
@@ -250,7 +245,6 @@ gui.platform.joules=共 %j
 gui.platform.access=用户权限
 
 ## Tooltips
-
 info.misc.freq=频率：
 info.tracker.tracking=追踪目标：
 info.designator.noFreq=频率：未设置
@@ -263,12 +257,13 @@ info.rocketlauncher.tooltip=该火箭发射器最多可以发射 T%s 级火箭
 info.tracker.tooltip=左键点击生物（包括玩家），我就会指向它。
 
 ## Config Gui
-
 defensetech.configgui.ctgy.general=常规设置
+defensetech.configgui.ctgy.client=客户端设置
+defensetech.configgui.ctgy.client.tooltip=DefenseTech 的本地渲染设置
+defensetech.configgui.legacyModels=使用旧版模型
+defensetech.configgui.legacyModels.tooltip=使用原始的导弹、发射器、控制面板和爆炸物方块模型，并搭配兼容的资源包。重启 Minecraft 以应用更改。
 defensetech.configgui.ctgy.explosives=炸弹设置
 
 ## Config Tooltips
-
 defensetech.configgui.ctgy.general.tooltip=关于防御科技及其所有模块的常规设置
 defensetech.configgui.ctgy.explosives.tooltip=关于启用和禁用特定炸弹的设置
-
