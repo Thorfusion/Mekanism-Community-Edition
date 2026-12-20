@@ -1,9 +1,8 @@
-```properties
-//********// 
-//MEKANISM// 
-//********// 
- 
-//Items 
+//********//
+//MEKANISM//
+//********//
+
+//Items
 tile.ObsidianTNT.name=黑曜石TNT 
 item.EnrichedAlloy.name=富集合金 
 item.ReinforcedAlloy.name=强化合金 
@@ -53,35 +52,35 @@ item.GaugeDropper.name=滴量器
 item.BioFuel.name=生物燃料 
 item.CraftingFormula.name=合成配方 
 item.RawOsmiumOre.name=粗锇 
- 
-//Control Circuits 
+
+//Control Circuits
 item.BasicControlCircuit.name=基础控制电路 
 item.AdvancedControlCircuit.name=高级控制电路 
 item.EliteControlCircuit.name=精英控制电路 
 item.UltimateControlCircuit.name=终极控制电路 
- 
-//Gas Tank 
+
+//Gas Tank
 tile.GasTankBasic.name=基础燃气储罐 
 tile.GasTankAdvanced.name=高级燃气储罐 
 tile.GasTankElite.name=精英燃气储罐 
 tile.GasTankUltimate.name=终极燃气储罐 
- 
-//Fluid Tank (part of MachineBlock2, naming handled differently) 
+
+//Fluid Tank (part of MachineBlock2, naming handled differently)
 tile.FluidTankBasic.name=基础液体储罐 
 tile.FluidTankAdvanced.name=高级液体储罐 
 tile.FluidTankElite.name=精英液体储罐 
 tile.FluidTankUltimate.name=终极液体储罐 
- 
-//Cardboard Box 
+
+//Cardboard Box
 tile.CardboardBox.name=纸箱 
- 
-//Bounding Block 
+
+//Bounding Block
 tile.BoundingBlock.name=绑定方块 
- 
-//Salt 
+
+//Salt
 tile.SaltBlock.name=盐块 
- 
-//Basic Block 
+
+//Basic Block
 tile.BasicBlock.OsmiumBlock.name=锇方块 
 tile.BasicBlock.BronzeBlock.name=青铜方块 
 tile.BasicBlock.RefinedObsidian.name=强化黑曜石 
@@ -101,8 +100,8 @@ tile.BasicBlock.CopperBlock.name=铜块
 tile.BasicBlock.TinBlock.name=锡块 
 tile.BasicBlock.ThermalEvaporationController.name=热力蒸馏控制器 
 tile.BasicBlock.ThermalEvaporationValve.name=热力蒸馏阀门 
- 
-//Basic Block 2 (second ID iteration) 
+
+//Basic Block 2 (second ID iteration)
 tile.BasicBlock2.ThermalEvaporationBlock.name=热力蒸馏方块 
 tile.BasicBlock2.InductionCasing.name=输导套管 
 tile.BasicBlock2.InductionPort.name=输导端口 
@@ -120,8 +119,8 @@ tile.BasicBlock2.BoilerCasing.name=锅炉外壳
 tile.BasicBlock2.BoilerValve.name=锅炉阀门 
 tile.BasicBlock2.SecurityDesk.name=机密桌 
 tile.BasicBlock2.RawOsmiumBlock.name=粗锇块 
- 
-//Machine Block 
+
+//Machine Block
 tile.MachineBlock.EnrichmentChamber.name=富集仓 
 tile.MachineBlock.OsmiumCompressor.name=锇压缩机 
 tile.MachineBlock.Combiner.name=融合机 
@@ -137,8 +136,8 @@ tile.MachineBlock.PersonalChest.name=私人箱子
 tile.MachineBlock.Chargepad.name=充电台 
 tile.MachineBlock.LogisticalSorter.name=物流整理机 
 tile.MachineBlock.DigitalMiner.name=数字型采矿机 
- 
-//Machine Block 2 (second ID iteration) 
+
+//Machine Block 2 (second ID iteration)
 tile.MachineBlock2.RotaryCondensentrator.name=回旋式气液转换机 
 tile.MachineBlock2.ChemicalOxidizer.name=化学氧化机 
 tile.MachineBlock2.ChemicalInfuser.name=化学灌注器 
@@ -156,25 +155,25 @@ tile.MachineBlock2.FluidicPlenisher.name=流体装填机
 tile.MachineBlock2.Laser.name=激光 
 tile.MachineBlock2.LaserAmplifier.name=激光增幅器 
 tile.MachineBlock2.LaserTractorBeam.name=激光牵引光束 
- 
-//Machine Block 3 (third ID iteration) 
+
+//Machine Block 3 (third ID iteration)
 tile.MachineBlock3.QuantumEntangloporter.name=量子传送装置 
 tile.MachineBlock3.SolarNeutronActivator.name=太阳能中子活化器 
 tile.MachineBlock3.Oredictionificator.name=矿典转换器 
 tile.MachineBlock3.ResistiveHeater.name=电阻加热装置 
 tile.MachineBlock3.FormulaicAssemblicator.name=公式装配器 
 tile.MachineBlock3.FuelwoodHeater.name=木料加热器 
- 
-//Plastic 
+
+//Plastic
 tile.PlasticBlock.name=塑料方块 
 tile.SlickPlasticBlock.name=光滑塑料方块 
 tile.GlowPlasticBlock.name=塑料荧光方块 
 tile.ReinforcedPlasticBlock.name=强化塑料方块 
 tile.RoadPlasticBlock.name=塑料路 
- 
+
 tile.PlasticFence.name=塑料栅栏 
- 
-//Infuse types 
+
+//Infuse types
 infuse.carbon=碳 
 infuse.tin=锡 
 infuse.diamond=钻石 
@@ -184,16 +183,16 @@ infuse.obsidian=黑曜石
 infuse.bio=生物质 
 infuse.ender=末影 
 infuse.lead=铅 
- 
-//Ore Block 
+
+//Ore Block
 tile.OreBlock.OsmiumOre.name=锇矿石 
 tile.OreBlock.CopperOre.name=铜矿石 
 tile.OreBlock.TinOre.name=锡矿石 
 tile.DeepslateOreBlock.OsmiumOre.name=深层锇矿石 
 tile.DeepslateOreBlock.CopperOre.name=深层铜矿石 
 tile.DeepslateOreBlock.TinOre.name=深层锡矿石 
- 
-//Transmitters 
+
+//Transmitters
 item.MultipartTransmitter.BasicPressurizedTube.name=基础加压管道 
 item.MultipartTransmitter.AdvancedPressurizedTube.name=高级加压管道 
 item.MultipartTransmitter.ElitePressurizedTube.name=精英加压管道 
@@ -216,24 +215,24 @@ item.MultipartTransmitter.BasicThermodynamicConductor.name=基础热导线缆
 item.MultipartTransmitter.AdvancedThermodynamicConductor.name=高级热导线缆 
 item.MultipartTransmitter.EliteThermodynamicConductor.name=精英热导线缆 
 item.MultipartTransmitter.UltimateThermodynamicConductor.name=终极热导线缆 
- 
-//Glow Panel 
+
+//Glow Panel
 item.GlowPanel.name=荧光板 
- 
-//Energy Cubes 
+
+//Energy Cubes
 tile.EnergyCubeBasic.name=基础能量立方 
 tile.EnergyCubeAdvanced.name=高级能量立方 
 tile.EnergyCubeElite.name=精英能量立方 
 tile.EnergyCubeUltimate.name=终极能量立方 
 tile.EnergyCubeCreative.name=创造能量立方 
- 
-//Tier Installers 
+
+//Tier Installers
 item.basicTierInstaller.name=基础工厂安装器 
 item.advancedTierInstaller.name=高级工厂安装器 
 item.eliteTierInstaller.name=精英工厂安装器 
 item.ultimateTierInstaller.name=终极工厂安装器 
- 
-//Dust 
+
+//Dust
 item.ironDust.name=铁粉 
 item.goldDust.name=金粉 
 item.osmiumDust.name=锇粉 
@@ -247,8 +246,8 @@ item.silverDust.name=银粉
 item.leadDust.name=铅粉 
 item.sulfurDust.name=硫磺粉 
 item.lithiumDust.name=锂粉 
- 
-//Clumps 
+
+//Clumps
 item.ironClump.name=铁碎块 
 item.goldClump.name=金碎块 
 item.osmiumClump.name=锇碎块 
@@ -256,8 +255,8 @@ item.copperClump.name=铜碎块
 item.tinClump.name=锡碎块 
 item.silverClump.name=银碎块 
 item.leadClump.name=铅碎块 
- 
-//Shards 
+
+//Shards
 item.ironShard.name=铁碎片 
 item.goldShard.name=金碎片 
 item.osmiumShard.name=锇碎片 
@@ -265,8 +264,8 @@ item.copperShard.name=铜碎片
 item.tinShard.name=锡碎片 
 item.silverShard.name=银碎片 
 item.leadShard.name=铅碎片 
- 
-//Crystals 
+
+//Crystals
 item.ironCrystal.name=铁晶体 
 item.goldCrystal.name=金晶体 
 item.osmiumCrystal.name=锇晶体 
@@ -274,8 +273,8 @@ item.copperCrystal.name=铜晶体
 item.tinCrystal.name=锡晶体 
 item.silverCrystal.name=银晶体 
 item.leadCrystal.name=铅晶体 
- 
-//Dirty Dust 
+
+//Dirty Dust
 item.dirtyIronDust.name=污浊的铁粉 
 item.dirtyGoldDust.name=污浊的金粉 
 item.dirtyOsmiumDust.name=污浊的锇粉 
@@ -283,19 +282,20 @@ item.dirtyCopperDust.name=污浊的铜粉
 item.dirtyTinDust.name=污浊的锡粉 
 item.dirtySilverDust.name=污浊的银粉 
 item.dirtyLeadDust.name=污浊的铅粉 
- 
-//Ingots 
+
+//Ingots
 item.obsidianIngot.name=黑曜石锭 
 item.osmiumIngot.name=锇锭 
 item.bronzeIngot.name=青铜锭 
+item.BronzeNugget.name=青铜粒
 item.glowstoneIngot.name=荧石锭 
 item.steelIngot.name=钢锭 
 item.copperIngot.name=铜锭 
 item.tinIngot.name=锡锭 
 item.lazuliIngot.name=青金石锭 
- 
- 
-//Gasses 
+
+
+//Gasses
 gas.hydrogen=氢气 
 gas.oxygen=氧气 
 gas.water=水蒸气 
@@ -318,7 +318,7 @@ gas.methane=甲烷
 gas.biomass=沼气 
 gas.bioethanol=乙醇蒸气 
 gas.molasse=糖蜜 
- 
+
 gas.iron=铁浆液 
 gas.gold=金浆液 
 gas.osmium=锇浆液 
@@ -328,7 +328,7 @@ gas.tin=锡浆液
 gas.silver=银浆液 
 gas.obsidian=黑曜石浆液 
 gas.lead=铅浆液 
- 
+
 gas.cleanIron=纯净铁浆液 
 gas.cleanGold=纯净金浆液 
 gas.cleanOsmium=纯净锇浆液 
@@ -338,12 +338,12 @@ gas.cleanTin=纯净锡浆液
 gas.cleanSilver=纯净银浆液 
 gas.cleanObsidian=纯净黑曜石浆液 
 gas.cleanLead=纯净铅浆液 
- 
-//BC Fuel Gases 
+
+//BC Fuel Gases
 gas.fuel=气化燃油 
 gas.oil=气化石油 
- 
-//Fluids 
+
+//Fluids
 fluid.hydrogen=液态氢 
 fluid.oxygen=液态氧 
 fluid.chlorine=液态氯 
@@ -363,9 +363,9 @@ fluid.steam=蒸汽
 fluid.biomass=生物质 
 fluid.bioethanol=生物乙醇 
 fluid.molasse=液态糖蜜 
- 
- 
-//OreGas names 
+
+
+//OreGas names
 oregas.iron=铁矿 
 oregas.gold=金矿 
 oregas.osmium=锇矿 
@@ -374,30 +374,30 @@ oregas.tin=锡矿
 oregas.silver=银矿 
 oregas.obsidian=黑曜石矿 
 oregas.lead=铅矿 
- 
-//Tier names 
+
+//Tier names
 tier.Basic=基础 
 tier.Advanced=高级 
 tier.Elite=精英 
 tier.Ultimate=终极 
 tier.Creative=创造 
- 
-//Transmission types 
+
+//Transmission types
 transmission.Energy=能量 
 transmission.Fluids=流体 
 transmission.Gases=气体 
 transmission.Items=物品 
 transmission.Heat=热量 
- 
-//Update handler text 
+
+//Update handler text
 update.consider=是否升级到最新版 
 update.newFeatures=新特性 
 update.visit=访问 
 update.toDownload=下载 
 update.devBuild=正在使用开发者构建版本 
 update.outdated=正在使用过期版本的一两个模块 
- 
-//Upgrades 
+
+//Upgrades
 upgrade.energy=能量 
 upgrade.energy.desc=提升能源效率以及机器性能. 
 upgrade.speed=速度 
@@ -408,17 +408,17 @@ upgrade.gas=气体
 upgrade.gas.desc=提高机器使用气体的效率. 
 upgrade.muffling=降噪 
 upgrade.muffling.desc=减少机器发出的噪音. 
- 
-//Key description text 
+
+//Key description text
 key.mode=模式切换 
 key.armorMode=装甲模式切换 
 key.voice=声音 
- 
-//Entities 
+
+//Entities
 entity.Mekanism.Robit.name=机器人 
 entity.Mekanism.BabySkeleton.name=骷髅射手宝宝 
- 
-//Config Gui 
+
+//Config Gui
 mekanism.configgui.ctgy.general=通用机械常规设定 
 mekanism.configgui.ctgy.machines=机器设定 
 mekanism.configgui.ctgy.tier=等级设定 
@@ -430,9 +430,9 @@ mekanism.configgui.ctgy.mekcegen=通用机械社区版：发电机设定
 mekanism.configgui.ctgy.recipe=通用机械社区版：配方设定 
 mekanism.configgui.ctgy.mekce_client=通用机械社区版：客户端设定 
 mekanism.configgui.ctgy.recipegen=通用机械社区版：发电机配方设定 
- 
- 
-//Config Tooltips 
+
+
+//Config Tooltips
 mekanism.configgui.ctgy.general.tooltip=通用机械及其下所有模块的常规设定 
 mekanism.configgui.ctgy.machines.tooltip=是否启用特定机器的设定 
 mekanism.configgui.ctgy.tier.tooltip=有关通用机械等级及其对应值的设定 
@@ -444,8 +444,8 @@ mekanism.configgui.ctgy.mekcegen.tooltip=由通用机械社区版添加的发电
 mekanism.configgui.ctgy.recipe.tooltip=由通用机械社区版添加的配方设定 
 mekanism.configgui.ctgy.mekce_client.tooltip=由通用机械社区版添加的客户端设定 
 mekanism.configgui.ctgy.recipegen.tooltip=由通用机械社区版添加的配方设定 
- 
-//Gui text 
+
+//Gui text
 gui.condensentrating=凝聚液体中... 
 gui.decondensentrating=生成气体中... 
 gui.power=功率 
@@ -570,6 +570,7 @@ gui.transferred=转化
 gui.dissipated=分散 
 gui.boilRate=蒸汽产量 
 gui.maxBoil=最大产量 
+gui.coolantRate=冷却剂流量
 gui.maxWater=最大储水量 
 gui.maxSteam=最大蒸汽容积 
 gui.heatTransfer=热转化率 
@@ -580,6 +581,7 @@ gui.autoModeToggle=切换到自动模式
 gui.craftSingle=制作单个物品 
 gui.craftAvailable=连续制作物品 
 gui.fillEmpty=填充/清空格子 
+gui.stockControl=库存控制
 gui.noOwner=无所有者 
 gui.securityOverride=安全设置覆写 
 gui.remove=移除 
@@ -598,34 +600,34 @@ gui.entityDetection=实体检测
 gui.energyContents=能量含量 
 gui.redstoneOutput=红石输出 
 gui.maxWaterOutput=最大水输出 
- 
+
 gui.reactor.injectionRate=输入速率 
- 
+
 gui.upgrades=升级 
 gui.upgrades.supported=负载 
 gui.upgrades.noSelection=未选择 
 gui.upgrades.amount=数量 
 gui.upgrades.max=最大 
 gui.upgrades.effect=效果 
- 
+
 gui.chemicalInfuser.short=化学灌注器 
 gui.chemicalDissolutionChamber.short=化学溶解室 
 gui.thermalEvaporationController.short=热力蒸馏控制器 
- 
+
 gui.dictionary.noKey=无关键字. 
- 
+
 gui.configuration=配置 
 gui.config=配置 
 gui.configuration.side=侧面配置 
 gui.configuration.transporter=传输配置 
 gui.configuration.strictInput=精确输入 
- 
+
 gui.rotaryCondensentrator.toggleOperation=切换操作 
- 
+
 gui.factory.secondaryEnergy=二次能源 
 gui.factory.autoSort=自动整理 
- 
-//Recipe types 
+
+//Recipe types
 gui.factory.Smelting=熔炼 
 gui.factory.Enriching=富集 
 gui.factory.Crushing=粉碎 
@@ -635,35 +637,35 @@ gui.factory.Purifying=提纯
 gui.factory.Injecting=压射 
 gui.factory.Infusing=灌注 
 gui.factory.Sawing=锯木 
- 
+
 gui.seismicReader.short=地震读取器 
 gui.seismicReader.solids=固体 
 gui.seismicReader.fluids=液体 
 gui.seismicReader.reading=读取中... 
- 
+
 gui.filterSelect.title=创造新的过滤器 
- 
+
 gui.oredictFilter=矿物词典过滤器 
 gui.oredictFilter.noKey=无关键字输入 
 gui.oredictFilter.sameKey=关键字相同 
- 
+
 gui.modIDFilter=Mod ID过滤器 
 gui.modIDFilter.noID=无ID 
 gui.modIDFilter.sameID=相同ID 
- 
+
 gui.oredictionificatorFilter=矿典过滤器 
- 
+
 gui.itemFilter=物品过滤器 
 gui.itemFilter.noItem=无物品 
 gui.itemFilter.details=物品堆叠详情 
 gui.itemFilter.min=最小 
 gui.itemFilter.max=最大 
- 
+
 gui.materialFilter=材料过滤器 
 gui.materialFilter.details=正在使用材料 
- 
+
 gui.portableTeleporter=携带式传送器 
- 
+
 gui.robit=机器人 
 gui.robit.smelting=机器人熔炼中 
 gui.robit.inventory=机器人物品栏 
@@ -676,7 +678,7 @@ gui.robit.togglePickup=切换 '拾取掉落物'模式
 gui.robit.following=正在跟随 
 gui.robit.dropPickup=拾取掉落物 
 gui.robit.owner=主人 
- 
+
 gui.password.setPassword=设置密码 
 gui.password.enterPassword=输入密码 
 gui.password.fieldsEmpty=字段为空 
@@ -684,11 +686,13 @@ gui.password.notMatching=不匹配
 gui.password.identical=恒等 
 gui.password.invalid=无效 
 gui.password=密码 
- 
+
 gui.logisticalSorter.default=默认 
 gui.logisticalSorter.auto=自动 
 gui.logisticalSorter.roundRobin=循环模式 
- 
+gui.logisticalSorter.single=单件
+gui.logisticalSorter.singleItem=每次传输一个物品
+
 gui.teleporter.notReady=未准备 
 gui.teleporter.ready=已准备 
 gui.teleporter.noFrame=无框架 
@@ -697,11 +701,11 @@ gui.teleporter.exceeds=连接 > 2
 gui.teleporter.needsEnergy=需要能量 
 gui.teleporter.noAccess=你没有该传送器的权限. 
 gui.teleporter.noFreq=无频率 
- 
+
 gui.entangloporter.noAccess=你没有该传送器的权限. 
- 
+
 gui.digitalMinerConfig=数字型采矿机配置 
- 
+
 gui.digitalMiner.autoPull=自动推拉 
 gui.digitalMiner.replaceBlock=替换方块 
 gui.digitalMiner.reset=重置 
@@ -715,17 +719,17 @@ gui.digitalMiner.requireReplace=需要重新放置
 gui.digitalMiner.fuzzyMode=模糊模式 
 gui.digitalMiner.missingBlock=缺失方块 
 gui.trusted=专用 
- 
-//Recipe names 
+
+//Recipe names
 recipe.mekanismShaped=有序 
 recipe.mekanismShapeless=无序 
- 
-//Security types 
+
+//Security types
 security.public=公用 
 security.private=私有 
 security.trusted=专用 
- 
-//Item and block tooltip text 
+
+//Item and block tooltip text
 tooltip.configurator.configurate=配置 
 tooltip.configurator.empty=空 
 tooltip.configurator.rotate=旋转 
@@ -743,10 +747,10 @@ tooltip.configurator.inductionPortMode=将端口传输模式调为
 tooltip.configurator.toggleColor=颜色切换为 
 tooltip.configurator.viewColor=当前颜色 
 tooltip.configurator.reactorPortEject=切换反应堆端口的喷射模式为 
- 
+
 tooltip.upgrade.speed=速度 
 tooltip.upgrade.energy=能量 
- 
+
 tooltip.inventory=物品栏 
 tooltip.storedEnergy=存储能量 
 tooltip.auth=已认证 
@@ -794,33 +798,34 @@ tooltip.itemAmount=物品数量
 tooltip.invalid=无效 
 tooltip.encoded=编码 
 tooltip.ingredients=原料 
- 
+
 tooltip.portableTank.bucketMode=水桶模式 
- 
+
 tooltip.disassembler.normal=正常 
 tooltip.disassembler.slow=慢 
 tooltip.disassembler.fast=快 
 tooltip.disassembler.vein=矿脉 
 tooltip.disassembler.off=关 
- 
+
 tooltip.configurationCard.got=从%s恢复过滤器数据 
 tooltip.configurationCard.set=导入类型%s的过滤器数据 
 tooltip.configurationCard.unequal=过滤器数据格式不符规则 
- 
+tooltip.configurationCard.cleared=配置卡已清除。
+
 tooltip.balloon=气球 
- 
+
 tooltip.jetpack.regular=标准 
 tooltip.jetpack.hover=悬浮 
 tooltip.jetpack.disabled=禁用 
- 
+
 tooltip.flamethrower.combat=战斗 
 tooltip.flamethrower.heat=热量 
 tooltip.flamethrower.inferno=地狱 
 tooltip.flamethrower.modeBump=火焰喷射器模式切换为 
- 
+
 tooltip.seismicReader.needsEnergy=能量不足无法诠释振动 
 tooltip.seismicReader.noVibrations=未能发现任何振动 
- 
+
 tooltip.Bin=一个能存储大量单种物品的方块. 
 tooltip.TeleporterFrame=传送框架用于搭建传送门结构,允许传送门在其中打开 
 tooltip.SteelCasing=坚固耐用的钢制机壳，是机械的基础 
@@ -839,7 +844,7 @@ tooltip.PressureDisperser=一种能保证蒸汽压力的多方块结构方块,�
 tooltip.BoilerCasing=一种耐压方块,用于制作锅炉结构的外壳 
 tooltip.BoilerValve=用于锅炉结构的阀门,能让水进入锅炉并导出产生的蒸汽 
 tooltip.SecurityDesk=一个中央控制系统,用于管理你所有机器的安全设置 
- 
+
 tooltip.EnrichmentChamber=一台能将矿石磨成两份粉末的机器, 也可以进行一些其他操作. 
 tooltip.OsmiumCompressor=一台非常高级的设备,能够将锇矿石压缩成 多种粉末以制造相应金属锭. 
 tooltip.Combiner=一台用来将粉末与圆石融合为相应矿石的机器. 
@@ -876,7 +881,7 @@ tooltip.ResistiveHeater=一台能直接将能量转化成热能的机器
 tooltip.FormulaicAssemblicator=一台快速制作成品的机器 
 tooltip.FuelwoodHeater=一台通过燃烧可燃物来生产热量的机器 
 tooltip.QuantumEntangloporter=一个高度先进的方块，能够将任何实用资源跨长距离和维度传输. 
- 
+
 tooltip.HeatGenerator=一台使用岩浆热量或者其它可燃资源产生能量的发电机. 
 tooltip.SolarGenerator=一台使用太阳能量发电的发电机. 
 tooltip.GasGenerator=一台利用不同的气体供能的发电机. 
@@ -890,7 +895,7 @@ tooltip.TurbineCasing=用于工业涡轮的耐压外壳
 tooltip.TurbineValve=用于输送蒸汽并导出能量的工业涡轮阀门 
 tooltip.TurbineVent=用于将剩余蒸汽排出的涡轮外壳,它们必须安装在旋钮装置以上的位置. 
 tooltip.SaturatingCondenser=一个可以将工业涡轮处理过的蒸汽凝结成可再利用水的方块。这些方块可以放置在您的旋转装置上方的任何排列中. 
- 
+
 tooltip.ReactorGlass=能用于聚变反应结构的强化玻璃. 
 tooltip.ReactorLaserFocusMatrix=一个可吸收光能并加热聚变反应堆的强化玻璃板. 
 tooltip.ReactorController=整个聚变反应结构的控制方块. 
@@ -898,15 +903,15 @@ tooltip.ReactorFrame=能用于聚变反映结构的强化框架.
 tooltip.ReactorNeutronCapturePlate=一个能用于阻隔聚变辐射或协助氚生成的方块. 
 tooltip.ReactorPort=一个强化的框架方块,能处理聚变反应堆中气体和能量的输送. 
 tooltip.ReactorLogicAdapter=一个可以用来通过红石进行基本监控的反应堆的方块. 
- 
+
 tooltip.OsmiumOre=一种牢固的材料,它能够在这个世界任何高度被发现. 它因经常用于机器建造而闻名. 
 tooltip.CopperOre=一种常见的导电材料,能够用于线缆的产出. 它耐高温的特性也使它成为生成高级机械的重要材料. 
 tooltip.TinOre=一种轻盈, 但牢固的导电材料, 比铜要略微稀有点. 
 tooltip.tile.DeepslateOreBlock.OsmiumOre=一种牢固的材料,它能够在这个世界任何高度被发现. 它因经常用于机器建造而闻名. 
 tooltip.tile.DeepslateOreBlock.CopperOre=一种常见的导电材料,能够用于线缆的产出. 它耐高温的特性也使它成为生成高级机械的重要材料. 
 tooltip.tile.DeepslateOreBlock.TinOre=一种轻盈, 但牢固的导电材料, 比铜要略微稀有点. 
- 
-//Side data 
+
+//Side data
 sideData.None=无 
 sideData.Input=输入 
 sideData.Output=输出 
@@ -919,8 +924,8 @@ sideData.Fill=充满
 sideData.Empty=排空 
 sideData.Charge=充能 
 sideData.Discharge=反充能 
- 
-//Redstone control 
+
+//Redstone control
 control.disabled=禁止 
 control.high=高 
 control.low=低 
@@ -929,13 +934,13 @@ control.disabled.desc=总是激活
 control.high.desc=有红石信号时激活 
 control.low.desc=无红石信号时激活 
 control.pulse.desc=只在首次收到信号时激活 
- 
-//Container edit modes 
+
+//Container edit modes
 fluidedit.both=两者 
 fluidedit.fill=填充 
 fluidedit.empty=空白 
- 
-//Colors 
+
+//Colors
 color.black=黑色 
 color.darkBlue=深蓝色 
 color.darkGreen=深绿色 
@@ -954,8 +959,8 @@ color.yellow=黄色
 color.white=白色 
 color.brown=棕色 
 color.brightPink=亮粉红色 
- 
-//Dyes 
+
+//Dyes
 dye.black=黑色 
 dye.darkBlue=蓝色 
 dye.brown=棕色 
@@ -974,8 +979,8 @@ dye.brightPink=粉色
 dye.pink=品红色 
 dye.yellow=黄色 
 dye.white=白色 
- 
-//Reactor Logic modes 
+
+//Reactor Logic modes
 reactor.disabled=关闭 
 reactor.disabled.desc=不会输出信号 
 reactor.ready=准备开始 
@@ -984,24 +989,24 @@ reactor.capacity=热满足
 reactor.capacity.desc=反应堆温度已经趋于稳定 
 reactor.depleted=燃料不足 
 reactor.depleted.desc=反应没有足够的燃料维持 
- 
-//Creative tab 
+
+//Creative tab
 itemGroup.tabMekanism=通用机械 
- 
-//NEI stuff 
+
+//NEI stuff
 nei.chemicalInjectionChamber=化学压射室 
 nei.rotaryCondensentrator=回旋式气液转换机 
- 
-//**********// 
-//GENERATORS// 
-//**********// 
- 
-//Items 
+
+//**********//
+//GENERATORS//
+//**********//
+
+//Items
 item.SolarPanel.name=太阳能板 
 item.Hohlraum.name=黑体辐射腔 
 item.TurbineBlade.name=涡轮叶片 
- 
-//Generators 
+
+//Generators
 tile.Generator.HeatGenerator.name=热力发电机 
 tile.Generator.SolarGenerator.name=太阳能发电机 
 tile.Generator.GasGenerator.name=燃气发电机 
@@ -1015,47 +1020,47 @@ tile.Generator.TurbineCasing.name=涡轮外壳
 tile.Generator.TurbineValve.name=涡轮阀门 
 tile.Generator.TurbineVent.name=涡轮排气口 
 tile.Generator.SaturatingCondenser.name=饱和冷凝器 
- 
+
 tile.Reactor.ReactorController.name=反应控制器 
 tile.Reactor.ReactorFrame.name=反应堆框架 
 tile.Reactor.ReactorNeutronCapturePlate.name=中子吸收板 
 tile.Reactor.ReactorPort.name=反应堆端口 
 tile.Reactor.ReactorLogicAdapter.name=反应逻辑适配器 
- 
+
 tile.ReactorGlass.ReactorGlass.name=强化玻璃 
 tile.ReactorGlass.ReactorLaserFocusMatrix.name=激光聚焦矩阵 
- 
-//Gui text 
+
+//Gui text
 gui.heatGenerator.fuel=燃料 
 gui.solarGenerator.sun=太阳 
 gui.bioGenerator.bioFuel=生物燃料 
 gui.bioGenerator.bioGas=沼气
 gui.bioGenerator.bioEthanol=乙醇
- 
+
 gui.electrolyticSeparator.dump=导出 
- 
+
 gui.passive=气冷 
 gui.active=水冷 
- 
+
 gui.minInject=最小输入率 
 gui.ignition=引燃温度 
 gui.maxPlasma=等离子体最高温度 
 gui.maxCasing=壳体最高温度 
 gui.passiveGeneration=被动产能 
 gui.steamProduction=蒸汽产量 
- 
-//*****// 
-//TOOLS// 
-//*****// 
- 
-//Vanilla Paxels 
+
+//*****//
+//TOOLS//
+//*****//
+
+//Vanilla Paxels
 item.WoodPaxel.name=木镐尖斧 
 item.StonePaxel.name=石镐尖斧 
 item.IronPaxel.name=铁镐尖斧 
 item.DiamondPaxel.name=钻石镐尖斧 
 item.GoldPaxel.name=金镐尖斧 
- 
-//Obsidian 
+
+//Obsidian
 item.ObsidianHelmet.name=黑曜石头盔 
 item.ObsidianChestplate.name=黑曜石胸甲 
 item.ObsidianLeggings.name=黑曜石护腿 
@@ -1066,8 +1071,8 @@ item.ObsidianAxe.name=黑曜石斧
 item.ObsidianShovel.name=黑曜石锹 
 item.ObsidianHoe.name=黑曜石锄 
 item.ObsidianSword.name=黑曜石剑 
- 
-//Lapis Lazuli 
+
+//Lapis Lazuli
 item.LazuliHelmet.name=青金石头盔 
 item.LazuliChestplate.name=青金石胸甲 
 item.LazuliLeggings.name=青金石护腿 
@@ -1078,8 +1083,8 @@ item.LazuliAxe.name=青金石斧
 item.LazuliShovel.name=青金石锹 
 item.LazuliHoe.name=青金石锄 
 item.LazuliSword.name=青金石剑 
- 
-//Osmium 
+
+//Osmium
 item.OsmiumHelmet.name=锇头盔 
 item.OsmiumChestplate.name=锇胸甲 
 item.OsmiumLeggings.name=锇护腿 
@@ -1090,8 +1095,8 @@ item.OsmiumAxe.name=锇斧
 item.OsmiumShovel.name=锇锹 
 item.OsmiumHoe.name=锇锄 
 item.OsmiumSword.name=锇剑 
- 
-//Bronze 
+
+//Bronze
 item.BronzeHelmet.name=青铜头盔 
 item.BronzeChestplate.name=青铜胸甲 
 item.BronzeLeggings.name=青铜护腿 
@@ -1102,8 +1107,8 @@ item.BronzeAxe.name=青铜斧
 item.BronzeShovel.name=青铜锹 
 item.BronzeHoe.name=青铜锄 
 item.BronzeSword.name=青铜剑 
- 
-//Glow 
+
+//Glow
 item.GlowstoneHelmet.name=荧石头盔 
 item.GlowstoneChestplate.name=荧石胸甲 
 item.GlowstoneLeggings.name=荧石护腿 
@@ -1114,8 +1119,8 @@ item.GlowstoneAxe.name=荧石斧
 item.GlowstoneShovel.name=荧石锹 
 item.GlowstoneHoe.name=荧石锄 
 item.GlowstoneSword.name=荧石剑 
- 
-//Steel 
+
+//Steel
 item.SteelHelmet.name=钢头盔 
 item.SteelChestplate.name=钢胸甲 
 item.SteelLeggings.name=钢护腿 
@@ -1126,22 +1131,27 @@ item.SteelAxe.name=钢斧
 item.SteelShovel.name=钢锹 
 item.SteelHoe.name=钢锄 
 item.SteelSword.name=钢剑 
- 
-//Config Gui 
+
+//Config Gui
 mekanism.configgui.ctgy.tools.general=常规 
 mekanism.configgui.ctgy.tools.armor=护甲平衡 
 mekanism.configgui.ctgy.tools.tools=工具平衡 
 mekanism.configgui.ctgy.ultimate.machines=终极工厂设定
 mekanism.configgui.ctgy.ultimate.usage=能量消耗
 mekanism.configgui.ctgy.ultimate.recipes=配方
- 
-//Config Tooltips 
+mekanism.configgui.ctgy.ultimate.nutrition=营养
+mekanism.configgui.ctgy.ultimate.chemical_tanks=化学品储罐
+mekanism.configgui.ctgy.ultimate.armored_free_runners=装甲自由助跑器
+
+//Config Tooltips
 mekanism.configgui.ctgy.tools.general.tooltip=通用机械工具的常规配置设定 
 mekanism.configgui.ctgy.tools.armor.tooltip=通用机械护甲的保护值以及平衡的设定 
 mekanism.configgui.ctgy.tools.tools.tooltip=通用机械工具的效率值以及平衡的设定 
 mekanism.configgui.ctgy.ultimate.machines.tooltip=启用终极工厂及等级安装器升级的设定
 mekanism.configgui.ctgy.ultimate.usage.tooltip=终极工厂能量消耗及储存的设定
 mekanism.configgui.ctgy.ultimate.recipes.tooltip=终极工厂合成配方的设定
- 
+mekanism.configgui.ctgy.ultimate.nutrition.tooltip=营养糊剂、营养糊剂制备机和水壶的设置
+mekanism.configgui.ctgy.ultimate.chemical_tanks.tooltip=化学品储罐的容量、传输和排放设置
+mekanism.configgui.ctgy.ultimate.armored_free_runners.tooltip=装甲自由助跑器的护甲设置
+
 mekanism.gui.noWind=没有风
-```
