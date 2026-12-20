@@ -56,7 +56,7 @@ explosive.fragmentation.name=碎片炸弹
 explosive.contagious.name=传染性炸弹
 explosive.sonic.name=声波炸弹
 explosive.breaching.name=破坏炸弹
-explosive.rejuvenation.name=复活炸弹
+explosive.rejuvenation.name=复原炸弹
 explosive.thermobaric.name=温压炸弹
 
 explosive.nuclear.name=核弹
@@ -65,7 +65,7 @@ explosive.exothermic.name=放热炸弹
 explosive.endothermic.name=吸热炸弹
 explosive.antiGravitational.name=反重力炸弹
 explosive.ender.name=末影炸弹
-explosive.hypersonic.name=超声波炸弹
+explosive.hypersonic.name=超高速炸弹
 
 explosive.antimatter.name=反物质炸弹
 explosive.redMatter.name=红物质炸弹
@@ -74,7 +74,7 @@ explosive.sMine.name=地雷
 item.defenseTechAircraftBomb.name=%s航空炸弹
 
 ## Missile Form
-missile.condensed.name=浓缩导弹
+missile.condensed.name=常规导弹
 missile.shrapnel.name=榴霰导弹
 missile.incendiary.name=燃烧导弹
 missile.debilitation.name=虚弱导弹
@@ -87,7 +87,7 @@ missile.fragmentation.name=碎片导弹
 missile.contagious.name=传染性导弹
 missile.sonic.name=声波导弹
 missile.breaching.name=破坏导弹
-missile.rejuvenation.name=复活导弹
+missile.rejuvenation.name=复原导弹
 missile.thermobaric.name=温压导弹
 
 missile.nuclear.name=核弹
@@ -96,7 +96,7 @@ missile.exothermic.name=放热导弹
 missile.endothermic.name=吸热导弹
 missile.antiGravitational.name=反重力导弹
 missile.ender.name=末影导弹
-missile.hypersonic.name=超声波导弹
+missile.hypersonic.name=超高音速导弹
 
 missile.antimatter.name=反物质导弹
 missile.redMatter.name=红物质导弹
@@ -109,7 +109,7 @@ missile.nuclearCluster.name=核集束导弹
 missile.homing.name=跟踪导弹
 
 ## Grenades
-grenade.condensed.name=浓缩手雷
+grenade.condensed.name=常规手雷
 grenade.shrapnel.name=榴霰手雷
 grenade.incendiary.name=燃烧手雷
 grenade.debilitation.name=虚弱手雷
@@ -132,7 +132,7 @@ minecart.fragmentation.name=碎片炸弹矿车
 minecart.contagious.name=传染性炸弹矿车
 minecart.sonic.name=声波炸弹矿车
 minecart.breaching.name=破坏炸弹矿车
-minecart.rejuvenation.name=复活炸弹矿车
+minecart.rejuvenation.name=复原炸弹矿车
 minecart.thermobaric.name=温压炸弹矿车
 
 ## Chat messages
