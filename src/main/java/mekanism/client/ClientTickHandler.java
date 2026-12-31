@@ -60,7 +60,7 @@ public class ClientTickHandler
 	{
 		MekanismClient.ticksPassed++;
 
-		if(!Mekanism.proxy.isPaused())
+		if(!Mekanism.proxy.isPaused() && !tickingSet.isEmpty())
 		{
 			for(Iterator<IClientTicker> iter = tickingSet.iterator(); iter.hasNext();)
 			{
@@ -146,41 +146,48 @@ public class ClientTickHandler
 
 			if(client.enablePlayerSounds)
 			{
-				Set<String> jetpackPlayers = new HashSet<String>(Mekanism.jetpackOn);
-				for(String username : jetpackPlayers)
+				if(!Mekanism.jetpackOn.isEmpty())
 				{
-					EntityPlayer player = mc.theWorld.getPlayerEntityByName(username);
-
-					if(player != null)
+					Set<String> jetpackPlayers = new HashSet<String>(Mekanism.jetpackOn);
+					for(String username : jetpackPlayers)
 					{
-						if(!SoundHandler.soundPlaying(player, JETPACK))
+						EntityPlayer player = mc.theWorld.getPlayerEntityByName(username);
+
+						if(player != null)
 						{
-							SoundHandler.addSound(player, JETPACK, client.replaceSoundsWhenResuming);
+							if(!SoundHandler.soundPlaying(player, JETPACK))
+							{
+								SoundHandler.addSound(player, JETPACK, client.replaceSoundsWhenResuming);
+							}
+							
+							SoundHandler.playSound(player, JETPACK);
 						}
-						
-						SoundHandler.playSound(player, JETPACK);
 					}
 				}
 
-				Set<String> gasmaskPlayers = new HashSet<String>(Mekanism.gasmaskOn);
-				for(String username : gasmaskPlayers)
+				if(!Mekanism.gasmaskOn.isEmpty())
 				{
-					EntityPlayer player = mc.theWorld.getPlayerEntityByName(username);
-
-					if(player != null)
+					Set<String> gasmaskPlayers = new HashSet<String>(Mekanism.gasmaskOn);
+					for(String username : gasmaskPlayers)
 					{
-						if(!SoundHandler.soundPlaying(player, GASMASK))
+						EntityPlayer player = mc.theWorld.getPlayerEntityByName(username);
+
+						if(player != null)
 						{
-							SoundHandler.addSound(player, GASMASK, client.replaceSoundsWhenResuming);
+							if(!SoundHandler.soundPlaying(player, GASMASK))
+							{
+								SoundHandler.addSound(player, GASMASK, client.replaceSoundsWhenResuming);
+							}
+							
+							SoundHandler.playSound(player, GASMASK);
 						}
-						
-						SoundHandler.playSound(player, GASMASK);
 					}
 				}
 
-				List<EntityPlayer> worldPlayers = new ArrayList<>((List<EntityPlayer>)mc.theWorld.playerEntities);
-				for(EntityPlayer player : worldPlayers)
+				List<?> worldPlayers = mc.theWorld.playerEntities;
+				for(int i = 0; i < worldPlayers.size(); i++)
 				{
+					EntityPlayer player = (EntityPlayer)worldPlayers.get(i);
 					if(hasFlamethrower(player))
 					{
 						if(!SoundHandler.soundPlaying(player, FLAMETHROWER))
