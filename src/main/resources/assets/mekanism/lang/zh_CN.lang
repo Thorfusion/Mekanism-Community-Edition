@@ -2,6 +2,8 @@
 //MEKANISM//
 //********//
 
+mekanism.disconnect.gasRegistry=Mekanism 的气体 ID 与服务器不一致。请确保客户端模组与服务器一致，并核对 MekanismCE.cfg 中的 AdditionalRotaryFluids 配置，然后重启 Minecraft。
+
 //Items
 tile.ObsidianTNT.name=黑曜石TNT 
 item.EnrichedAlloy.name=富集合金 
@@ -344,6 +346,23 @@ gas.fuel=气化燃油
 gas.oil=气化石油 
 
 //Fluids
+fluid.dirty_iron_slurry=污浊的铁浆液
+fluid.clean_iron_slurry=纯净的铁浆液
+fluid.dirty_gold_slurry=污浊的金浆液
+fluid.clean_gold_slurry=纯净的金浆液
+fluid.dirty_osmium_slurry=污浊的锇浆液
+fluid.clean_osmium_slurry=纯净的锇浆液
+fluid.dirty_copper_slurry=污浊的铜浆液
+fluid.clean_copper_slurry=纯净的铜浆液
+fluid.dirty_tin_slurry=污浊的锡浆液
+fluid.clean_tin_slurry=纯净的锡浆液
+fluid.dirty_silver_slurry=污浊的银浆液
+fluid.clean_silver_slurry=纯净的银浆液
+fluid.dirty_lead_slurry=污浊的铅浆液
+fluid.clean_lead_slurry=纯净的铅浆液
+fluid.dirty_platinum_slurry=污浊的铂浆液
+fluid.clean_platinum_slurry=纯净的铂浆液
+fluid.methane=液态甲烷
 fluid.hydrogen=液态氢 
 fluid.oxygen=液态氧 
 fluid.chlorine=液态氯 
@@ -399,9 +418,9 @@ update.outdated=正在使用过期版本的一两个模块
 
 //Upgrades
 upgrade.energy=能量 
-upgrade.energy.desc=提升能源效率以及机器性能. 
+upgrade.energy.desc=提升机器的能源效率与容量，并提高太阳能和风力发电机的发电量。
 upgrade.speed=速度 
-upgrade.speed.desc=提升机器的速度. 
+upgrade.speed.desc=提升机器的工作速度。燃烧燃料的发电机每刻会消耗更多燃料以产生更多电力。
 upgrade.filter=过滤 
 upgrade.filter.desc=将重水从普通水中分离出来的过滤器. 
 upgrade.gas=气体 
@@ -568,6 +587,8 @@ gui.temp=温度
 gui.usage=消耗 
 gui.transferred=转化 
 gui.dissipated=分散 
+gui.networkHeatTransfer=网络传热
+gui.networkHeatLoss=网络热损
 gui.boilRate=蒸汽产量 
 gui.maxBoil=最大产量 
 gui.coolantRate=冷却剂流量
@@ -622,7 +643,7 @@ gui.configuration.side=侧面配置
 gui.configuration.transporter=传输配置 
 gui.configuration.strictInput=精确输入 
 
-gui.rotaryCondensentrator.toggleOperation=切换操作 
+gui.rotaryCondensentrator.toggleOperation=在“气体→液体”和“液体→气体”之间切换
 
 gui.factory.secondaryEnergy=二次能源 
 gui.factory.autoSort=自动整理 
@@ -858,7 +879,37 @@ tooltip.ElectricPump=一台能支持升级,过滤,自动弹射的高级泵
 tooltip.PersonalChest=一个有54个格子的箱子，可以在任何地方打开——甚至可以从你自己的背包中打开. 
 tooltip.Chargepad=通用充能板,能够为各种模组中的物品补充能量. 
 tooltip.LogisticalSorter=一台以过滤为基础功能的高级整理机器, 能够自动将指定物品弹射到依附的物品栏或物流管道中. 
-tooltip.RotaryCondensentrator=一台能够将气体和其液态形式,相互转化的机器. 
+tooltip.RotaryCondensentrator=使用左上角的按钮切换模式。左侧端口用于气体，右侧端口用于液体。
+tooltip.rotaryConversion=可在气体与液体之间相互转化。
+
+guide.mekanism.title=机器用途
+guide.mekanism.pipe=用于输送液体。每节管道可容纳 %d mB。用调整器将起点端设为“抽取”，最高可传输 %d mB/t。
+guide.mekanism.tube=用于输送气体。每节管道可容纳 %d mB。用调整器将起点端设为“抽取”，最高可传输 %d mB/t。
+guide.mekanism.fluidTank=连接机械管道，或手持调整器潜行右键点击，即可切换储罐底部的输出。
+guide.mekanism.gasTank=连接加压管道。设置输出面并开启自动输出，即可送出气体。
+guide.mekanism.chemicalTank=一次只能储存一种化学品。选择输出面并开启自动输出即可传输。
+guide.mekanism.dynamicTank=搭建中空储罐，并将机械管道连接到动态阀门，即可输入或输出液体。
+guide.mekanism.boiler=通过锅炉阀门注水，提供热量并将产生的蒸汽送往工业涡轮。
+guide.mekanism.boiler.sodium=将过热的钠通入锅炉，再把冷却后的钠送回裂变反应堆。
+guide.mekanism.fission.fuel=通过反应堆端口供应裂变燃料。保持冷却剂流动，并及时抽出废料。
+guide.mekanism.fission.water=用水冷却运行中的裂变反应堆，并将蒸汽送往工业涡轮。
+guide.mekanism.fission.sodium=用钠冷却运行中的裂变反应堆，并将热的钠送往热力锅炉。
+guide.mekanism.sps=将钋注入超临界移相器端口，并为增压线圈供电以产生反物质。
+guide.mekanism.wasteBarrel=将放射性废料存放在废料桶中。避免破坏装有废料的桶，以免造成辐射。
+guide.mekanism.fusion.steam=通过端口向运行中的聚变反应堆注水，并将蒸汽用管道送往工业涡轮。
+guide.mekanism.solar=确保太阳能板上方视野开阔。它们在白天发电。
+guide.mekanism.wind=将风力发电机放置在高处且上方视野开阔。发电量取决于高度和维度。
+guide.mekanism.heavyWater.separator=分离水时安装过滤升级。每次操作有 1/%d 的几率收集到重水。
+guide.mekanism.heavyWater.pump=安装过滤升级后抽水即可收集重水，再将其分离以制取氘。
+guide.mekanism.fusion.start=点火前，将黑体辐射腔装满 D-T燃料，再放入聚变反应堆控制器。
+guide.mekanism.fusion.separate=向反应堆端口供应等量的氘和氚，并在控制器中设置注入速率。
+guide.mekanism.fusion.mixed=通过反应堆端口输入 D-T燃料。预混合燃料进入后即可燃烧。
+guide.mekanism.heat=通入岩浆或燃烧燃料来发电。发电机旁有岩浆时也会提供被动热量。
+guide.mekanism.steam=通过涡轮阀门将蒸汽通入工业涡轮。
+guide.mekanism.bio=通过加压管道将该气体输入生物能发电机。
+guide.mekanism.bio.legacy=传统生物燃料循环可使用固体生物燃料或液体生物乙醇。
+guide.mekanism.gas=将该气体输入燃气发电机以发电。
+
 tooltip.ChemicalInjectionChamber=一台能够将矿物处理成4个碎片的精英机器, 是400%量产矿物的第一步. 
 tooltip.ElectrolyticSeparator=一台使用电解将特定气体 分离成两种不同气体的机器. 
 tooltip.PrecisionSawmill=一台更有效地处理原木和木制品的机器, 同时也能获得锯屑. 

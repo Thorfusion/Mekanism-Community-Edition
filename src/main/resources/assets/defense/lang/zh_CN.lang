@@ -149,6 +149,8 @@ message.designator.failFreq=频率必须大于零。
 message.designator.callBlast=正在向指定位置呼叫空袭！
 message.designator.nopower=激光指示器电量不足！
 message.designator.noFreq=激光指示器尚未设置频率！
+message.designator.noLauncher=该频率范围内没有已装填导弹的发射平台。请确认发射平台所在区块已加载。
+message.designator.unavailable=发射平台不可用。请检查频率和目标，并保持发射平台所在区块已加载。
 
 message.radarGun.scanned=扫描坐标：X:%x，Y:%y，Z:%z - 距离：%d
 message.radarGun.nopower=雷达枪电量不足！
