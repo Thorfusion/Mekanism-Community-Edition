@@ -3,9 +3,12 @@ package mekanism.api.gas;
 import net.minecraftforge.fluids.Fluid;
 
 import java.util.ArrayList;
+import java.util.IdentityHashMap;
 import java.util.List;
+import java.util.Map;
 
 public class GasRegistry {
+    private static volatile Map<Fluid, Gas> gasesByFluid;
     private static ArrayList<Gas> registeredGasses = new ArrayList<Gas>();
 
     /**
@@ -13,11 +16,12 @@ public class GasRegistry {
      * @param gas - Gas to register
      * @return the gas that has been registered, pulled right out of GasRegistry
      */
-    public static Gas register(Gas gas) {
+    public static synchronized Gas register(Gas gas) {
         if (gas == null) {
             return null;
         }
         registeredGasses.add(gas);
+        gasesByFluid = null;
         return getGas(gas.getName());
     }
 
@@ -36,14 +40,31 @@ public class GasRegistry {
      * @return the gas associated with the fluid
      */
     public static Gas getGas(Fluid f) {
-        if (f != null) {
-            for (Gas gas : registeredGasses) {
-                if (gas.getFluid() == f) {
-                    return gas;
-                }
+        if (f == null) {
+            return null;
+        }
+        Map<Fluid, Gas> lookup = gasesByFluid;
+        return (lookup == null ? indexFluids() : lookup).get(f);
+    }
+
+    // Gas IDs follow registration order. Keep the first enabled mapping for each Forge fluid.
+    private static synchronized Map<Fluid, Gas> indexFluids() {
+        if (gasesByFluid != null) {
+            return gasesByFluid;
+        }
+        Map<Fluid, Gas> lookup = new IdentityHashMap<>();
+        for (Gas gas : registeredGasses) {
+            Fluid fluid = gas.getFluid();
+            if (fluid != null) {
+                lookup.putIfAbsent(fluid, gas);
             }
         }
-        return null;
+        gasesByFluid = lookup;
+        return lookup;
+    }
+
+    static synchronized void invalidateFluidLookup() {
+        gasesByFluid = null;
     }
 
     /**

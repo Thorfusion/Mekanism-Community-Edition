@@ -488,12 +488,13 @@ public class TileEntityRotaryCondensentrator extends TileEntityElectricBlock imp
 	@Override
 	public int fill(ForgeDirection from, FluidStack resource, boolean doFill)
 	{
-		if(isValidFluid(resource) && canFill(from, resource.getFluid()))
-		{
-			return fluidTank.fill(resource, doFill);
-		}
+		// The tank validates the fluid and its tags for both simulated and real fills.
+		return acceptsFluidFrom(from) ? fluidTank.fill(resource, doFill) : 0;
+	}
 
-		return 0;
+	private boolean acceptsFluidFrom(ForgeDirection from)
+	{
+		return mode == 1 && from == MekanismUtils.getRight(facing);
 	}
 
 	@Override
@@ -510,7 +511,7 @@ public class TileEntityRotaryCondensentrator extends TileEntityElectricBlock imp
 	@Override
 	public boolean canFill(ForgeDirection from, Fluid fluid)
 	{
-		return mode == 1 && from == MekanismUtils.getRight(facing) && fluid != null && GasRegistry.getGas(fluid) != null
+		return acceptsFluidFrom(from) && GasRegistry.getGas(fluid) != null
 				&& (fluidTank.getFluid() == null || fluidTank.getFluid().getFluid() == fluid);
 	}
 
