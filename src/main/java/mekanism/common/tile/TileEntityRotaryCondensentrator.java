@@ -247,7 +247,13 @@ public class TileEntityRotaryCondensentrator extends TileEntityMachine implement
         } else if (capability == Capabilities.GAS_HANDLER_CAPABILITY) {
             return Capabilities.GAS_HANDLER_CAPABILITY.cast(this);
         } else if (capability == CapabilityFluidHandler.FLUID_HANDLER_CAPABILITY) {
-            return CapabilityFluidHandler.FLUID_HANDLER_CAPABILITY.cast(new FluidHandlerWrapper(this, side));
+            // The Rotary tank validates the stack in fill. Avoid a second lookup in canFill.
+            return CapabilityFluidHandler.FLUID_HANDLER_CAPABILITY.cast(new FluidHandlerWrapper(this, side) {
+                @Override
+                public int fill(FluidStack resource, boolean doFill) {
+                    return TileEntityRotaryCondensentrator.this.fill(side, resource, doFill);
+                }
+            });
         }
         return super.getCapability(capability, side);
     }
@@ -278,7 +284,12 @@ public class TileEntityRotaryCondensentrator extends TileEntityMachine implement
 
     @Override
     public int fill(EnumFacing from, @Nonnull FluidStack resource, boolean doFill) {
-        return canFill(from, resource) ? fluidTank.fill(resource, doFill) : 0;
+        // The tank validates the fluid and its tags for both simulated and real fills.
+        return acceptsFluidFrom(from) ? fluidTank.fill(resource, doFill) : 0;
+    }
+
+    private boolean acceptsFluidFrom(EnumFacing from) {
+        return mode == 1 && from == MekanismUtils.getRight(facing);
     }
 
     @Override
@@ -289,7 +300,7 @@ public class TileEntityRotaryCondensentrator extends TileEntityMachine implement
 
     @Override
     public boolean canFill(EnumFacing from, @Nonnull FluidStack fluid) {
-        return mode == 1 && from == MekanismUtils.getRight(facing) && isValidFluid(fluid)
+        return acceptsFluidFrom(from) && isValidFluid(fluid)
               && (fluidTank.getFluid() == null || fluidTank.getFluid().isFluidEqual(fluid));
     }
 

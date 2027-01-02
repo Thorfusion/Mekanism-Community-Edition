@@ -272,7 +272,10 @@ public class Gas {
 
     /** Keep the Forge fluid registered for saved tanks even when conversion is disabled. */
     public void setFluidEnabled(boolean enabled) {
-        fluidEnabled = enabled;
+        if (fluidEnabled != enabled) {
+            fluidEnabled = enabled;
+            GasRegistry.invalidateFluidLookup();
+        }
     }
 
     public boolean isFluid(Fluid candidate) {
@@ -301,6 +304,7 @@ public class Gas {
                     fluid = FluidRegistry.getFluid(id);
                 }
             }
+            GasRegistry.invalidateFluidLookup();
         }
 
         return this;
