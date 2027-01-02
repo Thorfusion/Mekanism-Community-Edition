@@ -91,18 +91,13 @@ public class TileEntityHeatGenerator extends TileEntityGenerator implements IFlu
                 lavaTank.drain(ticks * 10, true);
             }
 
-            // Run normal burn cycles. Combining the heat would also increase Carnot efficiency.
-            lastTransferLoss = 0;
-            lastEnvironmentLoss = 0;
-            for (int cycle = 0; cycle < Math.max(1, ticks); cycle++) {
-                if (ticks > 0) {
-                    transferHeatTo(heat);
-                }
-                double[] loss = simulateHeat();
-                applyTemperatureChange();
-                lastTransferLoss += loss[0];
-                lastEnvironmentLoss += loss[1];
+            if (ticks == 1) {
+                transferHeatTo(heat);
             }
+            double[] loss = ticks > 1 ? simulateBurns(ticks, heat) : simulateHeat();
+            applyTemperatureChange();
+            lastTransferLoss = loss[0];
+            lastEnvironmentLoss = loss[1];
             producingEnergy = getEnergy() - prev;
 
             int newRedstoneLevel = getRedstoneLevel();
@@ -306,14 +301,60 @@ public class TileEntityHeatGenerator extends TileEntityGenerator implements IFlu
 
     @Override
     public double[] simulateHeat() {
-        if (getTemp() > 0) {
-            double carnotEfficiency = getTemp() / (getTemp() + IHeatTransfer.AMBIENT_TEMP);
-            double heatLost = thermalEfficiency * getTemp();
-            double workDone = heatLost * carnotEfficiency;
-            transferHeatTo(-heatLost);
-            setEnergy(getEnergy() + workDone);
+        if (temperature > 0) {
+            transferHeatTo(-thermalEfficiency * temperature);
+            setEnergy(getEnergy() + workAt(temperature));
         }
         return HeatUtils.simulate(this);
+    }
+
+    private double workAt(double temp) {
+        return temp > 0 ? thermalEfficiency * temp * (temp / (temp + IHeatTransfer.AMBIENT_TEMP)) : 0;
+    }
+
+    private static double geometricSum(double ratio, double power, int count) {
+        return ratio == 1 ? count : (1 - power) / (1 - ratio);
+    }
+
+    private double[] simulateBurns(int ticks, double heat) {
+        // Only the bottom can connect to a heat sink. The other five faces lose heat to air.
+        IHeatTransfer below = getAdjacent(EnumFacing.DOWN);
+        double bottom = 1 / HeatUtils.getResistance(this, EnumFacing.DOWN, below);
+        double air = 5 / HeatUtils.getResistance(this, EnumFacing.UP, null);
+        double cooling = thermalEfficiency + bottom + air;
+
+        // After the first burn (including passive and incoming heat once), the distance
+        // from equilibrium decays geometrically. Sum it for a single heat transfer.
+        double equilibrium = heat / cooling;
+        double first = temperature + invHeatCapacity * (heatToAbsorb + heat - cooling * temperature);
+        double retained = 1 - cooling * invHeatCapacity;
+        double offset = (first - equilibrium) * retained;
+        int remaining = ticks - 2;
+        double totalTemp = temperature + first + remaining * equilibrium;
+        double work = workAt(temperature) + workAt(first) + remaining * workAt(equilibrium);
+        // At steady temperature, skip the transient calculation entirely.
+        if (remaining > 0 && Math.abs(offset) > 1E-9) {
+            double power = Math.pow(retained, remaining);
+            double sum = geometricSum(retained, power, remaining);
+            totalTemp += offset * sum;
+
+            // Work is nonlinear. For offset x, the remaining correction to the
+            // linear term is proportional to x^2 / (base + x). Use its x^2-weighted
+            // mean offset so short burns also stay close to single-burn efficiency.
+            double squares = geometricSum(retained * retained, power * power, remaining);
+            double cubes = geometricSum(retained * retained * retained, power * power * power, remaining);
+            double base = equilibrium + IHeatTransfer.AMBIENT_TEMP;
+            double ratio = IHeatTransfer.AMBIENT_TEMP / base;
+            double correction = (1 - ratio * ratio) * offset * sum
+                  + ratio * ratio * offset * offset * squares / (base + offset * cubes / squares);
+            work += thermalEfficiency * correction;
+        }
+        setEnergy(getEnergy() + work);
+        transferHeatTo(ticks * heat - thermalEfficiency * totalTemp);
+        double[] losses = new double[2];
+        HeatUtils.transfer(this, EnumFacing.DOWN, below, bottom * totalTemp, losses);
+        HeatUtils.transfer(this, EnumFacing.UP, null, air * totalTemp, losses);
+        return losses;
     }
 
     @Override
