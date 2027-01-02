@@ -169,8 +169,7 @@ public class GuiPigmentMachine extends GuiMekanism
                 @Override
                 public double get()
                 {
-                    return painting.getProgress(
-                          TileEntityPaintingMachine.BASE_TICKS);
+                    return painting.getPaintingProgress();
                 }
             }, ProgressBar.LARGE_RIGHT, 64, 40));
         }
@@ -226,9 +225,8 @@ public class GuiPigmentMachine extends GuiMekanism
     protected void drawGuiContainerForegroundLayer(int mouseX, int mouseY)
     {
         String name = tileEntity.getInventoryName();
-        fontRendererObj.drawString(name,
-              (xSize - fontRendererObj.getStringWidth(name)) / 2,
-              4, 0x404040);
+        int titleX = tileEntity instanceof TileEntityPigmentMixer ? 6 : (xSize - fontRendererObj.getStringWidth(name)) / 2;
+        fontRendererObj.drawString(name, titleX, 4, 0x404040);
         fontRendererObj.drawString(LangUtils.localize(
               "container.inventory"), 8, ySize - 92, 0x404040);
         super.drawGuiContainerForegroundLayer(mouseX, mouseY);

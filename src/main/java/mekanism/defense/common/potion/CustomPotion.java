@@ -20,9 +20,12 @@ public abstract class CustomPotion extends Potion
 
     public static int getPotionID(String name, int id)
     {
-        Settings.CONFIGURATION.load();
+        // The shared configuration is already loaded. Reloading here drops GUI defaults and bounds.
         int finalID = Settings.CONFIGURATION.get("Potion ID", name + " ID", id).getInt(id);
-        Settings.CONFIGURATION.save();
+        if (Settings.CONFIGURATION.hasChanged())
+        {
+            Settings.CONFIGURATION.save();
+        }
         return finalID;
     }
 

@@ -16,6 +16,7 @@ import mekanism.api.gas.IGasItem;
 import mekanism.api.gas.IGasTankInfoProvider;
 import mekanism.api.gas.ITubeConnection;
 import mekanism.api.transmitters.TransmissionType;
+import mekanism.common.integration.IComputerIntegration;
 import mekanism.common.Mekanism;
 import mekanism.common.SideData;
 import mekanism.common.Tier.BaseTier;
@@ -41,6 +42,7 @@ import mekanism.ultimate.common.UltimateBlocks;
 import mekanism.ultimate.common.block.BlockChemicalTank;
 import mekanism.ultimate.common.config.UltimateChemicalTankConfig;
 import mekanism.ultimate.common.content.chemical.ChemicalStackCE;
+import mekanism.ultimate.common.content.chemical.SidedChemicalTank;
 import mekanism.ultimate.common.content.chemical.TieredChemicalTank;
 import mekanism.ultimate.common.content.chemical.UltimateChemicalRegistry;
 import mekanism.ultimate.common.integration.mekanism.LongBackedMekGasTank;
@@ -64,7 +66,7 @@ import net.minecraftforge.common.util.ForgeDirection;
 public class TileEntityChemicalTank extends TileEntityContainerBlock
       implements IGasHandler, IGasTankInfoProvider, ITubeConnection,
       IChemicalHandlerCE, IRedstoneControl, ISideConfiguration,
-      ISecurityTile, ITierUpgradeable
+      ISecurityTile, ITierUpgradeable, IComputerIntegration
 {
     private static final String NBT_TIER = "ChemicalTankTier";
     private static final String NBT_TANK = "ChemicalTank";
@@ -94,7 +96,8 @@ public class TileEntityChemicalTank extends TileEntityContainerBlock
         super("ChemicalTank");
         this.tier = tier == null ? ChemicalTankTier.BASIC : tier;
         chemicalTank = new TieredChemicalTank(this.tier.getStorage(),
-              this.tier.isCreative(), this::onTankChanged);
+              this.tier.isCreative(), this::onTankChanged,
+              UltimateChemicalRegistry.INSTANCE, () -> !isInvalid());
         gasTank = new LongBackedMekGasTank(chemicalTank);
 
         configComponent = new TileComponentConfig(this,
@@ -461,7 +464,7 @@ public class TileEntityChemicalTank extends TileEntityContainerBlock
     @Override
     public GasTankInfo[] getTankInfo()
     {
-        return new GasTankInfo[] {gasTank};
+        return isInvalid() ? IGasTankInfoProvider.NONE : new GasTankInfo[] {gasTank};
     }
 
     @Override
@@ -486,7 +489,7 @@ public class TileEntityChemicalTank extends TileEntityContainerBlock
             throw new IndexOutOfBoundsException(
                   "Chemical tank index: " + tank);
         }
-        return chemicalTank;
+        return SidedChemicalTank.view(this, tank, side, chemicalTank);
     }
 
     @Override
@@ -510,14 +513,14 @@ public class TileEntityChemicalTank extends TileEntityContainerBlock
 
     private boolean allowsInput(@Nullable ForgeDirection side)
     {
-        return side == null || configComponent.getSidesForData(
-              TransmissionType.GAS, facing, 1).contains(side);
+        return !isInvalid() && (side == null || configComponent.getSidesForData(
+              TransmissionType.GAS, facing, 1).contains(side));
     }
 
     private boolean allowsOutput(@Nullable ForgeDirection side)
     {
-        return side == null || configComponent.getSidesForData(
-              TransmissionType.GAS, facing, 2).contains(side);
+        return !isInvalid() && (side == null || configComponent.getSidesForData(
+              TransmissionType.GAS, facing, 2).contains(side));
     }
 
     @Override
@@ -710,6 +713,33 @@ public class TileEntityChemicalTank extends TileEntityContainerBlock
         {
             GasMode[] values = values();
             return index >= 0 && index < values.length ? values[index] : IDLE;
+        }
+    }
+
+    private static final String[] COMPUTER_METHODS = {
+          "getCapacity", "getStored", "getChemical", "getDumpingMode", "getTier"
+    };
+
+    @Override
+    public String[] getMethods() {
+        return COMPUTER_METHODS.clone();
+    }
+
+    @Override
+    public Object[] invoke(int method, Object[] arguments) throws NoSuchMethodException {
+        switch (method) {
+            case 0:
+                return new Object[]{chemicalTank.getCapacity()};
+            case 1:
+                return new Object[]{chemicalTank.getStored()};
+            case 2:
+                return new Object[]{chemicalTank.getChemicalName()};
+            case 3:
+                return new Object[]{dumping.name()};
+            case 4:
+                return new Object[]{tier.name()};
+            default:
+                throw new NoSuchMethodException();
         }
     }
 }

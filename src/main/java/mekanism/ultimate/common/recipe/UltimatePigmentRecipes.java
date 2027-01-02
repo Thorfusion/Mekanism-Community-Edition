@@ -2,7 +2,10 @@ package mekanism.ultimate.common.recipe;
 
 import java.util.ArrayList;
 import java.util.List;
+import mekanism.ultimate.api.chemical.ChemicalKind;
 import mekanism.ultimate.api.chemical.IChemicalStackCE;
+import mekanism.ultimate.api.chemical.IChemicalTypeCE;
+import mekanism.ultimate.api.recipe.IPigmentRecipes;
 import mekanism.ultimate.api.recipe.ingredient.ChemicalIngredientCE;
 import mekanism.ultimate.api.recipe.ingredient.ItemIngredientCE;
 import mekanism.ultimate.api.recipe.input.ChemicalChemicalInputCE;
@@ -24,8 +27,8 @@ import net.minecraft.util.ResourceLocation;
 import net.minecraftforge.oredict.OreDictionary;
 
 /** Stable pigments and all recipes representable with vanilla 1.7 colors. */
-public final class UltimatePigmentRecipes
-{
+public final class UltimatePigmentRecipes implements IPigmentRecipes {
+    public static final UltimatePigmentRecipes INSTANCE = new UltimatePigmentRecipes();
     static final long DYE_EXTRACTION_AMOUNT = 256;
     static final long BLOCK_EXTRACTION_AMOUNT = 192;
     static final long PAINTING_PIGMENT_AMOUNT = 256;
@@ -45,12 +48,50 @@ public final class UltimatePigmentRecipes
     {
     }
 
+    private static void requirePigment(IChemicalTypeCE type) {
+        if (type.getKind() != ChemicalKind.PIGMENT
+              || UltimateChemicalRegistry.INSTANCE.resolve(ChemicalKind.PIGMENT, type.getRegistryName()) != type) {
+            throw new IllegalArgumentException("Expected a registered pigment: " + type.getRegistryName());
+        }
+    }
+
+    @Override
+    public void addExtraction(ResourceLocation id, ItemIngredientCE input, IChemicalStackCE output) {
+        requirePigment(output.getType());
+        EXTRACTING.add(new ItemToChemicalRecipeCE(id, input, output));
+    }
+
+    @Override
+    public void addMixing(ResourceLocation id, ChemicalIngredientCE left, ChemicalIngredientCE right, IChemicalStackCE output) {
+        requirePigment(left.getType());
+        requirePigment(right.getType());
+        requirePigment(output.getType());
+        MIXING.add(new ChemicalChemicalToChemicalRecipeCE(id, left, right, output));
+    }
+
+    @Override
+    public void addPainting(ResourceLocation id, ItemIngredientCE item, ChemicalIngredientCE pigment, ItemStack output, int ticks) {
+        requirePigment(pigment.getType());
+        PAINTING.add(new ItemChemicalToItemRecipeCE(id, item, pigment, output, ticks));
+    }
+
+    @Override
+    public Extraction getExtraction(ItemStack input) {
+        return findExtracting(input);
+    }
+
+    @Override
+    public Mixing getMixing(IChemicalStackCE left, IChemicalStackCE right) {
+        return findMixing(left, right);
+    }
+
+    @Override
+    public Painting getPainting(ItemStack item, IChemicalStackCE pigment) {
+        return findPainting(item, pigment);
+    }
+
     public static synchronized void registerDefaults()
     {
-        for (PigmentTypeCE pigment : PigmentTypeCE.values())
-        {
-            UltimateChemicalRegistry.INSTANCE.register(pigment);
-        }
         // Plain unit tests do not run below LaunchWrapper and therefore
         // cannot bootstrap Forge's vanilla item registry. The game startup
         // path always has these identities before mod initialization.

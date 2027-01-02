@@ -53,6 +53,7 @@ public class Settings
     public static boolean CREEPER_DROP_SULFUR = true;
     public static boolean CREEPER_BLOW_UP_IN_FIRE = true;
     public static boolean POLLUTIVE_NUCLEAR = true;
+    public static int NUCLEAR_FALLOUT_DAYS = 5;
     public static boolean CREATE_NETHERRACK = true;
     public static double REDUCE_OBSIDIAN_RESISTANCE = 45F;
     public static boolean ENABLE_FLANS_MOD_INTEGRATION = true;
@@ -75,6 +76,8 @@ public class Settings
         CREEPER_BLOW_UP_IN_FIRE = Settings.CONFIGURATION.get(Configuration.CATEGORY_GENERAL, "Creepers Blow up in Fire", true).getBoolean(true);
         POLLUTIVE_NUCLEAR = Settings.CONFIGURATION.get(Configuration.CATEGORY_GENERAL, "Pollutive Nuclear", true,
             "Allow nuclear explosions to contaminate terrain, affect mobs and weather, and leave environmental radiation when Mekanism Nuclear radiation is enabled.").getBoolean(true);
+        NUCLEAR_FALLOUT_DAYS = CONFIGURATION.getInt("Nuclear Fallout Days", Configuration.CATEGORY_GENERAL, 5, 0, Integer.MAX_VALUE,
+            "Minecraft days that new fallout stays at full strength before normal radiation decay begins. One day is 24,000 server ticks. Set to 0 for immediate decay. Requires Mekanism Nuclear radiation and Pollutive Nuclear.");
         CREATE_NETHERRACK = Settings.CONFIGURATION.get(Configuration.CATEGORY_GENERAL, "Exothermic Create Netherrack", true).getBoolean(true);
         REDUCE_OBSIDIAN_RESISTANCE = Settings.CONFIGURATION.get(Configuration.CATEGORY_GENERAL, "Reduce Obsidian Resistance", 45F).getDouble(45F);
         ENABLE_FLANS_MOD_INTEGRATION = Settings.CONFIGURATION.get(Configuration.CATEGORY_GENERAL,

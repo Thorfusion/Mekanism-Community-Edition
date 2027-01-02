@@ -4,6 +4,8 @@ import java.util.Collections;
 import javax.annotation.Nonnull;
 import javax.annotation.Nullable;
 import mekanism.api.IConfigurable;
+import mekanism.api.computer.ComputerMethods;
+import mekanism.api.computer.IComputerMonitor;
 import mekanism.api.gas.Gas;
 import mekanism.api.gas.GasRegistry;
 import mekanism.api.gas.GasStack;
@@ -12,6 +14,7 @@ import mekanism.api.gas.GasTransmission;
 import mekanism.api.gas.IGasHandler;
 import mekanism.api.gas.IGasTankInfoProvider;
 import mekanism.api.gas.ITubeConnection;
+import mekanism.api.radiation.RadiationAPI;
 import mekanism.common.base.IActiveState;
 import mekanism.common.tile.TileEntityBasicBlock;
 import mekanism.common.util.LangUtils;
@@ -27,6 +30,7 @@ import mekanism.ultimate.api.chemical.IChemicalTankCE;
 import mekanism.ultimate.api.chemical.IChemicalTypeCE;
 import mekanism.ultimate.common.content.chemical.ChemicalStackCE;
 import mekanism.ultimate.common.content.chemical.LongChemicalTank;
+import mekanism.ultimate.common.content.chemical.SidedChemicalTank;
 import mekanism.ultimate.common.integration.mekanism.LongBackedMekGasTank;
 import mekanism.ultimate.common.integration.mekanism.MekGasChemicalType;
 import net.minecraft.entity.player.EntityPlayer;
@@ -37,7 +41,7 @@ import net.minecraftforge.common.util.ForgeDirection;
 /** Long-backed legacy implementation of the stable Radioactive Waste Barrel. */
 public class TileEntityRadioactiveWasteBarrel extends TileEntityBasicBlock
       implements IGasHandler, IGasTankInfoProvider, ITubeConnection,
-      IChemicalHandlerCE, IActiveState, IConfigurable
+      IChemicalHandlerCE, IActiveState, IConfigurable, IComputerMonitor
 {
     private static final String NBT_CHEMICAL = "WasteBarrelChemical";
     private static final String NBT_ACTIVE = "IsActive";
@@ -216,7 +220,7 @@ public class TileEntityRadioactiveWasteBarrel extends TileEntityBasicBlock
         {
             throw new IndexOutOfBoundsException("Chemical tank index: " + tank);
         }
-        return chemicalTank;
+        return SidedChemicalTank.view(this, tank, side, chemicalTank);
     }
 
     @Override
@@ -439,5 +443,22 @@ public class TileEntityRadioactiveWasteBarrel extends TileEntityBasicBlock
             }
             return extracted;
         }
+    }
+
+    private static final ComputerMethods<TileEntityRadioactiveWasteBarrel> COMPUTER_METHODS =
+          ComputerMethods.builder(TileEntityRadioactiveWasteBarrel.class, "radioactive_waste_barrel")
+                .add("isEjecting", TileEntityRadioactiveWasteBarrel::getActive)
+                .add("getStored", TileEntityRadioactiveWasteBarrel::getStored)
+                .add("getCapacity", TileEntityRadioactiveWasteBarrel::getCapacity)
+                .add("getChemical", tile -> tile.chemicalTank.getChemicalName())
+                .add("getProcessTicks", tile -> tile.processTicks)
+                .add("getRadiationLevel", RadiationAPI::getLevel)
+                .add("getRadiationBackend", tile -> RadiationAPI.getBackend().name())
+                .build();
+
+    @Override
+    public ComputerMethods<TileEntityRadioactiveWasteBarrel> getComputerMethods()
+    {
+        return COMPUTER_METHODS;
     }
 }

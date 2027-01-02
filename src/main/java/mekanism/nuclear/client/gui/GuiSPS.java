@@ -4,10 +4,12 @@ import cpw.mods.fml.relauncher.Side;
 import cpw.mods.fml.relauncher.SideOnly;
 import java.util.Arrays;
 import java.util.Locale;
+import mekanism.api.gas.GasStack;
 import mekanism.client.gui.GuiMekanism;
 import mekanism.common.util.LangUtils;
 import mekanism.common.util.MekanismUtils;
 import mekanism.common.util.MekanismUtils.ResourceType;
+import mekanism.nuclear.common.NuclearChemicals;
 import mekanism.nuclear.common.content.sps.SPSStatus;
 import mekanism.nuclear.common.inventory.ContainerSPS;
 import mekanism.nuclear.common.tile.TileEntitySPSPort;
@@ -123,33 +125,41 @@ public class GuiSPS extends GuiMekanism
     }
 
     @Override
+    public Object getIngredientAt(int x, int y)
+    {
+        SPSStatus status = tile.getStatus();
+        if (inGauge(x, y, 14, 24, 10, 54))
+        {
+            return new GasStack(NuclearChemicals.Polonium, (int)Math.min(Integer.MAX_VALUE, status.getPolonium()));
+        }
+        if (inGauge(x, y, 153, 24, 10, 54))
+        {
+            return new GasStack(NuclearChemicals.Antimatter, (int)Math.min(Integer.MAX_VALUE, status.getAntimatter()));
+        }
+        return super.getIngredientAt(x, y);
+    }
+
+    @Override
     public void drawScreen(int mouseX, int mouseY, float partialTick)
     {
         super.drawScreen(mouseX, mouseY, partialTick);
         SPSStatus status = tile.getStatus();
-        if (inRegion(14, 24, 10, 54, mouseX, mouseY))
+        if (inGauge(mouseX - guiLeft, mouseY - guiTop, 14, 24, 10, 54))
         {
             tooltip("gas.polonium", status.getPolonium(),
                   status.getPoloniumCapacity(), " mB", mouseX, mouseY);
         }
-        else if (inRegion(153, 24, 10, 54, mouseX, mouseY))
+        else if (inGauge(mouseX - guiLeft, mouseY - guiTop, 153, 24, 10, 54))
         {
             tooltip("gas.antimatter", status.getAntimatter(),
                   status.getAntimatterCapacity(), " mB", mouseX, mouseY);
         }
-        else if (inRegion(14, 115, 148, 8, mouseX, mouseY))
+        else if (inGauge(mouseX - guiLeft, mouseY - guiTop, 14, 115, 148, 8))
         {
             tooltip("sps.mekanismnuclear.gui.port_energy",
                   status.getPortEnergy(), status.getPortEnergyCapacity(),
                   " J", mouseX, mouseY);
         }
-    }
-
-    private boolean inRegion(int x, int y, int width, int height,
-          int mouseX, int mouseY)
-    {
-        return mouseX >= guiLeft + x && mouseX < guiLeft + x + width
-              && mouseY >= guiTop + y && mouseY < guiTop + y + height;
     }
 
     private void tooltip(String key, long stored, long capacity, String unit,

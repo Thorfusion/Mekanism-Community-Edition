@@ -146,7 +146,7 @@ public class TileEntityBoilerCasing extends TileEntityMultiblock<SynchronizedBoi
 						structure.lastMaxBoil = (int)Math.floor(heatAvailable / SynchronizedBoilerData.getHeatEnthalpy());
 								
 						int amountToBoil = Math.min(structure.lastMaxBoil, structure.waterStored.amount);
-						amountToBoil = Math.min(amountToBoil, (structure.steamVolume*BoilerUpdateProtocol.STEAM_PER_TANK)-steamAmount);
+						amountToBoil = Math.max(0, Math.min(amountToBoil, structure.steamVolume*BoilerUpdateProtocol.STEAM_PER_TANK - steamAmount));
 						structure.waterStored.amount -= amountToBoil;
 						
 						if(structure.steamStored == null)
@@ -364,7 +364,7 @@ public class TileEntityBoilerCasing extends TileEntityMultiblock<SynchronizedBoi
 			return 0;
 		}
 
-		return structure.waterStored.amount*i / clientWaterCapacity;
+		return (int)((long)structure.waterStored.amount*i / clientWaterCapacity);
 	}
 
 	public int getScaledSteamLevel(int i)
@@ -374,7 +374,7 @@ public class TileEntityBoilerCasing extends TileEntityMultiblock<SynchronizedBoi
 			return 0;
 		}
 
-		return structure.steamStored.amount*i / clientSteamCapacity;
+		return (int)((long)structure.steamStored.amount*i / clientSteamCapacity);
 	}
 
 	public double getLastEnvironmentLoss()

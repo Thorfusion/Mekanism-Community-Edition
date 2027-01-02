@@ -184,25 +184,24 @@ public class FrequencyManager
 		}
 	}
 	
-	public static FrequencyManager loadOnly(World world, String owner, Class<? extends Frequency> freqClass, String n)
+	public static FrequencyManager loadOnly(World world, String owner, Class<? extends Frequency> freqClass, String name)
 	{
-		FrequencyManager manager = new FrequencyManager(freqClass, n);
-		String name = manager.getName();
-		
-		FrequencyDataHandler handler = (FrequencyDataHandler)world.perWorldStorage.loadData(FrequencyDataHandler.class, name);
-		
+		String key = getName(name, owner);
+		FrequencyDataHandler handler = (FrequencyDataHandler)world.perWorldStorage.loadData(FrequencyDataHandler.class, key);
 		if(handler == null)
 		{
 			return null;
 		}
-		else {
+		if(handler.manager == null)
+		{
+			FrequencyManager manager = new FrequencyManager(freqClass, name, owner);
 			manager.dataHandler = handler;
-			manager.dataHandler.syncManager();
-			
-			return manager;
+			handler.setManager(manager);
+			handler.syncManager();
 		}
+		return handler.manager;
 	}
-	
+
 	public Set<Frequency> getFrequencies()
 	{
 		return frequencies;
@@ -306,7 +305,12 @@ public class FrequencyManager
 	
 	public String getName()
 	{
-		return owner != null ? (owner + "_" + name + "FrequencyHandler") : (name + "FrequencyHandler");
+		return getName(name, owner);
+	}
+
+	private static String getName(String name, String owner)
+	{
+		return (owner == null ? "" : owner + "_") + name + "FrequencyHandler";
 	}
 	
 	public static void reset()
@@ -316,7 +320,8 @@ public class FrequencyManager
 			manager.frequencies.clear();
 			manager.dataHandler = null;
 		}
-		
+		// Only the public and security managers are reused across worlds.
+		managers.removeIf(manager -> manager.owner != null);
 		loaded = false;
 	}
 	

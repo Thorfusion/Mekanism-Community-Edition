@@ -1,5 +1,6 @@
 package mekanism.generators.client;
 
+import com.gtnewhorizons.angelica.api.ThreadSafeISBRH;
 import mekanism.client.render.MekanismRenderer;
 import mekanism.common.util.MekanismUtils;
 import mekanism.common.util.MekanismUtils.ResourceType;
@@ -23,6 +24,7 @@ import cpw.mods.fml.relauncher.Side;
 import cpw.mods.fml.relauncher.SideOnly;
 
 @SideOnly(Side.CLIENT)
+@ThreadSafeISBRH(perThread = false)
 public class BlockRenderingHandler implements ISimpleBlockRenderingHandler
 {
 	private Minecraft mc = Minecraft.getMinecraft();

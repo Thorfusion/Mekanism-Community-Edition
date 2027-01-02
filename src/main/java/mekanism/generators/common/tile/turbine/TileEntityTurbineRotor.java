@@ -32,9 +32,6 @@ public class TileEntityTurbineRotor extends TileEntityBasicBlock
 	//Client stuff
 	public int clientIndex;
 	
-	public float rotationLower;
-	public float rotationUpper;
-	
 	@Override
 	public boolean canUpdate()
 	{
@@ -205,9 +202,6 @@ public class TileEntityTurbineRotor extends TileEntityBasicBlock
 		
 		if(worldObj.isRemote)
 		{
-			int prevBlades = blades;
-			int prevIndex = clientIndex;
-			
 			blades = dataStream.readInt();
 			clientIndex = dataStream.readInt();
 			
@@ -217,12 +211,6 @@ public class TileEntityTurbineRotor extends TileEntityBasicBlock
 			}
 			else {
 				multiblockUUID = null;
-			}
-			
-			if(prevBlades != blades || prevIndex != clientIndex)
-			{
-				rotationLower = 0;
-				rotationUpper = 0;
 			}
 		}
 	}

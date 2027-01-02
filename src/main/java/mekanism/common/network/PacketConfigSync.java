@@ -1,32 +1,43 @@
 package mekanism.common.network;
 
 import io.netty.buffer.ByteBuf;
+import java.util.List;
 import mekanism.api.MekanismConfig.general;
 import mekanism.api.MekanismConfig.machines;
 import mekanism.api.MekanismConfig.usage;
 import mekanism.api.MekanismConfig.recipes;
 import mekanism.api.MekanismConfig.mekce;
+import mekanism.api.MekanismConfig.mekce_generators;
+import mekanism.api.gas.Gas;
+import mekanism.api.gas.GasRegistry;
 import mekanism.api.util.UnitDisplayUtils.EnergyType;
 import mekanism.common.Mekanism;
 import mekanism.common.Tier;
 import mekanism.common.base.IModule;
 import mekanism.common.block.BlockMachine.MachineType;
 import mekanism.common.network.PacketConfigSync.ConfigSyncMessage;
+import cpw.mods.fml.common.network.ByteBufUtils;
 import cpw.mods.fml.common.network.simpleimpl.IMessage;
 import cpw.mods.fml.common.network.simpleimpl.IMessageHandler;
 import cpw.mods.fml.common.network.simpleimpl.MessageContext;
+import net.minecraft.util.ChatComponentTranslation;
 
 public class PacketConfigSync implements IMessageHandler<ConfigSyncMessage, IMessage>
 {
 	@Override
 	public IMessage onMessage(ConfigSyncMessage message, MessageContext context) 
 	{
+		if(message.gasRegistryMismatch)
+		{
+			context.getClientHandler().getNetworkManager().closeChannel(
+					new ChatComponentTranslation("mekanism.disconnect.gasRegistry"));
+		}
 		return null;
 	}
 	
 	public static class ConfigSyncMessage implements IMessage
 	{
-		public ConfigSyncMessage() {}
+		private boolean gasRegistryMismatch;
 		
 		@Override
 		public void toBytes(ByteBuf dataStream)
@@ -230,6 +241,18 @@ public class PacketConfigSync implements IMessageHandler<ConfigSyncMessage, IMes
 					module.writeConfig(dataStream);
 				}
 				dataStream.writeBoolean(mekce.reworkedBiofuel);
+				dataStream.writeInt(general.quantumEntangloporterFluidBuffer);
+				dataStream.writeInt(general.quantumEntangloporterGasBuffer);
+
+				// Tile updates use positional gas IDs. Validate the final order once at login.
+				List<Gas> gases = GasRegistry.getRegisteredGasses();
+				dataStream.writeInt(gases.size());
+				for(Gas gas : gases)
+				{
+					ByteBufUtils.writeUTF8String(dataStream, gas.getName());
+				}
+				dataStream.writeBoolean(mekce_generators.enableGeneratorUpgrades);
+				dataStream.writeInt(mekce_generators.generatorUpgradeModifier);
 			} catch(Exception e) {
 				e.printStackTrace();
 			}
@@ -438,11 +461,35 @@ public class PacketConfigSync implements IMessageHandler<ConfigSyncMessage, IMes
 				}
 				// Earlier 9.10.52 servers only had the reworked fuel cycle.
 				mekce.reworkedBiofuel = !dataStream.isReadable() || dataStream.readBoolean();
+				// Older servers used fixed one-bucket buffers.
+				boolean hasBuffers = dataStream.readableBytes() >= 8;
+				general.quantumEntangloporterFluidBuffer = hasBuffers ? dataStream.readInt() : 1000;
+				general.quantumEntangloporterGasBuffer = hasBuffers ? dataStream.readInt() : 1000;
 			} catch(Exception e) {
 				e.printStackTrace();
 			}
 	
-			Mekanism.proxy.onConfigSync(true);
+			if(dataStream.isReadable())
+			{
+				List<Gas> gases = GasRegistry.getRegisteredGasses();
+				int count = dataStream.readInt();
+				gasRegistryMismatch = count != gases.size();
+				for(int i = 0; i < count; i++)
+				{
+					String name = ByteBufUtils.readUTF8String(dataStream);
+					if(!gasRegistryMismatch && !gases.get(i).getName().equals(name))
+					{
+						gasRegistryMismatch = true;
+					}
+				}
+			}
+			boolean hasGeneratorUpgrades = dataStream.readableBytes() >= 5;
+			mekce_generators.enableGeneratorUpgrades = !hasGeneratorUpgrades || dataStream.readBoolean();
+			mekce_generators.generatorUpgradeModifier = hasGeneratorUpgrades ? Math.max(1, dataStream.readInt()) : 10;
+			if(!gasRegistryMismatch)
+			{
+				Mekanism.proxy.onConfigSync(true);
+			}
 		}
 	}
 }

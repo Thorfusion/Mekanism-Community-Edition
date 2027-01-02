@@ -51,9 +51,14 @@ public final class PipeUtils
 	 */
 	public static IFluidHandler[] getConnectedAcceptors(TileEntity tileEntity)
 	{
+		return getConnectedAcceptors(tileEntity, Arrays.asList(ForgeDirection.VALID_DIRECTIONS));
+	}
+
+	private static IFluidHandler[] getConnectedAcceptors(TileEntity tileEntity, List<ForgeDirection> sides)
+	{
 		IFluidHandler[] acceptors = new IFluidHandler[] {null, null, null, null, null, null};
 
-		for(ForgeDirection orientation : ForgeDirection.VALID_DIRECTIONS)
+		for(ForgeDirection orientation : sides)
 		{
 			TileEntity acceptor = Coord4D.get(tileEntity).getFromSide(orientation).getTileEntity(tileEntity.getWorldObj());
 
@@ -75,13 +80,13 @@ public final class PipeUtils
 	 */
 	public static int emit(List<ForgeDirection> sides, FluidStack stack, TileEntity from)
 	{
-		if(stack == null)
+		if(stack == null || stack.amount <= 0 || sides.isEmpty())
 		{
 			return 0;
 		}
 		
-		List<IFluidHandler> availableAcceptors = new ArrayList<IFluidHandler>();
-		IFluidHandler[] possibleAcceptors = getConnectedAcceptors(from);
+		List<ForgeDirection> availableAcceptors = new ArrayList<ForgeDirection>();
+		IFluidHandler[] possibleAcceptors = getConnectedAcceptors(from, sides);
 		
 		for(int i = 0; i < possibleAcceptors.length; i++)
 		{
@@ -89,7 +94,7 @@ public final class PipeUtils
 			
 			if(handler != null && handler.canFill(ForgeDirection.getOrientation(i).getOpposite(), stack.getFluid()))
 			{
-				availableAcceptors.add(handler);
+				availableAcceptors.add(ForgeDirection.getOrientation(i));
 			}
 		}
 
@@ -104,7 +109,7 @@ public final class PipeUtils
 			int remaining = toSend % divider;
 			int sending = (toSend-remaining)/divider;
 
-			for(IFluidHandler acceptor : availableAcceptors)
+			for(ForgeDirection side : availableAcceptors)
 			{
 				int currentSending = sending;
 
@@ -114,8 +119,12 @@ public final class PipeUtils
 					remaining--;
 				}
 				
-				ForgeDirection dir = ForgeDirection.getOrientation(Arrays.asList(possibleAcceptors).indexOf(acceptor)).getOpposite();
-				toSend -= acceptor.fill(dir, copy(stack, currentSending), true);
+				if(currentSending > 0)
+				{
+					IFluidHandler acceptor = possibleAcceptors[side.ordinal()];
+					int accepted = acceptor.fill(side.getOpposite(), copy(stack, currentSending), true);
+					toSend -= Math.max(0, Math.min(currentSending, accepted));
+				}
 			}
 		}
 

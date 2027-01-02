@@ -7,6 +7,7 @@ import cpw.mods.fml.common.Mod.EventHandler;
 import cpw.mods.fml.common.Mod.Instance;
 import cpw.mods.fml.common.SidedProxy;
 import cpw.mods.fml.common.event.FMLInitializationEvent;
+import cpw.mods.fml.common.event.FMLPostInitializationEvent;
 import cpw.mods.fml.common.event.FMLPreInitializationEvent;
 import cpw.mods.fml.common.FMLCommonHandler;
 import cpw.mods.fml.common.network.NetworkRegistry;
@@ -185,7 +186,6 @@ public final class MekanismMekaSuit implements IModule
         addArmorProtectionModuleRecipes();
         addToolModuleRecipes();
         addHelmetModuleRecipes();
-        addBodyarmorModuleRecipes();
         addMobilityModuleRecipes();
     }
 
@@ -202,9 +202,6 @@ public final class MekanismMekaSuit implements IModule
               "A#A", "APA", "HHH", 'A', "alloyAdvanced", '#',
               new ItemStack(MekanismBlocks.MachineBlock2, 1, 14), 'P',
               MekaSuitItems.ModuleBase, 'H', hdpe);
-        addRecipe(MekaSuitItems.RadiationShieldingUnit,
-              "A#A", "APA", "HHH", 'A', "alloyAdvanced", '#',
-              "blockLead", 'P', MekaSuitItems.ModuleBase, 'H', hdpe);
 
         net.minecraft.item.Item dosimeter = GameRegistry.findItem(
               "mekanismnuclear", "dosimeter");
@@ -284,26 +281,43 @@ public final class MekanismMekaSuit implements IModule
               MekanismItems.AtomicAlloy);
     }
 
-    private void addBodyarmorModuleRecipes()
+    /** Wait until other mods have had a chance to register their lead and pellets. */
+    @EventHandler
+    public void addOptionalModuleRecipes(FMLPostInitializationEvent event)
     {
-        addRecipe(MekaSuitItems.JetpackUnit,
-              "A#A", "APA", "HHH", 'A', "alloyElite", '#',
-              MekanismItems.Jetpack, 'P', MekaSuitItems.ModuleBase, 'H',
-              "pelletPolonium");
-        addRecipe(MekaSuitItems.JetpackUnit,
-              "A#A", "APA", "HHH", 'A', "alloyElite", '#',
-              MekanismItems.ArmoredJetpack, 'P', MekaSuitItems.ModuleBase,
-              'H', "pelletPolonium");
-        addRecipe(MekaSuitItems.ChargeDistributionUnit,
-              "A#A", "APA", "HHH", 'A', "alloyElite", '#',
-              new ItemStack(MekanismBlocks.BasicBlock2, 1, 4), 'P',
-              MekaSuitItems.ModuleBase, 'H', "pelletPolonium");
-        addRecipe(MekaSuitItems.GravitationalModulatingUnit,
-              "A#A", "EPE", "HHH", 'A', "alloyUltimate", '#',
-              Items.nether_star, 'E', MekanismUtils.getInductionProvider(
-                    InductionProviderTier.ULTIMATE), 'P',
-              MekaSuitItems.ModuleBase, 'H', "pelletAntimatter");
-        if (EtFuturumElytraCompat.isAvailable())
+        if (!OreDictionary.getOres("blockLead").isEmpty())
+        {
+            addRecipe(MekaSuitItems.RadiationShieldingUnit,
+                  "A#A", "APA", "HHH", 'A', "alloyAdvanced", '#',
+                  "blockLead", 'P', MekaSuitItems.ModuleBase, 'H',
+                  new ItemStack(MekanismItems.Polyethene, 1, 2));
+        }
+        boolean polonium = !OreDictionary.getOres("pelletPolonium").isEmpty();
+        boolean antimatter = !OreDictionary.getOres("pelletAntimatter").isEmpty();
+        if (polonium)
+        {
+            addRecipe(MekaSuitItems.JetpackUnit,
+                  "A#A", "APA", "HHH", 'A', "alloyElite", '#',
+                  MekanismItems.Jetpack, 'P', MekaSuitItems.ModuleBase, 'H',
+                  "pelletPolonium");
+            addRecipe(MekaSuitItems.JetpackUnit,
+                  "A#A", "APA", "HHH", 'A', "alloyElite", '#',
+                  MekanismItems.ArmoredJetpack, 'P', MekaSuitItems.ModuleBase,
+                  'H', "pelletPolonium");
+            addRecipe(MekaSuitItems.ChargeDistributionUnit,
+                  "A#A", "APA", "HHH", 'A', "alloyElite", '#',
+                  new ItemStack(MekanismBlocks.BasicBlock2, 1, 4), 'P',
+                  MekaSuitItems.ModuleBase, 'H', "pelletPolonium");
+        }
+        if (antimatter)
+        {
+            addRecipe(MekaSuitItems.GravitationalModulatingUnit,
+                  "A#A", "EPE", "HHH", 'A', "alloyUltimate", '#',
+                  Items.nether_star, 'E', MekanismUtils.getInductionProvider(
+                        InductionProviderTier.ULTIMATE), 'P',
+                  MekaSuitItems.ModuleBase, 'H', "pelletAntimatter");
+        }
+        if (polonium && antimatter && EtFuturumElytraCompat.isAvailable())
         {
             addRecipe(MekaSuitItems.ElytraUnit,
                   "A#A", "APA", "HNH", 'A', "alloyElite", '#',

@@ -11,4 +11,9 @@ public final class TileEntityPersonalBarrel extends TileEntityPersonalChest
     {
         return LangUtils.localize("tile.PersonalBarrel.name");
     }
+
+    @Override
+    public String getComputerName() {
+        return "personal_barrel";
+    }
 }

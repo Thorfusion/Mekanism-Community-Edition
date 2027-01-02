@@ -32,6 +32,12 @@ public abstract class GuiElement
 		defaultLocation = def;
 	}
 
+	/** The stack displayed at GUI-relative coordinates, if this element shows one. */
+	public Object getIngredientAt(int x, int y)
+	{
+		return null;
+	}
+
 	public void displayTooltip(String s, int xAxis, int yAxis)
 	{
 		guiObj.displayTooltip(s, xAxis, yAxis);

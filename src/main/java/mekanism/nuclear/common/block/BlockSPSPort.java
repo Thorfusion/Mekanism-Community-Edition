@@ -22,6 +22,7 @@ import net.minecraft.util.ChatComponentTranslation;
 import net.minecraft.util.IIcon;
 import net.minecraft.world.IBlockAccess;
 import net.minecraft.world.World;
+import net.minecraftforge.common.util.FakePlayer;
 
 /** Formation entry point and persisted controller node for an SPS. */
 public class BlockSPSPort extends BlockContainer implements IBlockCTM
@@ -92,9 +93,15 @@ public class BlockSPSPort extends BlockContainer implements IBlockCTM
             return false;
         }
         TileEntitySPSPort port = (TileEntitySPSPort)tile;
+        // Forge's fake player has no client connection for chat or screens.
+        boolean interactive = !(player instanceof FakePlayer);
         if (player.isSneaking())
         {
             boolean output = port.toggleOutput();
+            if (!interactive)
+            {
+                return true;
+            }
             player.addChatMessage(new ChatComponentTranslation(
                   "sps.mekanismnuclear.port_mode",
                   new ChatComponentTranslation(output
@@ -106,11 +113,18 @@ public class BlockSPSPort extends BlockContainer implements IBlockCTM
         TileEntitySPSPort controller = port.getControllerTile();
         if (controller != null && controller.getSPSState().isFormed())
         {
-            player.openGui(MekanismNuclear.instance, 2, world, x, y, z);
+            if (interactive)
+            {
+                player.openGui(MekanismNuclear.instance, 2, world, x, y, z);
+            }
             return true;
         }
 
         SPSValidator.Result result = port.validateStructure();
+        if (!interactive)
+        {
+            return true;
+        }
         if (result.isFormed())
         {
             player.addChatMessage(new ChatComponentTranslation(

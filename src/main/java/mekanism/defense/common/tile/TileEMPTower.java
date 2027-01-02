@@ -291,15 +291,25 @@ public class TileEMPTower extends TileEntityElectricBlock implements IBoundingBl
 
 	private static final String[] methods = new String[]{"getEMPMode", "setEMPMode", "targetMissiles", "targetAll", "targetElectronics", "getEMPRadius", "getMaxEMPRadius", "setEMPRadius"};
 
+	private static final String[] computerMethods = EnvironmentalReadings.appendTo(methods);
+
+	@Override
+	public boolean requiresServerThread(int method) {
+		return method >= methods.length;
+	}
+
 	@Override
 	public String[] getMethods()
 	{
-		return methods;
+		return computerMethods.clone();
 	}
 
 	@Override
 	public Object[] invoke(int method, Object[] args) throws Exception
 	{
+		if (method >= methods.length) {
+			return new Object[]{EnvironmentalReadings.METHODS.read(this, method - methods.length)};
+		}
 		switch(method)
 		{
 			case 0:

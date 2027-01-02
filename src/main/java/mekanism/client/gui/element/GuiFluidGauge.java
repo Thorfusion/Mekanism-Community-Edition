@@ -14,6 +14,7 @@ import net.minecraft.tileentity.TileEntity;
 import net.minecraft.util.IIcon;
 import net.minecraft.util.ResourceLocation;
 import net.minecraftforge.fluids.Fluid;
+import net.minecraftforge.fluids.FluidStack;
 import net.minecraftforge.fluids.FluidTank;
 import org.lwjgl.input.Keyboard;
 
@@ -39,6 +40,13 @@ public class GuiFluidGauge extends GuiGauge<Fluid>
 	}
 	
 	@Override
+	public FluidStack getIngredientAt(int x, int y)
+	{
+		FluidTank tank = !dummy && inGauge(x, y) ? infoHandler.getTank() : null;
+		return tank == null ? null : tank.getFluid();
+	}
+
+	@Override
 	public TransmissionType getTransmission()
 	{
 		return TransmissionType.FLUID;
@@ -47,7 +55,7 @@ public class GuiFluidGauge extends GuiGauge<Fluid>
 	@Override
 	public void mouseClicked(int xAxis, int yAxis, int button)
 	{
-		if(xAxis >= xLocation + 1 && xAxis <= xLocation + width - 1 && yAxis >= yLocation + 1 && yAxis <= yLocation + height - 1)
+		if(inGauge(xAxis, yAxis))
 		{
 			ItemStack stack = mc.thePlayer.inventory.getItemStack();
 			
@@ -108,7 +116,7 @@ public class GuiFluidGauge extends GuiGauge<Fluid>
 			return dummyType.getLocalizedName(null);
 		}
 		
-		return infoHandler.getTank().getFluid() != null ? LangUtils.localizeFluidStack(infoHandler.getTank().getFluid()) + ": " + infoHandler.getTank().getFluidAmount() + "mB" : LangUtils.localize("gui.empty");
+		return infoHandler.getTank().getFluid() != null ? LangUtils.localizeFluidStack(infoHandler.getTank().getFluid()) + ": " + infoHandler.getTank().getFluidAmount() + " mB" : LangUtils.localize("gui.empty");
 	}
 
 	public static interface IFluidInfoHandler

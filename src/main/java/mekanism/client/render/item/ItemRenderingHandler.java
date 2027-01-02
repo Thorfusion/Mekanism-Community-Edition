@@ -428,11 +428,15 @@ public class ItemRenderingHandler implements IItemRenderer
 			GL11.glPushMatrix();
 			GL11.glTranslated(-0.5, -0.5, -0.5);
 			MekanismRenderer.blendOn();
-			GL11.glDisable(GL11.GL_CULL_FACE);
-			RenderPartTransmitter.getInstance().renderItem(TransmitterType.values()[item.getItemDamage()]);
-			GL11.glEnable(GL11.GL_CULL_FACE);
-			MekanismRenderer.blendOff();
-			GL11.glPopMatrix();
+			try {
+				// The transmitter models already have per-face lighting from CodeChickenLib.
+				GL11.glDisable(GL11.GL_LIGHTING);
+				GL11.glDisable(GL11.GL_CULL_FACE);
+				RenderPartTransmitter.getInstance().renderItem(TransmitterType.values()[item.getItemDamage()]);
+			} finally {
+				MekanismRenderer.blendOff();
+				GL11.glPopMatrix();
+			}
 		}
 		else if(item.getItem() instanceof ItemGlowPanel)
 		{

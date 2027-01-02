@@ -569,7 +569,7 @@ public class FusionReactor implements IFusionReactor
 	{
 		double temperature = current ? caseTemperature : getMaxCasingTemperature(true);
 
-		return (int)(steamTransferEfficiency * caseWaterConductivity * temperature / enthalpyOfVaporization);
+		return (int)(steamTransferEfficiency * (caseWaterConductivity * temperature) / enthalpyOfVaporization);
 	}
 
 	@Override

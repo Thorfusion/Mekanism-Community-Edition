@@ -19,6 +19,7 @@ import mekanism.ultimate.api.chemical.IChemicalTankCE;
 import mekanism.ultimate.api.chemical.IChemicalTypeCE;
 import mekanism.ultimate.common.content.chemical.ChemicalStackCE;
 import mekanism.ultimate.common.content.chemical.LongChemicalTank;
+import mekanism.ultimate.common.content.chemical.SidedChemicalTank;
 import net.minecraft.nbt.NBTTagCompound;
 import net.minecraftforge.common.util.ForgeDirection;
 
@@ -167,7 +168,7 @@ public final class MekGasTankAdapter implements IGasHandler, IGasTankInfoProvide
         {
             throw new IndexOutOfBoundsException("Chemical tank index: " + tankIndex);
         }
-        return tank;
+        return SidedChemicalTank.view(this, tankIndex, side, tank);
     }
 
     @Override

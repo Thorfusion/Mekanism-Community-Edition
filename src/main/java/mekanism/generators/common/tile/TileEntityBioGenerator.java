@@ -11,6 +11,7 @@ import mekanism.api.MekanismConfig.generators;
 import mekanism.api.MekanismConfig.mekce_generators;
 import mekanism.api.gas.*;
 import mekanism.common.MekanismItems;
+import mekanism.common.Upgrade;
 import mekanism.common.base.ISustainedData;
 import mekanism.common.util.ChargeUtils;
 import mekanism.common.util.MekanismUtils;
@@ -28,6 +29,7 @@ public class TileEntityBioGenerator extends TileEntityGenerator implements IGasH
 {
 	/** The maximum amount of gas this block can store. */
 	public int MAX_GAS = 18000;
+	public double producingEnergy;
 	public int gasDuration;
 	private static final int LEGACY_CAPACITY = 24000;
 	private int legacyFuel;
@@ -38,8 +40,7 @@ public class TileEntityBioGenerator extends TileEntityGenerator implements IGasH
 
 	public TileEntityBioGenerator()
 	{
-		super("bio", "BioGenerator", 180000, generators.bioGeneration * mekce_generators.ethanolMultiplier * 2);
-		inventory = new ItemStack[2];
+		super("bio", "BioGenerator", 180000, generators.bioGeneration * mekce_generators.ethanolMultiplier * 2, Upgrade.SPEED);
 		fuelTank = new GasTank(MAX_GAS);
 	}
 
@@ -51,17 +52,14 @@ public class TileEntityBioGenerator extends TileEntityGenerator implements IGasH
 		}
 		ChargeUtils.charge(1, this);
 		loadFuelItem();
-		boolean operating = canOperate();
-		setActive(operating);
-		if (!operating) {
-			output = generators.bioGeneration * 2;
-			return;
-		}
-
 		double generation = getGenerationRate();
+		int ticks = canOperate() && generation > 0 ? burnFuelTick() : 0;
 		output = generation * 2;
-		setEnergy(getEnergy() + generation);
-		burnFuelTick();
+		producingEnergy = generation * ticks;
+		setActive(ticks > 0);
+		if (ticks > 0) {
+			setEnergy(getEnergy() + producingEnergy);
+		}
 	}
 
 	private void loadFuelItem() {
@@ -97,20 +95,21 @@ public class TileEntityBioGenerator extends TileEntityGenerator implements IGasH
 		}
 	}
 
-	void burnFuelTick() {
+	int burnFuelTick() {
 		if (legacyFuel > 0) {
-			legacyFuel--;
-			return;
+			int ticks = getBurnTicks(1, legacyFuel, getGenerationRate(), true);
+			legacyFuel -= ticks;
+			return ticks;
 		}
-		// Keep the last mB in the tank until its configured extra burn ticks have elapsed.
-		if (gasDuration == 0) {
-			gasDuration = Math.max(0, getFuelType() == 1 ? mekce_generators.ethanolDuration : mekce_generators.biogasDuration);
-		} else {
-			gasDuration--;
-		}
-		if (gasDuration == 0) {
-			fuelTank.draw(1, true);
-		}
+
+		long duration = 1L + Math.max(0, getFuelType() == 1 ? mekce_generators.ethanolDuration : mekce_generators.biogasDuration);
+		// The saved duration is the number of ticks left in the first unit.
+		long progress = gasDuration > 0 ? Math.max(0, duration - gasDuration) : 0;
+		int ticks = getBurnTicks(1, fuelTank.getStored() * duration - progress, getGenerationRate(), true);
+		progress += ticks;
+		fuelTank.draw((int) (progress / duration), true);
+		gasDuration = (int) ((duration - progress % duration) % duration);
+		return ticks;
 	}
 
 	private static int legacyItemFuel(ItemStack stack) {
@@ -138,7 +137,7 @@ public class TileEntityBioGenerator extends TileEntityGenerator implements IGasH
 	}
 
 	public double getGenerationRate() {
-		return generators.bioGeneration * (usesLegacyFuel() ? 1 : getMultiplier(fuelTank.getGasType()));
+		return generators.bioGeneration * (usesLegacyFuel() || fuelTank.getStored() == 0 ? 1 : getMultiplier(fuelTank.getGasType()));
 	}
 	@Override
 	public boolean isItemValidForSlot(int slotID, ItemStack itemstack)
@@ -156,7 +155,7 @@ public class TileEntityBioGenerator extends TileEntityGenerator implements IGasH
 			return ChargeUtils.canBeCharged(itemstack);
 		}
 
-		return true;
+		return super.isItemValidForSlot(slotID, itemstack);
 	}
 
 	@Override
@@ -178,7 +177,7 @@ public class TileEntityBioGenerator extends TileEntityGenerator implements IGasH
 	@Override
 	public boolean canOperate()
 	{
-		return getStoredFuel() > 0 && electricityStored < BASE_MAX_ENERGY && MekanismUtils.canFunction(this);
+		return getStoredFuel() > 0 && electricityStored < getMaxEnergy() && MekanismUtils.canFunction(this);
 	}
 
 	@Override
@@ -255,6 +254,7 @@ public class TileEntityBioGenerator extends TileEntityGenerator implements IGasH
 
 			output = dataStream.readDouble();
 			legacyFuel = dataStream.isReadable(4) ? dataStream.readInt() : 0;
+			producingEnergy = dataStream.isReadable(8) ? dataStream.readDouble() : 0;
 		}
 	}
 
@@ -285,6 +285,7 @@ public class TileEntityBioGenerator extends TileEntityGenerator implements IGasH
 
 		data.add(output);
 		data.add(legacyFuel);
+		data.add(producingEnergy);
 
 		return data;
 	}
@@ -304,7 +305,7 @@ public class TileEntityBioGenerator extends TileEntityGenerator implements IGasH
 			case 0:
 				return new Object[] {getEnergy()};
 			case 1:
-				return new Object[] {output};
+				return new Object[] {getMaxOutput()};
 			case 2:
 				return new Object[] {getMaxEnergy()};
 			case 3:

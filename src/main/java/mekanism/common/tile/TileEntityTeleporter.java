@@ -6,6 +6,7 @@ import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.Iterator;
 import java.util.List;
+import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
 
@@ -207,36 +208,29 @@ public class TileEntityTeleporter extends TileEntityElectricBlock implements ICo
 	
 	public FrequencyManager getManager(Frequency freq)
 	{
-		if(getSecurity().getOwner() == null || freq == null)
-		{
-			return null;
-		}
-		
-		if(freq.isPublic())
+		String owner = getSecurity().getOwner();
+		return owner == null || freq == null ? null : getManager(freq.access, owner, worldObj);
+	}
+
+	public static FrequencyManager getManager(SecurityMode mode, String owner, World world)
+	{
+		if(mode == SecurityMode.PUBLIC)
 		{
 			return Mekanism.publicTeleporters;
 		}
-		else if(freq.isPrivate()) {
-			if(!Mekanism.privateTeleporters.containsKey(getSecurity().getOwner()))
-			{
-				FrequencyManager manager = new FrequencyManager(Frequency.class, Frequency.TELEPORTER, getSecurity().getOwner());
-				Mekanism.privateTeleporters.put(getSecurity().getOwner(), manager);
-				manager.createOrLoad(worldObj);
-			}
-			
-			return Mekanism.privateTeleporters.get(getSecurity().getOwner());
-		} else {
-			if(!Mekanism.protectedTeleporters.containsKey( getSecurity().getOwner()))
-			{
-				FrequencyManager manager = new FrequencyManager(Frequency.class, Frequency.TELEPORTER + "protected", getSecurity().getOwner());
-				Mekanism.protectedTeleporters.put(getSecurity().getOwner(), manager);
-				manager.createOrLoad(worldObj);
-			}
-
-			return Mekanism.protectedTeleporters.get(getSecurity().getOwner());
+		boolean trusted = mode == SecurityMode.TRUSTED;
+		Map<String, FrequencyManager> managers = trusted ? Mekanism.protectedTeleporters : Mekanism.privateTeleporters;
+		FrequencyManager manager = managers.get(owner);
+		if(manager == null)
+		{
+			String name = trusted ? Frequency.TELEPORTER + "protected" : Frequency.TELEPORTER;
+			manager = new FrequencyManager(Frequency.class, name, owner);
+			managers.put(owner, manager);
+			manager.createOrLoad(world);
 		}
+		return manager;
 	}
-	
+
 	public static FrequencyManager loadManager(String owner, World world)
 	{
 		if(Mekanism.privateTeleporters.containsKey(owner))
@@ -244,7 +238,12 @@ public class TileEntityTeleporter extends TileEntityElectricBlock implements ICo
 			return Mekanism.privateTeleporters.get(owner);
 		}
 		
-		return FrequencyManager.loadOnly(world, owner, Frequency.class, "Teleporter");
+		FrequencyManager manager = FrequencyManager.loadOnly(world, owner, Frequency.class, Frequency.TELEPORTER);
+		if(manager != null)
+		{
+			Mekanism.privateTeleporters.put(owner, manager);
+		}
+		return manager;
 	}
 	
 	@Override

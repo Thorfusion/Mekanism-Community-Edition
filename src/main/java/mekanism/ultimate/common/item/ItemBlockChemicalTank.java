@@ -205,7 +205,7 @@ public final class ItemBlockChemicalTank extends ItemBlock implements IGasItem,
 
     private TieredChemicalTank createTank()
     {
-        return new TieredChemicalTank(tier.getStorage(), tier.isCreative());
+        return new TieredChemicalTank(tier.getStorage(), tier.isCreative(), () -> {}, UltimateChemicalRegistry.INSTANCE);
     }
 
     public TileEntityChemicalTank.GasMode getDumpMode(ItemStack stack)

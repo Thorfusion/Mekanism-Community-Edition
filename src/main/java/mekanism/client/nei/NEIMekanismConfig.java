@@ -13,6 +13,9 @@ public class NEIMekanismConfig implements IConfigureNEI
 	@Override
 	public void loadConfig()
 	{
+		API.registerRecipeHandler(new MachineGuideRecipeHandler());
+		API.registerUsageHandler(new MachineGuideRecipeHandler());
+
 		API.registerRecipeHandler(new EnrichmentChamberRecipeHandler());
 		API.registerUsageHandler(new EnrichmentChamberRecipeHandler());
 
@@ -93,6 +96,8 @@ public class NEIMekanismConfig implements IConfigureNEI
 		API.setGuiOffset(GuiThermalEvaporationController.class, ThermalEvaporationRecipeHandler.xOffset, ThermalEvaporationRecipeHandler.yOffset);
 		API.setGuiOffset(GuiSolarNeutronActivator.class, SolarNeutronRecipeHandler.xOffset, SolarNeutronRecipeHandler.yOffset);
 		
+		NEIFluidDisplay.register();
+		GuiContainerManager.addInputHandler(new NEIGaugeHandler());
 		GuiContainerManager.addSlotClickHandler(new MekanismSlotClickHandler());
 		SawingFactoryRecipeHandler.register();
 		

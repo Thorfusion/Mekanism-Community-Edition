@@ -1,23 +1,16 @@
 package mekanism.client.nei;
 
-import codechicken.lib.gui.GuiDraw;
-import codechicken.nei.NEIClientConfig;
 import codechicken.nei.PositionedStack;
-import codechicken.nei.recipe.GuiRecipe;
 import codechicken.nei.recipe.TemplateRecipeHandler;
 import mekanism.client.gui.GuiThermalEvaporationController;
-import mekanism.common.ObfuscatedNames;
 import mekanism.common.recipe.RecipeHandler.Recipe;
 import mekanism.common.recipe.machines.ThermalEvaporationRecipe;
 import mekanism.common.util.LangUtils;
-import mekanism.common.util.MekanismUtils;
-import net.minecraft.client.gui.inventory.GuiContainer;
 import net.minecraftforge.fluids.FluidStack;
 import org.lwjgl.opengl.GL11;
 
 import java.awt.*;
 import java.util.Collection;
-import java.util.List;
 
 import static codechicken.lib.gui.GuiDraw.changeTexture;
 import static codechicken.lib.gui.GuiDraw.drawTexturedModalRect;
@@ -106,6 +99,7 @@ public class ThermalEvaporationRecipeHandler extends BaseRecipeHandler
 	@Override
 	public void loadCraftingRecipes(String outputId, Object... results)
 	{
+		FluidStack fluid = lookupFluid(outputId, results);
 		if(outputId.equals(getRecipeId()))
 		{
 			for(ThermalEvaporationRecipe irecipe : getRecipes())
@@ -113,15 +107,8 @@ public class ThermalEvaporationRecipeHandler extends BaseRecipeHandler
 				arecipes.add(new CachedIORecipe(irecipe));
 			}
 		}
-		else if(isFluidLookup(outputId) && results.length == 1 && results[0] instanceof FluidStack)
+		else if(fluid != null)
 		{
-			FluidStack fluid = (FluidStack)results[0];
-
-			if(fluid.getFluid() == null)
-			{
-				return;
-			}
-
 			for(ThermalEvaporationRecipe irecipe : getRecipes())
 			{
 				if(irecipe != null && irecipe.recipeOutput != null && irecipe.recipeOutput.output != null && fluid.isFluidEqual(irecipe.recipeOutput.output))
@@ -138,15 +125,9 @@ public class ThermalEvaporationRecipeHandler extends BaseRecipeHandler
 	@Override
 	public void loadUsageRecipes(String inputId, Object... ingredients)
 	{
-		if(isFluidLookup(inputId) && ingredients.length == 1 && ingredients[0] instanceof FluidStack)
+		FluidStack fluid = lookupFluid(inputId, ingredients);
+		if(fluid != null)
 		{
-			FluidStack fluid = (FluidStack)ingredients[0];
-
-			if(fluid.getFluid() == null)
-			{
-				return;
-			}
-
 			for(ThermalEvaporationRecipe irecipe : getRecipes())
 			{
 				if(irecipe != null && irecipe.recipeInput != null && irecipe.recipeInput.ingredient != null && irecipe.recipeInput.ingredient.isFluidEqual(fluid))
@@ -161,101 +142,11 @@ public class ThermalEvaporationRecipeHandler extends BaseRecipeHandler
 	}
 
 	@Override
-	protected void addRecipeTooltips(GuiRecipe gui, List<String> currenttip, int recipe)
+	protected void findGauge(int recipe, GaugeHit hit)
 	{
-		Point point = GuiDraw.getMousePosition();
-
-		int xAxis = point.x-(Integer)MekanismUtils.getPrivateValue(gui, GuiContainer.class, ObfuscatedNames.GuiContainer_guiLeft);
-		int yAxis = point.y-(Integer)MekanismUtils.getPrivateValue(gui, GuiContainer.class, ObfuscatedNames.GuiContainer_guiTop);
-
-		if(xAxis >= 7 && xAxis <= 23 && yAxis >= 14+4 && yAxis <= 72+4)
-		{
-			currenttip.add(LangUtils.localizeFluidStack(((CachedIORecipe) arecipes.get(recipe)).fluidInput));
-		}
-		else if(xAxis >= 153 && xAxis <= 169 && yAxis >= 14+4 && yAxis <= 72+4)
-		{
-			currenttip.add(LangUtils.localizeFluidStack(((CachedIORecipe) arecipes.get(recipe)).fluidOutput));
-		}
-	}
-
-	@Override
-	public boolean keyTyped(GuiRecipe gui, char keyChar, int keyCode, int recipe)
-	{
-		Point point = GuiDraw.getMousePosition();
-
-		int xAxis = point.x-(Integer)MekanismUtils.getPrivateValue(gui, GuiContainer.class, ObfuscatedNames.GuiContainer_guiLeft);
-		int yAxis = point.y-(Integer)MekanismUtils.getPrivateValue(gui, GuiContainer.class, ObfuscatedNames.GuiContainer_guiTop);
-
-		FluidStack stack = null;
-
-		if(xAxis >= 7 && xAxis <= 23 && yAxis >= 14+4 && yAxis <= 72+4)
-		{
-			stack = ((CachedIORecipe)arecipes.get(recipe)).fluidInput;
-		}
-		else if(xAxis >= 153 && xAxis <= 169 && yAxis >= 14+4 && yAxis <= 72+4)
-		{
-			stack = ((CachedIORecipe)arecipes.get(recipe)).fluidOutput;
-		}
-
-		if(stack != null)
-		{
-			if(keyCode == NEIClientConfig.getKeyBinding("gui.recipe"))
-			{
-				if(doFluidLookup(stack, false))
-				{
-					return true;
-				}
-			}
-			else if(keyCode == NEIClientConfig.getKeyBinding("gui.usage"))
-			{
-				if(doFluidLookup(stack, true))
-				{
-					return true;
-				}
-			}
-		}
-
-		return super.keyTyped(gui, keyChar, keyCode, recipe);
-	}
-
-	@Override
-	public boolean mouseClicked(GuiRecipe gui, int button, int recipe)
-	{
-		Point point = GuiDraw.getMousePosition();
-
-		int xAxis = point.x - (Integer)MekanismUtils.getPrivateValue(gui, GuiContainer.class, ObfuscatedNames.GuiContainer_guiLeft);
-		int yAxis = point.y - (Integer)MekanismUtils.getPrivateValue(gui, GuiContainer.class, ObfuscatedNames.GuiContainer_guiTop);
-
-		FluidStack stack = null;
-
-		if(xAxis >= 7 && xAxis <= 23 && yAxis >= 14+4 && yAxis <= 72+4)
-		{
-			stack = ((CachedIORecipe)arecipes.get(recipe)).fluidInput;
-		}
-		else if(xAxis >= 153 && xAxis <= 169 && yAxis >= 14+4 && yAxis <= 72+4)
-		{
-			stack = ((CachedIORecipe)arecipes.get(recipe)).fluidOutput;
-		}
-
-		if(stack != null)
-		{
-			if(button == 0)
-			{
-				if(doFluidLookup(stack, false))
-				{
-					return true;
-				}
-			}
-			else if(button == 1)
-			{
-				if(doFluidLookup(stack, true))
-				{
-					return true;
-				}
-			}
-		}
-
-		return super.mouseClicked(gui, button, recipe);
+		CachedIORecipe cached = (CachedIORecipe)arecipes.get(recipe);
+		hit.fluid(7 - xOffset, 14 - yOffset, 58, cached.fluidInput);
+		hit.fluid(153 - xOffset, 14 - yOffset, 58, cached.fluidOutput);
 	}
 
 	@Override

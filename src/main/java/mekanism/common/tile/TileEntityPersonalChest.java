@@ -1,5 +1,7 @@
 package mekanism.common.tile;
 
+import mekanism.api.computer.ComputerMethods;
+import mekanism.api.computer.IComputerMonitor;
 import mekanism.common.security.ISecurityTile;
 import mekanism.common.tile.component.TileComponentSecurity;
 import mekanism.common.util.InventoryUtils;
@@ -8,7 +10,7 @@ import net.minecraft.entity.player.EntityPlayer;
 import net.minecraft.item.ItemStack;
 import cpw.mods.fml.relauncher.Side;
 
-public class TileEntityPersonalChest extends TileEntityContainerBlock implements ISecurityTile
+public class TileEntityPersonalChest extends TileEntityContainerBlock implements ISecurityTile, IComputerMonitor
 {
 	public static int[] INV;
 
@@ -119,4 +121,34 @@ public class TileEntityPersonalChest extends TileEntityContainerBlock implements
 	{
 		return securityComponent;
 	}
+
+    private boolean isPublic() {
+        return SecurityUtils.getSecurity(this, Side.SERVER) == SecurityMode.PUBLIC;
+    }
+
+    private int getUsedSlots() {
+        if (!isPublic()) {
+            return -1;
+        }
+        int used = 0;
+        for (ItemStack stack : inventory) {
+            if (stack != null && stack.stackSize > 0) {
+                used++;
+            }
+        }
+        return used;
+    }
+
+    private static final ComputerMethods<TileEntityPersonalChest> COMPUTER_METHODS =
+          ComputerMethods.builder(TileEntityPersonalChest.class, "personal_chest")
+                .add("isPublic", TileEntityPersonalChest::isPublic)
+                .add("getSlots", tile -> tile.getSizeInventory())
+                .add("getUsedSlots", TileEntityPersonalChest::getUsedSlots)
+                .build();
+
+    @Override
+    public ComputerMethods<TileEntityPersonalChest> getComputerMethods()
+    {
+        return COMPUTER_METHODS;
+    }
 }

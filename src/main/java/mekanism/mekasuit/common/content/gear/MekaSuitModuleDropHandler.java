@@ -6,8 +6,9 @@ import java.util.Collections;
 import java.util.List;
 import mekanism.mekasuit.api.gear.IModuleContainerItem;
 import mekanism.mekasuit.api.gear.ModuleData;
-import mekanism.mekasuit.common.item.ItemMekaModule;
+import mekanism.mekasuit.api.gear.ModuleRegistry;
 import net.minecraft.entity.item.EntityItem;
+import net.minecraft.item.Item;
 import net.minecraft.item.ItemStack;
 import net.minecraftforge.event.entity.item.ItemExpireEvent;
 import cpw.mods.fml.common.eventhandler.SubscribeEvent;
@@ -81,8 +82,7 @@ public final class MekaSuitModuleDropHandler
         for (ModuleData module : ModuleContainer.fromStack(host,
               item.getModuleTarget()).getModules())
         {
-            ItemMekaModule moduleItem = ItemMekaModule.getFor(
-                  module.getType());
+            Item moduleItem = ModuleRegistry.getInstance().getModuleItem(module.getType());
             if (moduleItem != null)
             {
                 recovered.add(new ItemStack(moduleItem,

@@ -21,6 +21,7 @@ import mekanism.common.util.PipeUtils;
 import net.minecraft.tileentity.TileEntity;
 import net.minecraftforge.common.util.ForgeDirection;
 import net.minecraftforge.fluids.Fluid;
+import net.minecraftforge.fluids.FluidRegistry;
 import net.minecraftforge.fluids.FluidStack;
 import net.minecraftforge.fluids.FluidTankInfo;
 import net.minecraftforge.fluids.IFluidHandler;
@@ -52,7 +53,7 @@ public class TileEntityBoilerValve extends TileEntityBoilerCasing implements IFl
 		
 		if(!worldObj.isRemote)
 		{
-			if(structure != null && structure.upperRenderLocation != null && yCoord >= structure.upperRenderLocation.yCoord-1)
+			if(isUpperValve())
 			{
 				if(structure.steamStored != null && structure.steamStored.amount > 0)
 				{
@@ -64,7 +65,7 @@ public class TileEntityBoilerValve extends TileEntityBoilerCasing implements IFl
 						{
 							if(((IFluidHandler)tile).canFill(side.getOpposite(), structure.steamStored.getFluid()))
 							{
-								structure.steamStored.amount -= ((IFluidHandler)tile).fill(side.getOpposite(), structure.steamStored, true);
+								structure.steamStored.amount -= ((IFluidHandler)tile).fill(side.getOpposite(), structure.steamStored.copy(), true);
 								
 								if(structure.steamStored.amount <= 0)
 								{
@@ -94,9 +95,9 @@ public class TileEntityBoilerValve extends TileEntityBoilerCasing implements IFl
 	@Override
 	public FluidTankInfo[] getTankInfo(ForgeDirection from)
 	{
-		if((!worldObj.isRemote && structure != null) || (worldObj.isRemote && clientHasStructure))
+		if(structure != null && (!worldObj.isRemote || clientHasStructure))
 		{
-			if(structure.upperRenderLocation != null && yCoord >= structure.upperRenderLocation.yCoord-1)
+			if(isUpperValve())
 			{
 				return new FluidTankInfo[] {steamTank.getInfo()};
 			}
@@ -111,7 +112,7 @@ public class TileEntityBoilerValve extends TileEntityBoilerCasing implements IFl
 	@Override
 	public int fill(ForgeDirection from, FluidStack resource, boolean doFill)
 	{
-		if(structure != null && structure.upperRenderLocation != null && yCoord < structure.upperRenderLocation.yCoord-1)
+		if(resource != null && canFill(from, resource.getFluid()))
 		{
 			return waterTank.fill(resource, doFill);
 		}
@@ -122,24 +123,17 @@ public class TileEntityBoilerValve extends TileEntityBoilerCasing implements IFl
 	@Override
 	public FluidStack drain(ForgeDirection from, FluidStack resource, boolean doDrain)
 	{
-		if(structure != null && structure.upperRenderLocation != null && yCoord >= structure.upperRenderLocation.yCoord-1)
+		if(resource != null && structure != null && resource.isFluidEqual(structure.steamStored))
 		{
-			if(structure.steamStored != null)
-			{
-				if(resource.getFluid() == structure.steamStored.getFluid())
-				{
-					return steamTank.drain(resource.amount, doDrain);
-				}
-			}
+			return drain(from, resource.amount, doDrain);
 		}
-
 		return null;
 	}
 
 	@Override
 	public FluidStack drain(ForgeDirection from, int maxDrain, boolean doDrain)
 	{
-		if(structure != null && structure.upperRenderLocation != null && yCoord >= structure.upperRenderLocation.yCoord-1)
+		if(isUpperValve())
 		{
 			return steamTank.drain(maxDrain, doDrain);
 		}
@@ -150,23 +144,14 @@ public class TileEntityBoilerValve extends TileEntityBoilerCasing implements IFl
 	@Override
 	public boolean canFill(ForgeDirection from, Fluid fluid)
 	{
-		if((!worldObj.isRemote && structure != null) || (worldObj.isRemote && clientHasStructure))
-		{
-			return structure.upperRenderLocation != null && yCoord < structure.upperRenderLocation.yCoord-1;
-		}
-		
-		return false;
+		return fluid == FluidRegistry.WATER && isLowerValve();
 	}
 
 	@Override
 	public boolean canDrain(ForgeDirection from, Fluid fluid)
 	{
-		if((!worldObj.isRemote && structure != null) || (worldObj.isRemote && clientHasStructure))
-		{
-			return structure.upperRenderLocation != null && yCoord >= structure.upperRenderLocation.yCoord-1;
-		}
-		
-		return false;
+		return isUpperValve()
+				&& (fluid == null || fluid == FluidRegistry.getFluid("steam"));
 	}
 
 	@Override

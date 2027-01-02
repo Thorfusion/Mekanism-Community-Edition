@@ -1,11 +1,10 @@
 package mekanism.nuclear.common.radiation;
 
+import com.google.common.collect.HashBasedTable;
+import com.google.common.collect.Table;
 import java.util.ArrayList;
-import java.util.HashMap;
-import java.util.HashSet;
+import java.util.Iterator;
 import java.util.List;
-import java.util.Map;
-import java.util.Set;
 import net.minecraft.nbt.NBTTagCompound;
 import net.minecraft.nbt.NBTTagList;
 import net.minecraft.world.WorldSavedData;
@@ -17,10 +16,8 @@ public class RadiationLevelData extends WorldSavedData
     private static final String NBT_SOURCES = "Sources";
     private static final int NBT_COMPOUND = 10;
 
-    private final Map<Long, RadiationSource> sources =
-          new HashMap<Long, RadiationSource>();
-    private final Map<Long, Set<Long>> sourcesByChunk =
-          new HashMap<Long, Set<Long>>();
+    // Indexed by chunk and then block. Releases at one block can start fading at different times.
+    private final Table<Long, Long, List<RadiationSource>> sources = HashBasedTable.create();
 
     public RadiationLevelData()
     {
@@ -35,33 +32,68 @@ public class RadiationLevelData extends WorldSavedData
     public void radiate(RadiationPosition position, double magnitude, long gameTime,
           double decayRate, double minimumMagnitude)
     {
+        radiate(position, magnitude, gameTime, decayRate, minimumMagnitude, 0);
+    }
+
+    public void radiate(RadiationPosition position, double magnitude, long gameTime,
+          double decayRate, double minimumMagnitude, long decayDelayTicks)
+    {
         if (position == null || magnitude <= 0 || !RadiationSource.isFinite(magnitude))
         {
             return;
         }
-        long positionKey = position.toLong();
-        RadiationSource source = sources.get(positionKey);
-        if (source == null || source.decayTo(gameTime, decayRate, minimumMagnitude))
+        long start = gameTime + Math.max(0, decayDelayTicks);
+        List<RadiationSource> here = sources.get(chunkKey(position), position.toLong());
+        if (here != null)
         {
-            if (source != null)
+            decay(here, gameTime, decayRate, minimumMagnitude);
+            for (RadiationSource source : here)
             {
-                remove(positionKey, source);
+                // Combine ordinary releases, but never reset an earlier release's timer.
+                if (Math.max(gameTime, source.getLastDecayTick()) == start)
+                {
+                    source.add(magnitude);
+                    markDirty();
+                    return;
+                }
             }
-            add(new RadiationSource(position, magnitude, gameTime));
         }
-        else
-        {
-            source.add(magnitude);
-        }
+        add(new RadiationSource(position, magnitude, start));
         markDirty();
+    }
+
+    public static final class Reading
+    {
+        private double level;
+        private long remainingHoldTicks;
+
+        Reading(double baseline)
+        {
+            level = baseline;
+        }
+
+        public double getLevel()
+        {
+            return level;
+        }
+
+        public long getRemainingHoldTicks()
+        {
+            return remainingHoldTicks;
+        }
     }
 
     public double getRadiationLevel(RadiationPosition position, long gameTime,
           int chunkRadius, double decayRate, double minimumMagnitude, double baseline)
     {
-        double level = baseline;
-        List<Long> expired = new ArrayList<Long>();
-        boolean decayed = false;
+        return getReading(position, gameTime, chunkRadius, decayRate, minimumMagnitude,
+              baseline).getLevel();
+    }
+
+    public Reading getReading(RadiationPosition position, long gameTime,
+          int chunkRadius, double decayRate, double minimumMagnitude, double baseline)
+    {
+        Reading reading = new Reading(baseline);
         int centerChunkX = position.getX() >> 4;
         int centerChunkZ = position.getZ() >> 4;
         for (int chunkX = centerChunkX - chunkRadius;
@@ -70,69 +102,73 @@ public class RadiationLevelData extends WorldSavedData
             for (int chunkZ = centerChunkZ - chunkRadius;
                   chunkZ <= centerChunkZ + chunkRadius; chunkZ++)
             {
-                Set<Long> indexedSources = sourcesByChunk.get(chunkKey(chunkX, chunkZ));
-                if (indexedSources == null)
+                long key = chunkKey(chunkX, chunkZ);
+                if (!sources.containsRow(key))
                 {
                     continue;
                 }
-                for (Long positionKey : indexedSources)
+                Iterator<List<RadiationSource>> positions = sources.row(key).values().iterator();
+                while (positions.hasNext())
                 {
-                    RadiationSource source = sources.get(positionKey);
-                    long previousDecayTick = source == null ? 0 : source.getLastDecayTick();
-                    if (source == null
-                          || source.decayTo(gameTime, decayRate, minimumMagnitude))
+                    List<RadiationSource> here = positions.next();
+                    decay(here, gameTime, decayRate, minimumMagnitude);
+                    if (here.isEmpty())
                     {
-                        expired.add(positionKey);
+                        positions.remove();
                     }
-                    else
+                    for (RadiationSource source : here)
                     {
-                        decayed |= source.getLastDecayTick() != previousDecayTick;
-                        level += source.getMagnitude()
+                        reading.level += source.getMagnitude()
                               / Math.max(1, position.distanceSq(source.getPosition()));
+                        reading.remainingHoldTicks = Math.max(reading.remainingHoldTicks,
+                              source.getLastDecayTick() - gameTime);
                     }
                 }
             }
         }
-        if (!expired.isEmpty())
-        {
-            for (Long positionKey : expired)
-            {
-                RadiationSource source = sources.get(positionKey);
-                if (source != null)
-                {
-                    remove(positionKey, source);
-                }
-            }
-            markDirty();
-        }
-        else if (decayed)
-        {
-            markDirty();
-        }
-        return level;
+        return reading;
     }
 
     public double getSourceMagnitude(RadiationPosition position, long gameTime,
           double decayRate, double minimumMagnitude)
     {
-        long positionKey = position.toLong();
-        RadiationSource source = sources.get(positionKey);
-        if (source == null)
+        List<RadiationSource> here = sources.get(chunkKey(position), position.toLong());
+        if (here == null)
         {
             return 0;
         }
-        long previousDecayTick = source.getLastDecayTick();
-        if (source.decayTo(gameTime, decayRate, minimumMagnitude))
+        decay(here, gameTime, decayRate, minimumMagnitude);
+        if (here.isEmpty())
         {
-            remove(positionKey, source);
-            markDirty();
+            sources.remove(chunkKey(position), position.toLong());
             return 0;
         }
-        if (source.getLastDecayTick() != previousDecayTick)
+        double total = 0;
+        for (RadiationSource source : here)
         {
-            markDirty();
+            total += source.getMagnitude();
         }
-        return source.getMagnitude();
+        return total;
+    }
+
+    private void decay(List<RadiationSource> here, long gameTime,
+          double decayRate, double minimumMagnitude)
+    {
+        Iterator<RadiationSource> entries = here.iterator();
+        while (entries.hasNext())
+        {
+            RadiationSource source = entries.next();
+            long previousDecayTick = source.getLastDecayTick();
+            if (source.decayTo(gameTime, decayRate, minimumMagnitude))
+            {
+                entries.remove();
+                markDirty();
+            }
+            else if (source.getLastDecayTick() != previousDecayTick)
+            {
+                markDirty();
+            }
+        }
     }
 
     public int size()
@@ -143,32 +179,19 @@ public class RadiationLevelData extends WorldSavedData
     private void add(RadiationSource source)
     {
         long positionKey = source.getPosition().toLong();
-        sources.put(positionKey, source);
-        long chunkKey = chunkKey(source.getPosition().getX() >> 4,
-              source.getPosition().getZ() >> 4);
-        Set<Long> indexedSources = sourcesByChunk.get(chunkKey);
-        if (indexedSources == null)
+        long chunkKey = chunkKey(source.getPosition());
+        List<RadiationSource> here = sources.get(chunkKey, positionKey);
+        if (here == null)
         {
-            indexedSources = new HashSet<Long>();
-            sourcesByChunk.put(chunkKey, indexedSources);
+            here = new ArrayList<>(1);
+            sources.put(chunkKey, positionKey, here);
         }
-        indexedSources.add(positionKey);
+        here.add(source);
     }
 
-    private void remove(long positionKey, RadiationSource source)
+    private static long chunkKey(RadiationPosition position)
     {
-        sources.remove(positionKey);
-        long chunkKey = chunkKey(source.getPosition().getX() >> 4,
-              source.getPosition().getZ() >> 4);
-        Set<Long> indexedSources = sourcesByChunk.get(chunkKey);
-        if (indexedSources != null)
-        {
-            indexedSources.remove(positionKey);
-            if (indexedSources.isEmpty())
-            {
-                sourcesByChunk.remove(chunkKey);
-            }
-        }
+        return chunkKey(position.getX() >> 4, position.getZ() >> 4);
     }
 
     private static long chunkKey(int chunkX, int chunkZ)
@@ -180,7 +203,6 @@ public class RadiationLevelData extends WorldSavedData
     public void readFromNBT(NBTTagCompound data)
     {
         sources.clear();
-        sourcesByChunk.clear();
         NBTTagList list = data.getTagList(NBT_SOURCES, NBT_COMPOUND);
         for (int index = 0; index < list.tagCount(); index++)
         {
@@ -198,9 +220,12 @@ public class RadiationLevelData extends WorldSavedData
     public void writeToNBT(NBTTagCompound data)
     {
         NBTTagList list = new NBTTagList();
-        for (RadiationSource source : sources.values())
+        for (List<RadiationSource> here : sources.values())
         {
-            list.appendTag(source.serializeNBT());
+            for (RadiationSource source : here)
+            {
+                list.appendTag(source.serializeNBT());
+            }
         }
         data.setTag(NBT_SOURCES, list);
     }

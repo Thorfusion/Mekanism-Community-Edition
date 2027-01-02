@@ -34,7 +34,7 @@ public class DynamicFluidTank implements IFluidTank
 	{
 		if(dynamicTank.structure != null && dynamicTank.structure.chemicalStored == null && !dynamicTank.getWorldObj().isRemote)
 		{
-			if(resource == null || resource.getFluidID() <= 0)
+			if(resource == null || resource.amount <= 0 || resource.getFluidID() <= 0 || getFluidAmount() >= getCapacity())
 			{
 				return 0;
 			}
@@ -130,7 +130,7 @@ public class DynamicFluidTank implements IFluidTank
 	@Override
 	public FluidStack drain(int maxDrain, boolean doDrain)
 	{
-		if(dynamicTank.structure != null && !dynamicTank.getWorldObj().isRemote)
+		if(maxDrain > 0 && dynamicTank.structure != null && !dynamicTank.getWorldObj().isRemote)
 		{
 			if(dynamicTank.structure.fluidStored == null || dynamicTank.structure.fluidStored.getFluidID() <= 0)
 			{
@@ -154,7 +154,7 @@ public class DynamicFluidTank implements IFluidTank
 				dynamicTank.structure.fluidStored.amount -= used;
 			}
 
-			FluidStack drained = new FluidStack(dynamicTank.structure.fluidStored.getFluid(), used);
+			FluidStack drained = new FluidStack(dynamicTank.structure.fluidStored, used);
 
 			if(dynamicTank.structure.fluidStored.amount <= 0)
 			{
@@ -175,7 +175,7 @@ public class DynamicFluidTank implements IFluidTank
 	
 	public int getNeeded()
 	{
-		return getCapacity()-getFluidAmount();
+		return Math.max(0, getCapacity()-getFluidAmount());
 	}
 
 	@Override

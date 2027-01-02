@@ -8,6 +8,8 @@ import mekanism.api.Coord4D;
 import mekanism.api.IConfigurable;
 import mekanism.api.MekanismConfig.general;
 import mekanism.api.Range4D;
+import mekanism.api.computer.ComputerMethods;
+import mekanism.api.computer.IComputerMonitor;
 import mekanism.common.Mekanism;
 import mekanism.common.Tier.BaseTier;
 import mekanism.common.Tier.FluidTankTier;
@@ -40,7 +42,8 @@ import net.minecraftforge.fluids.FluidTankInfo;
 import net.minecraftforge.fluids.IFluidContainerItem;
 import net.minecraftforge.fluids.IFluidHandler;
 
-public class TileEntityFluidTank extends TileEntityContainerBlock implements IActiveState, IConfigurable, IFluidHandler, ISustainedTank, IFluidContainerManager, ITankManager, ISecurityTile, ITierUpgradeable
+public class TileEntityFluidTank extends TileEntityContainerBlock implements IActiveState, IConfigurable, IFluidHandler, ISustainedTank, IFluidContainerManager, ITankManager, ISecurityTile, ITierUpgradeable,
+      IComputerMonitor
 {
 	public boolean isActive;
 
@@ -488,7 +491,7 @@ public class TileEntityFluidTank extends TileEntityContainerBlock implements IAc
 	@Override
 	public int fill(ForgeDirection from, FluidStack resource, boolean doFill) 
 	{
-		if(resource != null && canFill(from, resource.getFluid()))
+		if(resource != null && resource.amount > 0 && canFill(from, resource.getFluid()))
 		{
 			int filled = fluidTank.fill(resource, doFill);
 			
@@ -497,7 +500,7 @@ public class TileEntityFluidTank extends TileEntityContainerBlock implements IAc
 				filled += pushUp(PipeUtils.copy(resource, resource.amount-filled), doFill);
 			}
 			
-			if(filled > 0 && from == ForgeDirection.UP)
+			if(doFill && filled > 0 && from == ForgeDirection.UP)
 			{
 				if(valve == 0)
 				{
@@ -517,7 +520,7 @@ public class TileEntityFluidTank extends TileEntityContainerBlock implements IAc
 	@Override
 	public FluidStack drain(ForgeDirection from, FluidStack resource, boolean doDrain) 
 	{
-		if(resource != null && canDrain(from, resource.getFluid()))
+		if(resource != null && resource.amount > 0 && resource.isFluidEqual(fluidTank.getFluid()) && canDrain(from, resource.getFluid()))
 		{
 			return fluidTank.drain(resource.amount, doDrain);
 		}
@@ -528,7 +531,7 @@ public class TileEntityFluidTank extends TileEntityContainerBlock implements IAc
 	@Override
 	public FluidStack drain(ForgeDirection from, int maxDrain, boolean doDrain) 
 	{
-		if(canDrain(from, null))
+		if(maxDrain > 0 && canDrain(from, null))
 		{
 			return fluidTank.drain(maxDrain, doDrain);
 		}
@@ -633,4 +636,19 @@ public class TileEntityFluidTank extends TileEntityContainerBlock implements IAc
 			itemstack.stackSize = getInventoryStackLimit();
 		}
 	}
+
+    private static final ComputerMethods<TileEntityFluidTank> COMPUTER_METHODS =
+          ComputerMethods.builder(TileEntityFluidTank.class, "fluid_tank")
+                .add("getFluidAmount", tile -> tile.fluidTank.getFluidAmount())
+                .add("getFluidCapacity", tile -> tile.fluidTank.getCapacity())
+                .add("getFluidName", tile -> tile.fluidTank.getFluid() == null ? ""
+                      : tile.fluidTank.getFluid().getFluid().getName())
+                .add("getEditMode", tile -> tile.editMode.name())
+                .build();
+
+    @Override
+    public ComputerMethods<TileEntityFluidTank> getComputerMethods()
+    {
+        return COMPUTER_METHODS;
+    }
 }

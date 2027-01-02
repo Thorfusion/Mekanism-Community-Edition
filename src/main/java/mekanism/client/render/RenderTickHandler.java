@@ -23,7 +23,7 @@ import net.minecraft.client.gui.ScaledResolution;
 import net.minecraft.client.particle.EntityFX;
 import net.minecraft.entity.player.EntityPlayer;
 import net.minecraft.item.ItemStack;
-import net.minecraft.util.MathHelper;
+import net.minecraft.tileentity.TileEntity;
 import net.minecraft.util.MovingObjectPosition;
 import net.minecraft.world.World;
 
@@ -47,28 +47,15 @@ public class RenderTickHandler
 	
 				FontRenderer font = mc.fontRenderer;
 	
-				MovingObjectPosition pos = player.rayTrace(40.0D, 1.0F);
-	
-				if(pos != null)
+				if (MekanismAPI.debug && mc.currentScreen == null && !mc.gameSettings.showDebugInfo)
 				{
-					int x = MathHelper.floor_double(pos.blockX);
-					int y = MathHelper.floor_double(pos.blockY);
-					int z = MathHelper.floor_double(pos.blockZ);
-	
-					Coord4D obj = new Coord4D(x, y, z, world.provider.dimensionId);
-	
-					if(MekanismAPI.debug && mc.currentScreen == null && !mc.gameSettings.showDebugInfo)
+					MovingObjectPosition pos = player.rayTrace(40.0D, 1.0F);
+					if (pos != null && pos.typeOfHit == MovingObjectPosition.MovingObjectType.BLOCK
+							&& world.blockExists(pos.blockX, pos.blockY, pos.blockZ))
 					{
-						String tileDisplay = "";
-	
-						if(obj.getTileEntity(world) != null)
-						{
-							if(obj.getTileEntity(world).getClass() != null)
-							{
-								tileDisplay = obj.getTileEntity(world).getClass().getSimpleName();
-							}
-						}
-	
+						Coord4D obj = new Coord4D(pos.blockX, pos.blockY, pos.blockZ, world.provider.dimensionId);
+						TileEntity tile = obj.getTileEntity(world);
+						String tileDisplay = tile == null ? "" : tile.getClass().getSimpleName();
 						font.drawStringWithShadow("Block: " + obj.getBlock(world).getUnlocalizedName(), 1, 1, 0x404040);
 						font.drawStringWithShadow("Metadata: " + obj.getMetadata(world), 1, 10, 0x404040);
 						font.drawStringWithShadow("Location: " + MekanismUtils.getCoordDisplay(obj), 1, 19, 0x404040);
@@ -81,14 +68,11 @@ public class RenderTickHandler
 				{
 					ItemStack stack = player.getEquipmentInSlot(3);
 	
-					ScaledResolution scaledresolution = new ScaledResolution(mc, mc.displayWidth, mc.displayHeight);
-	
-					int x = scaledresolution.getScaledWidth();
-					int y = scaledresolution.getScaledHeight();
-	
 					if(stack.getItem() instanceof ItemJetpack)
 					{
 						ItemJetpack jetpack = (ItemJetpack)stack.getItem();
+						ScaledResolution scaledresolution = new ScaledResolution(mc, mc.displayWidth, mc.displayHeight);
+						int y = scaledresolution.getScaledHeight();
 	
 						font.drawStringWithShadow("Mode: " + jetpack.getMode(stack).getName(), 1, y - 20, 0x404040);
 						font.drawStringWithShadow("Hydrogen: " + jetpack.getStored(stack), 1, y - 11, 0x404040);
@@ -96,6 +80,8 @@ public class RenderTickHandler
 					else if(stack.getItem() instanceof ItemScubaTank)
 					{
 						ItemScubaTank scubaTank = (ItemScubaTank)stack.getItem();
+						ScaledResolution scaledresolution = new ScaledResolution(mc, mc.displayWidth, mc.displayHeight);
+						int y = scaledresolution.getScaledHeight();
 						String state = (scubaTank.getFlowing(stack) ? EnumColor.DARK_GREEN + "On" : EnumColor.DARK_RED + "Off");
 	
 						font.drawStringWithShadow("Mode: " + state, 1, y - 20, 0x404040);
@@ -103,106 +89,111 @@ public class RenderTickHandler
 					}
 				}
 
-				synchronized(Mekanism.jetpackOn)
+				if(!Mekanism.jetpackOn.isEmpty())
 				{
-					Set<String> jetpackPlayers = new HashSet<String>(Mekanism.jetpackOn);
-					for (String s : jetpackPlayers) {
-						EntityPlayer p = mc.theWorld.getPlayerEntityByName(s);
-
-						if (p == null) {
-							continue;
-						}
-
-						Pos3D playerPos = new Pos3D(p);
-
-						if (p != mc.thePlayer) {
-							playerPos.translate(0, 1.7, 0);
-						}
-
-						float random = (rand.nextFloat() - 0.5F) * 0.1F;
-
-						Pos3D vLeft = new Pos3D();
-						vLeft.xPos -= 0.43;
-						vLeft.yPos -= 0.55;
-						vLeft.zPos -= 0.54;
-						vLeft.rotatePitch(p.isSneaking() ? 25 : 0);
-						vLeft.rotateYaw(p.renderYawOffset);
-
-						Pos3D vRight = new Pos3D();
-						vRight.xPos += 0.43;
-						vRight.yPos -= 0.55;
-						vRight.zPos -= 0.54;
-						vRight.rotatePitch(p.isSneaking() ? 25 : 0);
-						vRight.rotateYaw(p.renderYawOffset);
-
-						Pos3D vCenter = new Pos3D();
-						vCenter.xPos = (rand.nextFloat() - 0.5F) * 0.4F;
-						vCenter.yPos -= 0.86;
-						vCenter.zPos -= 0.30;
-						vCenter.rotatePitch(p.isSneaking() ? 25 : 0);
-						vCenter.rotateYaw(p.renderYawOffset);
-
-						Pos3D rLeft = vLeft.clone().scale(random);
-						Pos3D rRight = vRight.clone().scale(random);
-
-						Pos3D mLeft = vLeft.clone().scale(0.2).translate(new Pos3D(p.motionX, p.motionY, p.motionZ));
-						Pos3D mRight = vRight.clone().scale(0.2).translate(new Pos3D(p.motionX, p.motionY, p.motionZ));
-						Pos3D mCenter = vCenter.clone().scale(0.2).translate(new Pos3D(p.motionX, p.motionY, p.motionZ));
-
-						mLeft.translate(rLeft);
-						mRight.translate(rRight);
-
-						Pos3D v = playerPos.clone().translate(vLeft);
-						spawnAndSetParticle("flame", world, v.xPos, v.yPos, v.zPos, mLeft.xPos, mLeft.yPos, mLeft.zPos);
-						spawnAndSetParticle("smoke", world, v.xPos, v.yPos, v.zPos, mLeft.xPos, mLeft.yPos, mLeft.zPos);
-
-						v = playerPos.clone().translate(vRight);
-						spawnAndSetParticle("flame", world, v.xPos, v.yPos, v.zPos, mRight.xPos, mRight.yPos, mRight.zPos);
-						spawnAndSetParticle("smoke", world, v.xPos, v.yPos, v.zPos, mRight.xPos, mRight.yPos, mRight.zPos);
-
-						v = playerPos.clone().translate(vCenter);
-						spawnAndSetParticle("flame", world, v.xPos, v.yPos, v.zPos, mCenter.xPos, mCenter.yPos, mCenter.zPos);
-						spawnAndSetParticle("smoke", world, v.xPos, v.yPos, v.zPos, mCenter.xPos, mCenter.yPos, mCenter.zPos);
-					}
-				}
-				
-				synchronized(Mekanism.gasmaskOn)
-				{
-					if(world.getWorldTime() % 4 == 0)
+					synchronized(Mekanism.jetpackOn)
 					{
-						Set<String> gasmaskPlayers = new HashSet<String>(Mekanism.gasmaskOn);
-
-						for(String s : gasmaskPlayers)
-						{
+						Set<String> jetpackPlayers = new HashSet<String>(Mekanism.jetpackOn);
+						for (String s : jetpackPlayers) {
 							EntityPlayer p = mc.theWorld.getPlayerEntityByName(s);
-	
-							if(p == null || !p.isInWater())
-							{
+
+							if (p == null) {
 								continue;
 							}
-							
+
 							Pos3D playerPos = new Pos3D(p);
 
-							if(p != mc.thePlayer)
-							{
+							if (p != mc.thePlayer) {
 								playerPos.translate(0, 1.7, 0);
 							}
-							
-							float xRand = (rand.nextFloat() - 0.5F) * 0.08F;
-							float yRand = (rand.nextFloat() - 0.5F) * 0.05F;
-							
-							Pos3D vec = new Pos3D(0.4, 0.4, 0.4).multiply(new Pos3D(p.getLook(90))).translate(0, -0.2, 0);
-							Pos3D motion = vec.clone().scale(0.2).translate(new Pos3D(p.motionX, p.motionY, p.motionZ));
-							
-							Pos3D v = playerPos.clone().translate(vec);
-							spawnAndSetParticle("bubble", world, v.xPos, v.yPos, v.zPos, motion.xPos, motion.yPos + 0.2, motion.zPos);
+
+							float random = (rand.nextFloat() - 0.5F) * 0.1F;
+
+							Pos3D vLeft = new Pos3D();
+							vLeft.xPos -= 0.43;
+							vLeft.yPos -= 0.55;
+							vLeft.zPos -= 0.54;
+							vLeft.rotatePitch(p.isSneaking() ? 25 : 0);
+							vLeft.rotateYaw(p.renderYawOffset);
+
+							Pos3D vRight = new Pos3D();
+							vRight.xPos += 0.43;
+							vRight.yPos -= 0.55;
+							vRight.zPos -= 0.54;
+							vRight.rotatePitch(p.isSneaking() ? 25 : 0);
+							vRight.rotateYaw(p.renderYawOffset);
+
+							Pos3D vCenter = new Pos3D();
+							vCenter.xPos = (rand.nextFloat() - 0.5F) * 0.4F;
+							vCenter.yPos -= 0.86;
+							vCenter.zPos -= 0.30;
+							vCenter.rotatePitch(p.isSneaking() ? 25 : 0);
+							vCenter.rotateYaw(p.renderYawOffset);
+
+							Pos3D rLeft = vLeft.clone().scale(random);
+							Pos3D rRight = vRight.clone().scale(random);
+
+							Pos3D mLeft = vLeft.clone().scale(0.2).translate(new Pos3D(p.motionX, p.motionY, p.motionZ));
+							Pos3D mRight = vRight.clone().scale(0.2).translate(new Pos3D(p.motionX, p.motionY, p.motionZ));
+							Pos3D mCenter = vCenter.clone().scale(0.2).translate(new Pos3D(p.motionX, p.motionY, p.motionZ));
+
+							mLeft.translate(rLeft);
+							mRight.translate(rRight);
+
+							Pos3D v = playerPos.clone().translate(vLeft);
+							spawnAndSetParticle("flame", world, v.xPos, v.yPos, v.zPos, mLeft.xPos, mLeft.yPos, mLeft.zPos);
+							spawnAndSetParticle("smoke", world, v.xPos, v.yPos, v.zPos, mLeft.xPos, mLeft.yPos, mLeft.zPos);
+
+							v = playerPos.clone().translate(vRight);
+							spawnAndSetParticle("flame", world, v.xPos, v.yPos, v.zPos, mRight.xPos, mRight.yPos, mRight.zPos);
+							spawnAndSetParticle("smoke", world, v.xPos, v.yPos, v.zPos, mRight.xPos, mRight.yPos, mRight.zPos);
+
+							v = playerPos.clone().translate(vCenter);
+							spawnAndSetParticle("flame", world, v.xPos, v.yPos, v.zPos, mCenter.xPos, mCenter.yPos, mCenter.zPos);
+							spawnAndSetParticle("smoke", world, v.xPos, v.yPos, v.zPos, mCenter.xPos, mCenter.yPos, mCenter.zPos);
 						}
 					}
 				}
 				
-				if(world.getWorldTime() % 4 == 0) {
-					List<EntityPlayer> flamethrowerPlayers = new ArrayList<>((List<EntityPlayer>) world.playerEntities);
-					for (EntityPlayer p : flamethrowerPlayers) {
+				if(world.getWorldTime() % 4 == 0)
+				{
+					if(!Mekanism.gasmaskOn.isEmpty())
+					{
+						synchronized(Mekanism.gasmaskOn)
+						{
+							Set<String> gasmaskPlayers = new HashSet<String>(Mekanism.gasmaskOn);
+
+							for(String s : gasmaskPlayers)
+							{
+								EntityPlayer p = mc.theWorld.getPlayerEntityByName(s);
+	
+								if(p == null || !p.isInWater())
+								{
+									continue;
+								}
+								
+								Pos3D playerPos = new Pos3D(p);
+
+								if(p != mc.thePlayer)
+								{
+									playerPos.translate(0, 1.7, 0);
+								}
+								
+								float xRand = (rand.nextFloat() - 0.5F) * 0.08F;
+								float yRand = (rand.nextFloat() - 0.5F) * 0.05F;
+								
+								Pos3D vec = new Pos3D(0.4, 0.4, 0.4).multiply(new Pos3D(p.getLook(90))).translate(0, -0.2, 0);
+								Pos3D motion = vec.clone().scale(0.2).translate(new Pos3D(p.motionX, p.motionY, p.motionZ));
+								
+								Pos3D v = playerPos.clone().translate(vec);
+								spawnAndSetParticle("bubble", world, v.xPos, v.yPos, v.zPos, motion.xPos, motion.yPos + 0.2, motion.zPos);
+							}
+						}
+					}
+
+					List<?> flamethrowerPlayers = world.playerEntities;
+					for (int i = 0; i < flamethrowerPlayers.size(); i++) {
+						EntityPlayer p = (EntityPlayer) flamethrowerPlayers.get(i);
 						if (!Mekanism.flamethrowerActive.contains(p.getCommandSenderName()) && !p.isSwingInProgress && p.getCurrentEquippedItem() != null && p.getCurrentEquippedItem().getItem() instanceof ItemFlamethrower) {
 							if (((ItemFlamethrower) p.getCurrentEquippedItem().getItem()).getGas(p.getCurrentEquippedItem()) != null) {
 								Pos3D playerPos = new Pos3D(p);

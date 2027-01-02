@@ -9,6 +9,7 @@ import mekanism.client.render.MekanismRenderer.DisplayInteger;
 import mekanism.client.render.MekanismRenderer.Model3D;
 import mekanism.client.render.tileentity.RenderDynamicTank.RenderData;
 import mekanism.common.content.tank.TankUpdateProtocol;
+import mekanism.generators.common.content.turbine.SynchronizedTurbineData;
 import mekanism.generators.common.tile.turbine.TileEntityTurbineCasing;
 import mekanism.generators.common.tile.turbine.TileEntityTurbineRotor;
 import net.minecraft.client.renderer.tileentity.TileEntityRendererDispatcher;
@@ -42,7 +43,8 @@ public class RenderIndustrialTurbine extends TileEntitySpecialRenderer
 	{
 		if(tileEntity.clientHasStructure && tileEntity.isRendering && tileEntity.structure != null && tileEntity.structure.complex != null)
 		{
-			RenderTurbineRotor.internalRender = true;
+			SynchronizedTurbineData previous = RenderTurbineRotor.renderingTurbine;
+			RenderTurbineRotor.renderingTurbine = tileEntity.structure;
 			try {
 				Coord4D coord = tileEntity.structure.complex;
 
@@ -59,7 +61,7 @@ public class RenderIndustrialTurbine extends TileEntitySpecialRenderer
 					TileEntityRendererDispatcher.instance.renderTileEntity(tile, partialTick);
 				}
 			} finally {
-				RenderTurbineRotor.internalRender = false;
+				RenderTurbineRotor.renderingTurbine = previous;
 			}
 			
 			if(tileEntity.structure.fluidStored != null && tileEntity.structure.fluidStored.amount != 0 && tileEntity.structure.volLength > 0)

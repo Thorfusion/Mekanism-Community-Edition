@@ -19,6 +19,7 @@ import net.minecraft.tileentity.TileEntity;
 import net.minecraft.util.ChatComponentTranslation;
 import net.minecraft.world.IBlockAccess;
 import net.minecraft.world.World;
+import net.minecraftforge.common.util.FakePlayer;
 import net.minecraftforge.common.util.ForgeDirection;
 
 /** Configurable redstone input/output face for a Fission Reactor. */
@@ -61,6 +62,10 @@ public class BlockFissionReactorLogicAdapter extends BlockContainer
             {
                 FissionReactorLogicMode mode =
                       ((TileEntityFissionReactorLogicAdapter)tile).cycleMode();
+                if (player instanceof FakePlayer)
+                {
+                    return true;
+                }
                 player.addChatMessage(new ChatComponentTranslation(
                       "fission.mekanismnuclear.logic_mode",
                       new ChatComponentTranslation(

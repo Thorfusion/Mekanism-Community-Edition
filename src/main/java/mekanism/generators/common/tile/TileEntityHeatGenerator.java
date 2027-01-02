@@ -7,6 +7,7 @@ import java.util.ArrayList;
 import mekanism.api.Coord4D;
 import mekanism.api.IHeatTransfer;
 import mekanism.api.MekanismConfig.generators;
+import mekanism.common.Upgrade;
 import mekanism.common.base.ISustainedData;
 import mekanism.common.util.ChargeUtils;
 import mekanism.common.util.FluidContainerUtils;
@@ -50,8 +51,7 @@ public class TileEntityHeatGenerator extends TileEntityGenerator implements IFlu
 
 	public TileEntityHeatGenerator()
 	{
-		super("heat", "HeatGenerator", 160000, generators.heatGeneration*2);
-		inventory = new ItemStack[2];
+		super("heat", "HeatGenerator", 160000, generators.heatGeneration*2, Upgrade.SPEED);
 	}
 
 	@Override
@@ -125,24 +125,22 @@ public class TileEntityHeatGenerator extends TileEntityGenerator implements IFlu
 			double prev = getEnergy();
 
 			transferHeatTo(getBoost());
-
-			if(canOperate())
+			double heat = generators.heatGeneration;
+			int ticks = canOperate() && heat > 0 ? getBurnTicks(1, lavaTank.getFluidAmount() / generators.heatGenerationFluidRate, heat, true) : 0;
+			setActive(ticks > 0);
+			if(ticks > 0)
 			{
-				setActive(true);
+				lavaTank.drain(ticks * generators.heatGenerationFluidRate, true);
+			}
 
-				lavaTank.drain(generators.heatGenerationFluidRate, true);
-				transferHeatTo(generators.heatGeneration);
+			if(ticks == 1)
+{
+				transferHeatTo(heat);
 			}
-			else {
-				setActive(false);
-			}
-			
-			double[] loss = simulateHeat();
+			double[] loss = ticks > 1 ? simulateBurns(ticks, heat) : simulateHeat();
 			applyTemperatureChange();
-			
 			lastTransferLoss = loss[0];
 			lastEnvironmentLoss = loss[1];
-			
 			producingEnergy = getEnergy()-prev;
 		}
 	}
@@ -159,13 +157,14 @@ public class TileEntityHeatGenerator extends TileEntityGenerator implements IFlu
 			return ChargeUtils.canBeCharged(itemstack);
 		}
 
-		return true;
+		return super.isItemValidForSlot(slotID, itemstack);
 	}
 
 	@Override
 	public boolean canOperate()
 	{
-		return electricityStored < BASE_MAX_ENERGY && lavaTank.getFluid() != null && lavaTank.getFluid().amount >= 10 && MekanismUtils.canFunction(this);
+		return electricityStored < getMaxEnergy() && generators.heatGenerationFluidRate > 0
+			&& lavaTank.getFluidAmount() >= generators.heatGenerationFluidRate && MekanismUtils.canFunction(this);
 	}
 
 	@Override
@@ -320,11 +319,11 @@ public class TileEntityHeatGenerator extends TileEntityGenerator implements IFlu
 			case 0:
 				return new Object[] {electricityStored};
 			case 1:
-				return new Object[] {output};
+				return new Object[] {getMaxOutput()};
 			case 2:
-				return new Object[] {BASE_MAX_ENERGY};
+				return new Object[] {getMaxEnergy()};
 			case 3:
-				return new Object[] {(BASE_MAX_ENERGY -electricityStored)};
+				return new Object[] {getMaxEnergy() - electricityStored};
 			case 4:
 				return new Object[] {lavaTank.getFluid() != null ? lavaTank.getFluid().amount : 0};
 			case 5:
@@ -421,17 +420,66 @@ public class TileEntityHeatGenerator extends TileEntityGenerator implements IFlu
 
 	@Override
 	public double[] simulateHeat()
-	{
-		if(getTemp() > 0)
+{
+		if(temperature > 0)
 		{
-			double carnotEfficiency = getTemp() / (getTemp() + IHeatTransfer.AMBIENT_TEMP);
-			double heatLost = thermalEfficiency * getTemp();
-			double workDone = heatLost * carnotEfficiency;
-			transferHeatTo(-heatLost);
-			setEnergy(getEnergy() + workDone);
+			transferHeatTo(-thermalEfficiency * temperature);
+			setEnergy(getEnergy() + workAt(temperature));
 		}
-		
 		return HeatUtils.simulate(this);
+	}
+
+	private double workAt(double temp)
+	{
+		return temp > 0 ? thermalEfficiency * temp * (temp / (temp + IHeatTransfer.AMBIENT_TEMP)) : 0;
+	}
+
+	private static double geometricSum(double ratio, double power, int count)
+{
+		return ratio == 1 ? count : (1 - power) / (1 - ratio);
+	}
+
+	private double[] simulateBurns(int ticks, double heat)
+	{
+		// Only the bottom can connect to a heat sink. The other five faces lose heat to air.
+		IHeatTransfer below = getAdjacent(ForgeDirection.DOWN);
+		double bottom = 1 / HeatUtils.getResistance(this, ForgeDirection.DOWN, below);
+		double air = 5 / HeatUtils.getResistance(this, ForgeDirection.UP, null);
+		double cooling = thermalEfficiency + bottom + air;
+
+		// After the first burn (including passive and incoming heat once), the distance
+		// from equilibrium decays geometrically. Sum it for a single heat transfer.
+		double equilibrium = heat / cooling;
+		double first = temperature + invHeatCapacity * (heatToAbsorb + heat - cooling * temperature);
+		double retained = 1 - cooling * invHeatCapacity;
+		double offset = (first - equilibrium) * retained;
+		int remaining = ticks - 2;
+		double totalTemp = temperature + first + remaining * equilibrium;
+		double work = workAt(temperature) + workAt(first) + remaining * workAt(equilibrium);
+		// At steady temperature, skip the transient calculation entirely.
+		if(remaining > 0 && Math.abs(offset) > 1E-9)
+		{
+			double power = Math.pow(retained, remaining);
+			double sum = geometricSum(retained, power, remaining);
+			totalTemp += offset * sum;
+
+			// Work is nonlinear. For offset x, the remaining correction to the
+			// linear term is proportional to x^2 / (base + x). Use its x^2-weighted
+			// mean offset so short burns also stay close to single-burn efficiency.
+			double squares = geometricSum(retained * retained, power * power, remaining);
+			double cubes = geometricSum(retained * retained * retained, power * power * power, remaining);
+			double base = equilibrium + IHeatTransfer.AMBIENT_TEMP;
+			double ratio = IHeatTransfer.AMBIENT_TEMP / base;
+			double correction = (1 - ratio * ratio) * offset * sum
+				  + ratio * ratio * offset * offset * squares / (base + offset * cubes / squares);
+			work += thermalEfficiency * correction;
+		}
+		setEnergy(getEnergy() + work);
+		transferHeatTo(ticks * heat - thermalEfficiency * totalTemp);
+		double[] losses = new double[2];
+		HeatUtils.transfer(this, ForgeDirection.DOWN, below, bottom * totalTemp, losses);
+		HeatUtils.transfer(this, ForgeDirection.UP, null, air * totalTemp, losses);
+		return losses;
 	}
 
 	@Override

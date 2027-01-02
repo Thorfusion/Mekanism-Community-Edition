@@ -1,5 +1,7 @@
 package mekanism.common.integration;
 
+import mekanism.api.computer.IComputerPeripheral;
+import mekanism.common.Mekanism;
 import net.minecraft.tileentity.TileEntity;
 import net.minecraft.world.World;
 import cpw.mods.fml.common.Optional;
@@ -15,9 +17,9 @@ import dan200.computercraft.api.peripheral.IPeripheralProvider;
 @Optional.Interface(iface = "dan200.computercraft.api.peripheral.IPeripheral", modid = "ComputerCraft")
 public class CCPeripheral implements IPeripheral
 {
-    public IComputerIntegration computerTile;
+    public IComputerPeripheral computerTile;
 
-    public CCPeripheral(IComputerIntegration tile)
+    public CCPeripheral(IComputerPeripheral tile)
     {
         computerTile = tile;
     }
@@ -26,7 +28,7 @@ public class CCPeripheral implements IPeripheral
     @Optional.Method(modid = "ComputerCraft")
     public String getType()
     {
-        return computerTile.getInventoryName();
+        return computerTile.getComputerName();
     }
 
     @Override
@@ -40,6 +42,15 @@ public class CCPeripheral implements IPeripheral
     @Optional.Method(modid = "ComputerCraft")
     public Object[] callMethod(IComputerAccess computer, ILuaContext context, int method, Object[] arguments) throws LuaException, InterruptedException
     {
+        // OpenComputers can forward calls through a CC context with no task scheduler.
+        // It already runs on the server thread. Only queue reads from a CC worker.
+        if (computerTile.requiresServerThread(method) && !Mekanism.isServerThread()) {
+            return context.executeMainThreadTask(() -> invoke(method, arguments));
+        }
+        return invoke(method, arguments);
+    }
+
+    private Object[] invoke(int method, Object[] arguments) {
         try {
             return computerTile.invoke(method, arguments);
         } catch(NoSuchMethodException e) {
@@ -72,9 +83,9 @@ public class CCPeripheral implements IPeripheral
         {
             TileEntity te = world.getTileEntity(x, y, z);
 
-            if(te != null && te instanceof IComputerIntegration)
+            if(te != null && te instanceof IComputerPeripheral)
             {
-                return new CCPeripheral((IComputerIntegration)te);
+                return new CCPeripheral((IComputerPeripheral)te);
             }
 
             return null;

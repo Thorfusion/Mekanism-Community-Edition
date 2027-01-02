@@ -12,8 +12,6 @@ import net.minecraftforge.fluids.IFluidHandler;
 
 public class TileEntityTurbineVent extends TileEntityTurbineCasing implements IFluidHandler
 {
-	public FluidTankInfo fakeInfo = new FluidTankInfo(null, 1000);
-	
 	public TileEntityTurbineVent()
 	{
 		super("TurbineVent");
@@ -24,7 +22,7 @@ public class TileEntityTurbineVent extends TileEntityTurbineCasing implements IF
 	{
 		super.onUpdate();
 		
-		if(structure != null && structure.flowRemaining > 0)
+		if(!worldObj.isRemote && structure != null && structure.flowRemaining > 0)
 		{
 			FluidStack fluidStack = new FluidStack(FluidRegistry.WATER, structure.flowRemaining);
 			
@@ -37,6 +35,11 @@ public class TileEntityTurbineVent extends TileEntityTurbineCasing implements IF
 					if(((IFluidHandler)tile).canFill(side.getOpposite(), fluidStack.getFluid()))
 					{
 						structure.flowRemaining -= ((IFluidHandler)tile).fill(side.getOpposite(), fluidStack, true);
+						if(structure.flowRemaining <= 0)
+						{
+							break;
+						}
+						fluidStack.amount = structure.flowRemaining;
 					}
 				}
 			}
@@ -46,7 +49,11 @@ public class TileEntityTurbineVent extends TileEntityTurbineCasing implements IF
 	@Override
 	public FluidTankInfo[] getTankInfo(ForgeDirection from)
 	{
-		return ((!worldObj.isRemote && structure != null) || (worldObj.isRemote && clientHasStructure)) ? new FluidTankInfo[] {fakeInfo} : PipeUtils.EMPTY;
+		if(structure == null)
+		{
+			return PipeUtils.EMPTY;
+		}
+		return new FluidTankInfo[] {new FluidTankInfo(drain(from, Integer.MAX_VALUE, false), structure.getCondensateCapacity())};
 	}
 
 	@Override
@@ -58,13 +65,22 @@ public class TileEntityTurbineVent extends TileEntityTurbineCasing implements IF
 	@Override
 	public FluidStack drain(ForgeDirection from, FluidStack resource, boolean doDrain)
 	{
-		return null;
+		return resource != null && resource.tag == null && canDrain(from, resource.getFluid()) ? drain(from, resource.amount, doDrain) : null;
 	}
 
 	@Override
 	public FluidStack drain(ForgeDirection from, int maxDrain, boolean doDrain)
 	{
-		return null;
+		if(structure == null || maxDrain <= 0 || structure.flowRemaining <= 0)
+		{
+			return null;
+		}
+		int amount = Math.min(maxDrain, structure.flowRemaining);
+		if(doDrain)
+		{
+			structure.flowRemaining -= amount;
+		}
+		return new FluidStack(FluidRegistry.WATER, amount);
 	}
 
 	@Override
@@ -76,6 +92,6 @@ public class TileEntityTurbineVent extends TileEntityTurbineCasing implements IF
 	@Override
 	public boolean canDrain(ForgeDirection from, Fluid fluid)
 	{
-		return fluid == FluidRegistry.WATER;
+		return structure != null && fluid == FluidRegistry.WATER;
 	}
 }

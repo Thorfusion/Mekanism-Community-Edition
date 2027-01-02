@@ -60,6 +60,8 @@ import mekanism.common.network.PacketTransmitterUpdate.TransmitterUpdateMessage;
 import mekanism.common.recipe.BinRecipe;
 import mekanism.common.recipe.BiofuelRecipes;
 import mekanism.common.recipe.RecipeHandler;
+import mekanism.common.integration.NuclearCraftIntegration;
+import mekanism.common.recipe.RotaryRecipes;
 import mekanism.common.recipe.RecipeHandler.Recipe;
 import mekanism.common.recipe.ShapedMekanismRecipe;
 import mekanism.common.recipe.ShapelessMekanismRecipe;
@@ -145,6 +147,12 @@ public class Mekanism
 
     /** Mekanism hooks instance */
     public static MekanismHooks hooks = new MekanismHooks();
+    private static volatile Thread serverThread;
+
+    /** Minecraft 1.7 has no MinecraftServer.isCallingFromMinecraftThread(). */
+    public static boolean isServerThread() {
+        return Thread.currentThread() == serverThread;
+    }
 
     /** Mekanism configuration instance */
     public static Configuration configuration;
@@ -1343,6 +1351,7 @@ public class Mekanism
 	@EventHandler
 	public void serverStarting(FMLServerStartingEvent event)
 	{
+		serverThread = Thread.currentThread();
 
 		//Load cached furnace recipes
 		Recipe.ENERGIZED_SMELTER.get().clear();
@@ -1360,24 +1369,31 @@ public class Mekanism
 	@EventHandler
 	public void serverStopping(FMLServerStoppingEvent event)
 	{
+		serverThread = null;
 
 		//Clear all cache data
 		jetpackOn.clear();
 		gasmaskOn.clear();
 		activeVibrators.clear();
 		worldTickHandler.resetRegenChunks();
-		privateTeleporters.clear();
-		protectedTeleporters.clear();
-		privateEntangloporters.clear();
-		protectedEntangloporters.clear();
 
 		//Reset consistent managers
 		MultiblockManager.reset();
-		FrequencyManager.reset();
 		TransporterManager.reset();
 		PathfinderCache.reset();
 		TransmitterNetworkRegistry.flushPendingSaves();
 		TransmitterNetworkRegistry.reset();
+	}
+
+	@EventHandler
+	public void serverStopped(FMLServerStoppedEvent event)
+	{
+		// Dirty frequency handlers are still serialized during the final world save.
+		privateTeleporters.clear();
+		protectedTeleporters.clear();
+		privateEntangloporters.clear();
+		protectedEntangloporters.clear();
+		FrequencyManager.reset();
 	}
 
 	@EventHandler
@@ -1426,7 +1442,7 @@ public class Mekanism
 		GasRegistry.register(new Gas("fusionFuelDT")).registerFluid();
 		GasRegistry.register(new Gas("lithium")).registerFluid();
 		GasRegistry.register(new Gas("methane")).registerFluid();
-		GasRegistry.register(new Gas("biomass")).registerFluid();
+		GasRegistry.register(new Gas("biomass"));
 		GasRegistry.register(new Gas("bioethanol")).registerFluid();
 		GasRegistry.register(new Gas("molasse").setVisible(false));
 
@@ -1435,8 +1451,11 @@ public class Mekanism
 
 		for(Resource resource : Resource.values()) {
 
-			OreGas clean = (OreGas) GasRegistry.register(new OreGas("clean" + resource.getOredictName(), "oregas." + resource.getOredictName().toLowerCase()).setVisible(false));
-			GasRegistry.register(new OreGas(resource.getOredictName().toLowerCase(), "oregas." + resource.getOredictName().toLowerCase()).setCleanGas(clean).setVisible(false));
+			String ore = resource.getOredictName().toLowerCase(java.util.Locale.ROOT);
+			OreGas clean = new OreGas("clean" + resource.getOredictName(), "oregas." + ore);
+			GasRegistry.register(clean.setVisible(false)).registerFluid("clean_" + ore + "_slurry");
+			GasRegistry.register(new OreGas(ore, "oregas." + ore).setCleanGas(clean).setVisible(false))
+			      .registerFluid("dirty_" + ore + "_slurry");
 		}
 
 		//Register Gasifyable Items
@@ -1467,6 +1486,9 @@ public class Mekanism
 	@EventHandler
 	public void init(FMLInitializationEvent event)
 	{
+		// Let Forestry register its placeable biomass block before binding our gas to the Forge fluid.
+		GasRegistry.getGas("biomass").registerFluid();
+
 		Mekanism.proxy.Cape();
 
 		//Register the mod's world generators
@@ -1554,6 +1576,10 @@ public class Mekanism
 		logger.info("Fake player readout: UUID = " + gameProfile.getId().toString() + ", name = " + gameProfile.getName());
 
 		hooks.hook();
+		RotaryRecipes.registerAdditionalGases();
+		if (Loader.isModLoaded("NuclearCraft")) {
+			NuclearCraftIntegration.register();
+		}
 
 		MinecraftForge.EVENT_BUS.post(new BoxBlacklistEvent());
 

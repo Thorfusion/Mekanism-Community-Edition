@@ -74,7 +74,7 @@ public class ContainerUpgradeManagement extends Container
 			{
 				if(slotID != 0)
 				{
-					if(!mergeItemStack(slotStack, 0, 1, false))
+					if(!getSlot(0).isItemValid(slotStack) || !mergeItemStack(slotStack, 0, 1, false))
 					{
 						return null;
 					}

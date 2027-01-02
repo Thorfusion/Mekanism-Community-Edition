@@ -8,6 +8,8 @@ import javax.annotation.Nonnull;
 import javax.annotation.Nullable;
 import mekanism.api.EnumColor;
 import mekanism.api.IConfigCardAccess;
+import mekanism.api.computer.ComputerMethods;
+import mekanism.api.computer.IComputerMonitor;
 import mekanism.api.gas.Gas;
 import mekanism.api.gas.GasRegistry;
 import mekanism.api.gas.GasStack;
@@ -49,8 +51,9 @@ import mekanism.ultimate.api.chemical.IChemicalTankCE;
 import mekanism.ultimate.api.chemical.IChemicalTypeCE;
 import mekanism.ultimate.common.content.chemical.ChemicalStackCE;
 import mekanism.ultimate.common.content.chemical.LongChemicalTank;
+import mekanism.ultimate.common.content.chemical.SidedChemicalTank;
+import mekanism.ultimate.common.content.chemical.UltimateChemicalRegistry;
 import mekanism.ultimate.common.content.machine.ChemicalToChemicalRecipeProcessorCE;
-import mekanism.ultimate.common.content.machine.RecipeProcessResultCE;
 import mekanism.ultimate.common.integration.mekanism.LongBackedMekGasTank;
 import mekanism.ultimate.common.integration.mekanism.MekGasChemicalType;
 import net.minecraft.item.ItemStack;
@@ -61,7 +64,7 @@ import net.minecraftforge.common.util.ForgeDirection;
 public class TileEntityIsotopicCentrifuge extends TileEntityNoisyElectricBlock
       implements IGasHandler, IGasTankInfoProvider, ITubeConnection, IChemicalHandlerCE,
       IRedstoneControl, ISideConfiguration, IConfigCardAccess, ITankManager,
-      IUpgradeTile, IUpgradeInfoHandler, ISecurityTile
+      IUpgradeTile, IUpgradeInfoHandler, ISecurityTile, IComputerMonitor
 {
     public static final int MAX_GAS = 10000;
     public static final int GAS_OUTPUT = 256;
@@ -73,8 +76,8 @@ public class TileEntityIsotopicCentrifuge extends TileEntityNoisyElectricBlock
 
     private final ChemicalToChemicalRecipeProcessorCE processor =
           new ChemicalToChemicalRecipeProcessorCE(NuclearRecipeRegistry.CENTRIFUGING,
-                new LongChemicalTank(MAX_GAS, this::onTankChanged),
-                new LongChemicalTank(MAX_GAS, this::onTankChanged));
+                new LongChemicalTank(MAX_GAS, this::onTankChanged, UltimateChemicalRegistry.INSTANCE),
+                new LongChemicalTank(MAX_GAS, this::onTankChanged, UltimateChemicalRegistry.INSTANCE));
 
     public final LongBackedMekGasTank inputTank =
           new LongBackedMekGasTank(processor.getInputTank(), NuclearRecipeRegistry::type);
@@ -160,21 +163,20 @@ public class TileEntityIsotopicCentrifuge extends TileEntityNoisyElectricBlock
         transferOutputContainer();
 
         int completed = 0;
-        int maxOperations = 1 << upgradeComponent.getUpgrades(Upgrade.SPEED);
-        while (completed < maxOperations && getEnergy() >= energyPerTick
-              && MekanismUtils.canFunction(this))
+        if (getEnergy() >= energyPerTick && MekanismUtils.canFunction(this))
         {
-            if (processor.processOnce() != RecipeProcessResultCE.PROCESSED)
+            int limit = 1 << upgradeComponent.getUpgrades(Upgrade.SPEED);
+            if (energyPerTick > 0)
             {
-                break;
+                limit = Math.min(limit, (int) (getEnergy() / energyPerTick));
             }
-            setEnergy(getEnergy() - energyPerTick);
-            completed++;
+            completed = processor.process(limit);
         }
         clientEnergyUsed = completed * energyPerTick;
         setActive(completed > 0);
         if (completed > 0)
         {
+            setEnergy(getEnergy() - clientEnergyUsed);
             markDirty();
         }
 
@@ -349,11 +351,11 @@ public class TileEntityIsotopicCentrifuge extends TileEntityNoisyElectricBlock
     {
         if (tank == INPUT_TANK)
         {
-            return processor.getInputTank();
+            return SidedChemicalTank.view(this, tank, side, processor.getInputTank());
         }
         if (tank == OUTPUT_TANK)
         {
-            return processor.getOutputTank();
+            return SidedChemicalTank.view(this, tank, side, processor.getOutputTank());
         }
         throw new IndexOutOfBoundsException("Chemical tank index: " + tank);
     }
@@ -648,5 +650,23 @@ public class TileEntityIsotopicCentrifuge extends TileEntityNoisyElectricBlock
     public String getInventoryName()
     {
         return LangUtils.localize("tile.IsotopicCentrifuge.name");
+    }
+
+    private static final ComputerMethods<TileEntityIsotopicCentrifuge> COMPUTER_METHODS =
+          ComputerMethods.powered(TileEntityIsotopicCentrifuge.class, "isotopic_centrifuge")
+                .add("isActive", tile -> tile.getActive())
+                .add("getEnergyUsage", tile -> tile.clientEnergyUsed)
+                .add("getInputStored", tile -> tile.processor.getInputTank().getStored())
+                .add("getInputCapacity", tile -> tile.processor.getInputTank().getCapacity())
+                .add("getInputChemical", tile -> tile.processor.getInputTank().getChemicalName())
+                .add("getOutputStored", tile -> tile.processor.getOutputTank().getStored())
+                .add("getOutputCapacity", tile -> tile.processor.getOutputTank().getCapacity())
+                .add("getOutputChemical", tile -> tile.processor.getOutputTank().getChemicalName())
+                .build();
+
+    @Override
+    public ComputerMethods<TileEntityIsotopicCentrifuge> getComputerMethods()
+    {
+        return COMPUTER_METHODS;
     }
 }

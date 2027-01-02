@@ -4,12 +4,12 @@ import java.util.Objects;
 import mekanism.ultimate.api.recipe.ingredient.ChemicalIngredientCE;
 import mekanism.ultimate.api.recipe.ingredient.ItemIngredientCE;
 import mekanism.ultimate.api.recipe.input.ItemChemicalInputCE;
-import mekanism.ultimate.api.recipe.type.IItemChemicalInputRecipeCE;
+import mekanism.ultimate.api.recipe.IPigmentRecipes;
 import net.minecraft.item.ItemStack;
 import net.minecraft.util.ResourceLocation;
 
 /** Immutable item plus chemical to item recipe with a recipe-specific duration. */
-public final class ItemChemicalToItemRecipeCE implements IItemChemicalInputRecipeCE
+public final class ItemChemicalToItemRecipeCE implements IPigmentRecipes.Painting
 {
     private final ResourceLocation id;
     private final ItemIngredientCE itemInput;
@@ -26,6 +26,10 @@ public final class ItemChemicalToItemRecipeCE implements IItemChemicalInputRecip
         if (output == null || output.getItem() == null || output.stackSize <= 0)
         {
             throw new IllegalArgumentException("Recipe output cannot be empty");
+        }
+        if (output.stackSize > Math.min(64, output.getMaxStackSize()))
+        {
+            throw new IllegalArgumentException("Painting result exceeds the output slot limit: " + id);
         }
         if (duration <= 0)
         {

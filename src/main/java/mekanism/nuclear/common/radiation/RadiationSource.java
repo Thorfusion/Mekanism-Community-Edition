@@ -14,7 +14,7 @@ public final class RadiationSource
     private double magnitude;
     private long lastDecayTick;
 
-    public RadiationSource(RadiationPosition position, double magnitude, long gameTime)
+    public RadiationSource(RadiationPosition position, double magnitude, long decayStartTick)
     {
         if (position == null)
         {
@@ -22,7 +22,8 @@ public final class RadiationSource
         }
         this.position = position;
         this.magnitude = Math.max(0, magnitude);
-        lastDecayTick = gameTime;
+        // A future tick keeps the source active at full strength without ticking the chunk.
+        lastDecayTick = decayStartTick;
     }
 
     public RadiationPosition getPosition()

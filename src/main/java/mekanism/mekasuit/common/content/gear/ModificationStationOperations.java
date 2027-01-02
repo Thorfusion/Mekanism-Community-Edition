@@ -8,8 +8,8 @@ import mekanism.mekasuit.api.gear.ModuleRegistry;
 import mekanism.mekasuit.api.gear.ModuleTarget;
 import mekanism.mekasuit.api.gear.ModuleType;
 import mekanism.mekasuit.common.integration.EtFuturumFrostWalkerCompat;
-import mekanism.mekasuit.common.item.ItemMekaModule;
 import mekanism.mekasuit.common.item.ItemMekaSuitBodyarmor;
+import net.minecraft.item.Item;
 import net.minecraft.item.ItemStack;
 import net.minecraft.util.ResourceLocation;
 
@@ -22,12 +22,10 @@ public final class ModificationStationOperations
 
     public static int getInstallableCount(ItemStack host, ItemStack modules)
     {
-        if (!isHost(host) || modules == null || modules.stackSize <= 0
-              || !(modules.getItem() instanceof ItemMekaModule))
-        {
+        ModuleType type = ModuleRegistry.getInstance().getModuleType(modules);
+        if (!isHost(host) || type == null) {
             return 0;
         }
-        ModuleType type = ((ItemMekaModule)modules.getItem()).getModuleType();
         ModuleContainer container = container(host);
         int remaining = type.getMaxInstallCount()
               - container.getInstalledCount(type);
@@ -43,7 +41,7 @@ public final class ModificationStationOperations
         {
             return 0;
         }
-        ModuleType type = ((ItemMekaModule)modules.getItem()).getModuleType();
+        ModuleType type = ModuleRegistry.getInstance().getModuleType(modules);
         ModuleContainer container = container(host);
         if (container.install(type, count) != ModuleInstallResult.SUCCESS)
         {
@@ -51,6 +49,7 @@ public final class ModificationStationOperations
         }
         container.save(host);
         modulesChanged(host);
+        ModuleBehaviors.changed(host, type, count);
         return count;
     }
 
@@ -62,7 +61,7 @@ public final class ModificationStationOperations
             return null;
         }
         ModuleType type = ModuleRegistry.getInstance().get(moduleId);
-        ItemMekaModule moduleItem = ItemMekaModule.getFor(type);
+        Item moduleItem = ModuleRegistry.getInstance().getModuleItem(type);
         if (type == null || moduleItem == null)
         {
             return null;
@@ -80,6 +79,7 @@ public final class ModificationStationOperations
             ((ItemMekaSuitBodyarmor)host.getItem()).clampGas(host);
         }
         modulesChanged(host);
+        ModuleBehaviors.changed(host, type, -removed);
         return new ItemStack(moduleItem, removed);
     }
 

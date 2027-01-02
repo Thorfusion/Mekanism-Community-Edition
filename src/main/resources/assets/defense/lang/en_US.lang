@@ -149,6 +149,8 @@ message.designator.failFreq=Frequency must be greater than zero.
 message.designator.callBlast=Calling airstrike onto designated position!
 message.designator.nopower=Laser Designator out of electricity!
 message.designator.noFreq=Laser Designator frequency not set!
+message.designator.noLauncher=No loaded launcher in range on this frequency. Make sure the launcher chunk is loaded.
+message.designator.unavailable=Launcher unavailable. Check the frequency and target, and keep the launcher chunk loaded.
 
 message.radarGun.scanned=Scanned Coordinates: X:%x, Y:%y, Z:%z - Distance: %d
 message.radarGun.nopower=Radar gun out of electricity!

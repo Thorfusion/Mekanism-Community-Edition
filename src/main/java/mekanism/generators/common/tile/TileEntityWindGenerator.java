@@ -7,6 +7,7 @@ import java.util.ArrayList;
 import mekanism.api.Coord4D;
 import mekanism.api.MekanismConfig.generators;
 import mekanism.api.MekanismConfig.mekce_generators;
+import mekanism.common.Upgrade;
 import mekanism.common.base.IBoundingBlock;
 import mekanism.common.util.ChargeUtils;
 import mekanism.common.util.MekanismUtils;
@@ -18,6 +19,9 @@ import cpw.mods.fml.relauncher.SideOnly;
 
 public class TileEntityWindGenerator extends TileEntityGenerator implements IBoundingBlock
 {
+	// Same height scaling as the 1.12.2 Wind Generator.
+	private static final double DEGREES_PER_TICK_AT_BUILD_HEIGHT = 32D;
+
 	/** The angle the blades of this Wind Turbine are currently at. */
 	public double angle;
 	
@@ -25,8 +29,18 @@ public class TileEntityWindGenerator extends TileEntityGenerator implements IBou
 
 	public TileEntityWindGenerator()
 	{
-		super("wind", "WindGenerator", 200000, (generators.windGenerationMax)*2);
-		inventory = new ItemStack[1];
+		super("wind", "WindGenerator", 200000, (generators.windGenerationMax)*2, Upgrade.ENERGY);
+	}
+
+	@Override
+	public boolean isItemValidForSlot(int slot, ItemStack stack)
+	{
+		return slot == 0 ? ChargeUtils.canBeCharged(stack) : super.isItemValidForSlot(slot, stack);
+	}
+
+	public double getProduction()
+	{
+		return getActive() ? generators.windGenerationMin * currentMultiplier * upgradeMultiplier : 0;
 	}
 
 	@Override
@@ -40,14 +54,25 @@ public class TileEntityWindGenerator extends TileEntityGenerator implements IBou
 			
 			if(ticker % 20 == 0)
 			{
-				setActive((currentMultiplier = getMultiplier()) > 0);
+				currentMultiplier = getMultiplier();
 			}
 			
-			if(getActive())
+			setActive(currentMultiplier > 0 && MekanismUtils.canFunction(this));
+			if(getActive() && getEnergy() < getMaxEnergy())
 			{
-				setEnergy(electricityStored + (generators.windGenerationMin*currentMultiplier));
+				setEnergy(electricityStored + getProduction());
 			}
 		}
+		else
+		{
+			angle = getAngle(1F);
+		}
+	}
+
+	public double getAngle(float partialTick)
+	{
+		double speed = (yCoord + 4D) / 256D * DEGREES_PER_TICK_AT_BUILD_HEIGHT;
+		return getActive() ? (angle + speed * partialTick) % 360D : angle;
 	}
 	
 	@Override
@@ -134,11 +159,11 @@ public class TileEntityWindGenerator extends TileEntityGenerator implements IBou
 			case 0:
 				return new Object[] {electricityStored};
 			case 1:
-				return new Object[] {output};
+				return new Object[] {getMaxOutput()};
 			case 2:
-				return new Object[] {BASE_MAX_ENERGY};
+				return new Object[] {getMaxEnergy()};
 			case 3:
-				return new Object[] {(BASE_MAX_ENERGY -electricityStored)};
+				return new Object[] {getMaxEnergy() - electricityStored};
 			case 4:
 				return new Object[] {getMultiplier()};
 			default:
@@ -149,7 +174,7 @@ public class TileEntityWindGenerator extends TileEntityGenerator implements IBou
 	@Override
 	public boolean canOperate()
 	{
-		return electricityStored < BASE_MAX_ENERGY && getMultiplier() > 0 && MekanismUtils.canFunction(this);
+		return electricityStored < getMaxEnergy() && getMultiplier() > 0 && MekanismUtils.canFunction(this);
 	}
 
 	@Override

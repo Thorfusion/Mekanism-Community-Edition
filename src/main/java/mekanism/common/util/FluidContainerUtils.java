@@ -206,50 +206,41 @@ public final class FluidContainerUtils
 				return stored;
 			}
 
-			ItemStack containerItem = inventory[inSlot].getItem().getContainerItem(inventory[inSlot]);
-
-			boolean filled = false;
+			ItemStack containerItem = FluidContainerRegistry.drainFluidContainer(inventory[inSlot]);
+			if(containerItem == null && inventory[inSlot].getItem().hasContainerItem(inventory[inSlot]))
+			{
+				containerItem = inventory[inSlot].getItem().getContainerItem(inventory[inSlot]);
+			}
 
 			if(containerItem != null)
 			{
-				if(inventory[outSlot] == null || (StackUtils.equalsWildcardWithNBT(inventory[outSlot], containerItem) && inventory[outSlot].stackSize+1 <= containerItem.getMaxStackSize()))
+				ItemStack output = inventory[outSlot];
+				if(output != null)
 				{
-					inventory[inSlot] = null;
-
-					if(inventory[outSlot] == null)
+					if(!StackUtils.equalsWildcardWithNBT(output, containerItem) || output.stackSize + containerItem.stackSize > output.getMaxStackSize())
 					{
-						inventory[outSlot] = containerItem;
+						return stored;
 					}
-					else {
-						inventory[outSlot].stackSize++;
-					}
-
-					filled = true;
-				}
-			}
-			else {
-				inventory[inSlot].stackSize--;
-
-				if(inventory[inSlot].stackSize == 0)
-				{
-					inventory[inSlot] = null;
-				}
-
-				filled = true;
-			}
-
-			if(filled)
-			{
-				if(stored == null)
-				{
-					stored = itemFluid.copy();
+					output.stackSize += containerItem.stackSize;
 				}
 				else {
-					stored.amount += itemFluid.amount;
+					inventory[outSlot] = containerItem;
 				}
-				
-				tileEntity.markDirty();
 			}
+
+			if(--inventory[inSlot].stackSize == 0)
+			{
+				inventory[inSlot] = null;
+			}
+			if(stored == null)
+			{
+				stored = itemFluid.copy();
+			}
+			else {
+				stored.amount += itemFluid.amount;
+			}
+
+			tileEntity.markDirty();
 		}
 		
 		return stored;

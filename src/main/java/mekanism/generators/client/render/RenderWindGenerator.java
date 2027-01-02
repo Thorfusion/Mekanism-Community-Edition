@@ -1,6 +1,5 @@
 package mekanism.generators.client.render;
 
-import mekanism.common.Mekanism;
 import mekanism.common.util.MekanismUtils;
 import mekanism.common.util.MekanismUtils.ResourceType;
 import mekanism.generators.client.model.ModelWindGenerator;
@@ -36,12 +35,7 @@ public class RenderWindGenerator extends TileEntitySpecialRenderer
 
 		GL11.glRotatef(180, 0F, 0F, 1F);
 
-		if(!Mekanism.proxy.isPaused() && tileEntity.getActive())
-		{
-			tileEntity.angle = (tileEntity.angle+((tileEntity.yCoord+4F)/256F)*8) % 360;
-		}
-
-		model.render(0.0625F, tileEntity.angle);
+		model.render(0.0625F, tileEntity.getAngle(partialTick));
 		GL11.glPopMatrix();
 	}
 }

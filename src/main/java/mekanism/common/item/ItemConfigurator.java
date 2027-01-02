@@ -248,12 +248,7 @@ public class ItemConfigurator extends ItemEnergizedTiered implements IMekWrench,
 			return ConfiguratorMode.CONFIGURATE_ITEMS;
 		}
 
-		if(itemstack.stackTagCompound.getTag("state") != null)
-		{
-			return ConfiguratorMode.values()[itemstack.stackTagCompound.getInteger("state")];
-		}
-
-		return ConfiguratorMode.CONFIGURATE_ITEMS;
+		return ConfiguratorMode.byIndex(itemstack.stackTagCompound.getInteger("state"));
 	}
 
 	@Override
@@ -305,6 +300,13 @@ public class ItemConfigurator extends ItemEnergizedTiered implements IMekWrench,
 		ROTATE("rotate", "", EnumColor.YELLOW, false),
 		WRENCH("wrench", "", EnumColor.PINK, false);
 		
+		private static final ConfiguratorMode[] MODES = values();
+
+		private static ConfiguratorMode byIndex(int index)
+		{
+			return index >= 0 && index < MODES.length ? MODES[index] : CONFIGURATE_ITEMS;
+		}
+
 		private String name;
 		private String info;
 		private EnumColor color;

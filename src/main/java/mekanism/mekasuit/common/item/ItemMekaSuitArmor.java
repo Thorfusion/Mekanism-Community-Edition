@@ -1,5 +1,7 @@
 package mekanism.mekasuit.common.item;
 
+import mekanism.api.radiation.IRadiationGear;
+import mekanism.mekasuit.common.content.gear.MekaSuitRadiationIntegration;
 import cofh.api.energy.IEnergyContainerItem;
 import cpw.mods.fml.common.Optional.Interface;
 import cpw.mods.fml.common.Optional.InterfaceList;
@@ -31,6 +33,7 @@ import mekanism.mekasuit.common.content.gear.MekaSuitMobilityHelper;
 import mekanism.mekasuit.common.content.gear.MekaSuitNutritionalHelper;
 import mekanism.mekasuit.common.content.gear.MekaSuitProtectionHelper;
 import mekanism.mekasuit.common.content.gear.MekaSuitVisionHelper;
+import mekanism.mekasuit.common.content.gear.ModuleBehaviors;
 import mekanism.mekasuit.common.content.gear.ModuleContainer;
 import net.minecraft.client.renderer.texture.IIconRegister;
 import net.minecraft.client.model.ModelBiped;
@@ -53,7 +56,7 @@ import net.minecraftforge.fluids.IFluidContainerItem;
       @Interface(iface = "ic2.api.item.ISpecialElectricItem", modid = "IC2")
 })
 public class ItemMekaSuitArmor extends ItemArmor implements IEnergizedItem,
-      ISpecialElectricItem, IEnergyContainerItem, IModuleContainerItem,
+      ISpecialElectricItem, IEnergyContainerItem, IModuleContainerItem, IRadiationGear,
       IMekaSuitItem, ILaserDissipation, IFluidContainerItem
 {
     private static final ArmorMaterial MEKASUIT_MATERIAL =
@@ -346,6 +349,9 @@ public class ItemMekaSuitArmor extends ItemArmor implements IEnergizedItem,
     public void onArmorTick(net.minecraft.world.World world,
           EntityPlayer player, ItemStack stack)
     {
+        if (!world.isRemote) {
+            ModuleBehaviors.tick(stack, player);
+        }
         if (moduleTarget == ModuleTarget.HELMET)
         {
             if (!world.isRemote)
@@ -426,6 +432,21 @@ public class ItemMekaSuitArmor extends ItemArmor implements IEnergizedItem,
                       + " x" + module.getInstalledCount());
             }
         }
+    }
+
+    @Override
+    public double getRadiationShielding(ItemStack stack) {
+        return MekaSuitRadiationIntegration.getShielding(stack);
+    }
+
+    @Override
+    public boolean hasGeiger(ItemStack stack) {
+        return MekaSuitRadiationIntegration.hasGeiger(stack);
+    }
+
+    @Override
+    public boolean hasDosimeter(ItemStack stack) {
+        return MekaSuitRadiationIntegration.hasDosimeter(stack);
     }
 
     private static ModuleTarget target(int armorType)

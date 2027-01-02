@@ -4,6 +4,7 @@ import io.netty.buffer.ByteBuf;
 
 import java.util.ArrayList;
 
+import mekanism.api.MekanismConfig.general;
 import mekanism.api.gas.GasStack;
 import mekanism.api.gas.GasTank;
 import mekanism.common.frequency.Frequency;
@@ -29,10 +30,15 @@ public class InventoryFrequency extends Frequency
 	{
 		super(n, o);
 		
-		storedFluid = new FluidTank(1000);
-		storedGas = new GasTank(1000);
+		initTanks();
 	}
 	
+	private void initTanks()
+	{
+		storedFluid = new FluidTank(general.quantumEntangloporterFluidBuffer);
+		storedGas = new GasTank(general.quantumEntangloporterGasBuffer);
+	}
+
 	public InventoryFrequency(NBTTagCompound nbtTags)
 	{
 		super(nbtTags);
@@ -73,8 +79,7 @@ public class InventoryFrequency extends Frequency
 	{
 		super.read(nbtTags);
 		
-		storedFluid = new FluidTank(1000);
-		storedGas = new GasTank(1000);
+		initTanks();
 		
 		storedEnergy = nbtTags.getDouble("storedEnergy");
 		
@@ -86,6 +91,7 @@ public class InventoryFrequency extends Frequency
 		if(nbtTags.hasKey("storedGas"))
 		{
 			storedGas.read(nbtTags.getCompoundTag("storedGas"));
+			storedGas.setMaxGas(general.quantumEntangloporterGasBuffer);
 		}
 		
 		if(nbtTags.hasKey("storedItem"))
@@ -131,8 +137,7 @@ public class InventoryFrequency extends Frequency
 	{
 		super.read(dataStream);
 		
-		storedFluid = new FluidTank(1000);
-		storedGas = new GasTank(1000);
+		initTanks();
 		
 		storedEnergy = dataStream.readDouble();
 		
@@ -146,7 +151,8 @@ public class InventoryFrequency extends Frequency
 		
 		if(dataStream.readBoolean())
 		{
-			storedGas.setGas(new GasStack(dataStream.readInt(), dataStream.readInt()));
+			// Preserve any excess from a larger buffer until it is drained.
+			storedGas.stored = new GasStack(dataStream.readInt(), dataStream.readInt());
 		}
 		else {
 			storedGas.setGas(null);

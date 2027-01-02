@@ -59,6 +59,9 @@ public class MekanismConfig
 		public static int maxPumpRange;
 		public static boolean pumpWaterSources;
 		public static int maxPlenisherNodes;
+		public static final int DEFAULT_ENTANGLOPORTER_BUFFER = 512000;
+		public static int quantumEntangloporterFluidBuffer = DEFAULT_ENTANGLOPORTER_BUFFER;
+		public static int quantumEntangloporterGasBuffer = DEFAULT_ENTANGLOPORTER_BUFFER;
 		public static double evaporationHeatDissipation = 0.02;
 		public static double evaporationTempMultiplier = 0.1;
 		public static double evaporationSolarMultiplier = 0.2;
@@ -120,6 +123,9 @@ public class MekanismConfig
 
 	public static class mekce_client
 	{
+		public static boolean showWailaTanks = true;
+		public static boolean showWailaEnergy = true;
+		public static boolean recipeGaugeLookups = true;
 		public static boolean doMultiblockSparkle = true;
 		public static int multiblockSparkleIntensity = 6;
 		public static boolean opaqueTransmitters = false;
@@ -199,6 +205,8 @@ public class MekanismConfig
 		public static int ethanolDuration;
 		public static int biogasDuration;
 		public static double ethanolMultiplier;
+		public static boolean enableGeneratorUpgrades = true;
+		public static int generatorUpgradeModifier = 10;
 		public static boolean enableWindmillWhitelist;
 		public static List<String> winddimensionids;
 		public static double laserHeatCoefficient;

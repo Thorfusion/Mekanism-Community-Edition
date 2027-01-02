@@ -94,13 +94,21 @@ public class TileEntityReactorPort extends TileEntityReactorBlock implements IFl
 				
 				for(ForgeDirection side : ForgeDirection.VALID_DIRECTIONS)
 				{
+					if(tank.getFluid() == null)
+					{
+						break;
+					}
 					TileEntity tile = Coord4D.get(this).getFromSide(side).getTileEntity(worldObj);
 					
 					if(tile instanceof IFluidHandler && !(tile instanceof TileEntityReactorPort))
 					{
 						if(((IFluidHandler)tile).canFill(side.getOpposite(), tank.getFluid().getFluid()))
 						{
-							tank.drain(((IFluidHandler)tile).fill(side.getOpposite(), tank.getFluid(), true), true);
+							int accepted = ((IFluidHandler)tile).fill(side.getOpposite(), tank.getFluid().copy(), true);
+							if(accepted > 0)
+							{
+								tank.drain(accepted, true);
+							}
 						}
 					}
 				}
@@ -111,7 +119,7 @@ public class TileEntityReactorPort extends TileEntityReactorBlock implements IFl
 	@Override
 	public int fill(ForgeDirection from, FluidStack resource, boolean doFill)
 	{
-		if(resource.getFluid() == FluidRegistry.WATER && getReactor() != null && !fluidEject)
+		if(resource != null && resource.amount > 0 && canFill(from, resource.getFluid()))
 		{
 			return getReactor().getWaterTank().fill(resource, doFill);
 		}
@@ -122,9 +130,10 @@ public class TileEntityReactorPort extends TileEntityReactorBlock implements IFl
 	@Override
 	public FluidStack drain(ForgeDirection from, FluidStack resource, boolean doDrain)
 	{
-		if(resource.getFluid() == FluidRegistry.getFluid("steam") && getReactor() != null)
+		if(resource != null && resource.amount > 0 && canDrain(from, resource.getFluid()))
 		{
-			getReactor().getSteamTank().drain(resource.amount, doDrain);
+			IFluidTank tank = getReactor().getSteamTank();
+			return resource.isFluidEqual(tank.getFluid()) ? tank.drain(resource.amount, doDrain) : null;
 		}
 		
 		return null;
@@ -133,7 +142,7 @@ public class TileEntityReactorPort extends TileEntityReactorBlock implements IFl
 	@Override
 	public FluidStack drain(ForgeDirection from, int maxDrain, boolean doDrain)
 	{
-		if(getReactor() != null)
+		if(maxDrain > 0 && getReactor() != null)
 		{
 			return getReactor().getSteamTank().drain(maxDrain, doDrain);
 		}
@@ -195,15 +204,9 @@ public class TileEntityReactorPort extends TileEntityReactorBlock implements IFl
 	@Override
 	public GasStack drawGas(ForgeDirection side, int amount, boolean doTransfer)
 	{
-		if(getReactor() != null)
-		{
-			if(getReactor().getSteamTank().getFluidAmount() > 0)
-			{
-				return new GasStack(GasRegistry.getGas("steam"), getReactor().getSteamTank().drain(amount, doTransfer).amount);
-			}
-		}
-
-		return null;
+		Gas steam = GasRegistry.getGas("steam");
+		FluidStack drained = steam == null ? null : drain(side, amount, doTransfer);
+		return drained == null ? null : new GasStack(steam, drained.amount);
 	}
 
 	@Override
@@ -221,7 +224,7 @@ public class TileEntityReactorPort extends TileEntityReactorBlock implements IFl
 	@Override
 	public boolean canDrawGas(ForgeDirection side, Gas type)
 	{
-		return (type == GasRegistry.getGas("steam"));
+		return getReactor() != null && type != null && type == GasRegistry.getGas("steam");
 	}
 
 	@Override

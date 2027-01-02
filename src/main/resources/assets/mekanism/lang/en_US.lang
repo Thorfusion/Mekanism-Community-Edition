@@ -2,6 +2,8 @@
 //MEKANISM//
 //********//
 
+mekanism.disconnect.gasRegistry=Mekanism gas IDs differ from the server. Match the server's mods and AdditionalRotaryFluids in MekanismCE.cfg, then restart Minecraft.
+
 //Items
 tile.ObsidianTNT.name=Obsidian TNT
 item.EnrichedAlloy.name=Enriched Alloy
@@ -344,6 +346,23 @@ gas.fuel=Vaporized Fuel
 gas.oil=Vaporized Oil
 
 //Fluids
+fluid.dirty_iron_slurry=Dirty Iron Slurry
+fluid.clean_iron_slurry=Clean Iron Slurry
+fluid.dirty_gold_slurry=Dirty Gold Slurry
+fluid.clean_gold_slurry=Clean Gold Slurry
+fluid.dirty_osmium_slurry=Dirty Osmium Slurry
+fluid.clean_osmium_slurry=Clean Osmium Slurry
+fluid.dirty_copper_slurry=Dirty Copper Slurry
+fluid.clean_copper_slurry=Clean Copper Slurry
+fluid.dirty_tin_slurry=Dirty Tin Slurry
+fluid.clean_tin_slurry=Clean Tin Slurry
+fluid.dirty_silver_slurry=Dirty Silver Slurry
+fluid.clean_silver_slurry=Clean Silver Slurry
+fluid.dirty_lead_slurry=Dirty Lead Slurry
+fluid.clean_lead_slurry=Clean Lead Slurry
+fluid.dirty_platinum_slurry=Dirty Platinum Slurry
+fluid.clean_platinum_slurry=Clean Platinum Slurry
+fluid.methane=Liquid Methane
 fluid.hydrogen=Liquid Hydrogen
 fluid.oxygen=Liquid Oxygen
 fluid.chlorine=Liquid Chlorine
@@ -399,9 +418,9 @@ update.outdated=Using outdated version on one or more modules
 
 //Upgrades
 upgrade.energy=Energy
-upgrade.energy.desc=Increases energy efficiency and capacity of machinery.
+upgrade.energy.desc=Increases machine energy efficiency and capacity. Boosts power output from solar and wind generators.
 upgrade.speed=Speed
-upgrade.speed.desc=Increases speed of machinery.
+upgrade.speed.desc=Speeds up machinery. Fuel-burning generators consume more fuel per tick to produce more power.
 upgrade.filter=Filter
 upgrade.filter.desc=A filter that separates heavy water from regular water.
 upgrade.gas=Gas
@@ -568,6 +587,8 @@ gui.temp=Temp
 gui.usage=Usage
 gui.transferred=Transferred
 gui.dissipated=Dissipated
+gui.networkHeatTransfer=Network transfer
+gui.networkHeatLoss=Network loss
 gui.boilRate=Boil Rate
 gui.maxBoil=Max Boil
 gui.coolantRate=Coolant Rate
@@ -622,7 +643,7 @@ gui.configuration.side=Side Config
 gui.configuration.transporter=Transporter Config
 gui.configuration.strictInput=Strict Input
 
-gui.rotaryCondensentrator.toggleOperation=Toggle operation
+gui.rotaryCondensentrator.toggleOperation=Switch between gas to fluid and fluid to gas
 
 gui.factory.secondaryEnergy=Secondary energy
 gui.factory.autoSort=Auto-sort
@@ -858,7 +879,37 @@ tooltip.ElectricPump=An advanced, upgradeable pump, capable of extracting any ty
 tooltip.PersonalChest=A 54-slot chest that can be opened anywhere- even from your own inventory.
 tooltip.Chargepad=A universal chargepad that can charge any energized item from any mod.
 tooltip.LogisticalSorter=A filter-based, advanced sorting machine that can auto-eject specified items out of and into adjacent inventories and Logistical Transporters.
-tooltip.RotaryCondensentrator=A machine capable of converting gasses into their fluid form and vice versa.
+tooltip.RotaryCondensentrator=Switch modes with the top-left button. Use the left port for gas and the right port for fluid.
+tooltip.rotaryConversion=Converts gases to fluids and back.
+
+guide.mekanism.title=Machine Uses
+guide.mekanism.pipe=Moves fluids. Holds %d mB per pipe. Set the source end to Pull with a Configurator for up to %d mB/t.
+guide.mekanism.tube=Moves gases. Holds %d mB per tube. Set the source end to Pull with a Configurator for up to %d mB/t.
+guide.mekanism.fluidTank=Connect Mechanical Pipes or sneak-right-click with a Configurator to toggle output below the tank.
+guide.mekanism.gasTank=Connect Pressurized Tubes. Set an output side and enable auto-eject to send gas out.
+guide.mekanism.chemicalTank=Stores one chemical at a time. Choose an output side and enable auto-eject to transfer it.
+guide.mekanism.dynamicTank=Build a hollow tank and connect Mechanical Pipes to a Dynamic Valve to move fluid in or out.
+guide.mekanism.boiler=Feed water through a Boiler Valve. Supply heat and send the steam to an Industrial Turbine.
+guide.mekanism.boiler.sodium=Feed superheated sodium into the boiler. Return the cooled sodium to the fission reactor.
+guide.mekanism.fission.fuel=Supply fissile fuel through a reactor port. Keep coolant flowing and extract the waste.
+guide.mekanism.fission.water=Use water to cool a running fission reactor. Send the steam to an Industrial Turbine.
+guide.mekanism.fission.sodium=Use sodium to cool a running fission reactor. Send the hot sodium to a Thermoelectric Boiler.
+guide.mekanism.sps=Feed polonium into an SPS Port and power the Supercharged Coils to produce antimatter.
+guide.mekanism.wasteBarrel=Store radioactive waste in a barrel. Avoid breaking a filled barrel to prevent radiation.
+guide.mekanism.fusion.steam=Feed water to a running fusion reactor through a port. Pipe the steam to an Industrial Turbine.
+guide.mekanism.solar=Give the panels a clear view of the sky. They generate power during the day.
+guide.mekanism.wind=Place the turbine high up with a clear view of the sky. Output depends on height and dimension.
+guide.mekanism.heavyWater.separator=Use a Filter Upgrade while separating water. Each operation has a 1 in %d chance to collect heavy water.
+guide.mekanism.heavyWater.pump=Pump water with a Filter Upgrade to collect heavy water. Separate it to make deuterium.
+guide.mekanism.fusion.start=Fill a Hohlraum with D-T Fuel and place it in the Fusion Reactor Controller before ignition.
+guide.mekanism.fusion.separate=Supply equal parts deuterium and tritium to the reactor ports. Set the injection rate in the controller.
+guide.mekanism.fusion.mixed=Feed D-T Fuel through a reactor port. Pre-mixed fuel burns as it arrives.
+guide.mekanism.heat=Pipe lava in or burn fuel for power. Lava next to the generator also provides passive heat.
+guide.mekanism.steam=Pipe steam into an Industrial Turbine through a Turbine Valve.
+guide.mekanism.bio=Feed this gas to the Bio-Generator through a Pressurized Tube.
+guide.mekanism.bio.legacy=The original biofuel cycle accepts solid Bio Fuel or liquid bioethanol.
+guide.mekanism.gas=Supply this gas to a Gas-Burning Generator to produce power.
+
 tooltip.ChemicalInjectionChamber=An elite machine capable of processing ores into four shards, serving as the initial stage of 400% ore processing.
 tooltip.ElectrolyticSeparator=A machine that uses the process of electrolysis to split apart a certain gas into two different gasses.
 tooltip.PrecisionSawmill=A machine used to process logs and other wood-based items more efficiently, as well as to obtain sawdust.

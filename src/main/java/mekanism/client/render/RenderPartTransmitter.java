@@ -14,14 +14,12 @@ import codechicken.lib.vec.Translation;
 import codechicken.lib.vec.Vector3;
 import cpw.mods.fml.relauncher.Side;
 import cpw.mods.fml.relauncher.SideOnly;
-import mekanism.api.Coord4D;
 import mekanism.api.EnumColor;
 import mekanism.api.MekanismConfig.mekce_client;
 import mekanism.client.model.ModelTransporterBox;
 import mekanism.client.render.MekanismRenderer.DisplayInteger;
 import mekanism.client.render.MekanismRenderer.Model3D;
 import mekanism.common.content.transporter.TransporterStack;
-import mekanism.common.item.ItemConfigurator;
 import mekanism.common.multipart.*;
 import mekanism.common.multipart.PartSidedPipe.ConnectionType;
 import mekanism.common.multipart.TransmitterType.Size;
@@ -34,15 +32,9 @@ import net.minecraft.client.renderer.entity.RenderManager;
 import net.minecraft.client.renderer.texture.IIconRegister;
 import net.minecraft.entity.Entity;
 import net.minecraft.entity.item.EntityItem;
-import net.minecraft.entity.player.EntityPlayer;
 import net.minecraft.init.Blocks;
-import net.minecraft.init.Items;
 import net.minecraft.item.ItemBlock;
-import net.minecraft.item.ItemStack;
 import net.minecraft.util.IIcon;
-import net.minecraft.util.MathHelper;
-import net.minecraft.util.MovingObjectPosition;
-import net.minecraft.world.World;
 import net.minecraftforge.common.util.ForgeDirection;
 import net.minecraftforge.fluids.Fluid;
 import org.lwjgl.opengl.GL11;
@@ -68,7 +60,7 @@ public class RenderPartTransmitter implements IIconSelfRegister
 	private ModelTransporterBox modelBox = new ModelTransporterBox();
 
 	private HashMap<ForgeDirection, HashMap<Fluid, DisplayInteger[]>> cachedLiquids = new HashMap<ForgeDirection, HashMap<Fluid, DisplayInteger[]>>();
-	private HashMap<ForgeDirection, HashMap<Integer, DisplayInteger>> cachedOverlays = new HashMap<ForgeDirection, HashMap<Integer, DisplayInteger>>();
+
 	private DisplayInteger[] cachedEnergy = new DisplayInteger[1 << 16];
 	private int[] cachedEnergyKeys = new int[MAX_CACHED_ENERGY_MODELS];
 	private int cachedEnergyCount = 0;
@@ -184,6 +176,11 @@ public class RenderPartTransmitter implements IIconSelfRegister
 
 	public void renderContents(PartLogisticalTransporter transporter, float partialTick, Vector3 vec)
 	{
+		if (transporter.getTransmitter().transit.isEmpty())
+		{
+			return;
+		}
+
 		GL11.glPushMatrix();
 
 		entityItem.age = 0;
@@ -218,44 +215,6 @@ public class RenderPartTransmitter implements IIconSelfRegister
 					modelBox.render(0.0625F);
 					MekanismRenderer.glowOff();
 					GL11.glPopMatrix();
-				}
-			}
-		}
-
-		if(transporter instanceof PartDiversionTransporter)
-		{
-			EntityPlayer player = mc.thePlayer;
-			World world = mc.thePlayer.worldObj;
-			ItemStack itemStack = player.getCurrentEquippedItem();
-			MovingObjectPosition pos = player.rayTrace(8.0D, 1.0F);
-
-			if(pos != null && itemStack != null && itemStack.getItem() instanceof ItemConfigurator)
-			{
-				int xPos = MathHelper.floor_double(pos.blockX);
-				int yPos = MathHelper.floor_double(pos.blockY);
-				int zPos = MathHelper.floor_double(pos.blockZ);
-
-				Coord4D obj = new Coord4D(xPos, yPos, zPos, transporter.world().provider.dimensionId);
-
-				if(obj.equals(Coord4D.get(transporter.tile())))
-				{
-					int mode = ((PartDiversionTransporter)transporter).modes[pos.sideHit];
-					ForgeDirection side = ForgeDirection.getOrientation(pos.sideHit);
-
-					pushTransporter();
-					try {
-						GL11.glColor4f(1.0F, 1.0F, 1.0F, 0.8F);
-
-						CCRenderState.changeTexture(mode == 0 ? MekanismRenderer.getItemsTexture() : MekanismRenderer.getBlocksTexture());
-						GL11.glTranslatef((float)vec.x, (float)vec.y, (float)vec.z);
-						GL11.glScalef(0.5F, 0.5F, 0.5F);
-						GL11.glTranslatef(0.5F, 0.5F, 0.5F);
-
-						int display = getOverlayDisplay(world, side, mode).display;
-						GL11.glCallList(display);
-					} finally {
-						popTransporter();
-					}
 				}
 			}
 		}
@@ -766,148 +725,10 @@ public class RenderPartTransmitter implements IIconSelfRegister
 		return 0;
 	}
 
-	private void popTransporter()
-	{
-		MekanismRenderer.blendOff();
-		MekanismRenderer.glowOff();
-		GL11.glPopAttrib();
-		GL11.glPopMatrix();
-	}
-
-	private void pushTransporter()
-	{
-		GL11.glPushMatrix();
-		GL11.glPushAttrib(GL11.GL_ENABLE_BIT);
-		GL11.glEnable(GL11.GL_CULL_FACE);
-		GL11.glDisable(GL11.GL_LIGHTING);
-		MekanismRenderer.glowOn();
-		MekanismRenderer.blendOn();
-	}
-
-	private DisplayInteger getOverlayDisplay(World world, ForgeDirection side, int mode)
-	{
-		if(cachedOverlays.containsKey(side) && cachedOverlays.get(side).containsKey(mode))
-		{
-			return cachedOverlays.get(side).get(mode);
-		}
-
-		IIcon icon = null;
-
-		switch(mode)
-		{
-			case 0:
-				icon = Items.gunpowder.getIcon(new ItemStack(Items.gunpowder), 0);
-				break;
-			case 1:
-				icon = Blocks.redstone_torch.getIcon(0, 0);
-				break;
-			case 2:
-				icon = Blocks.unlit_redstone_torch.getIcon(0, 0);
-				break;
-		}
-
-		Model3D toReturn = new Model3D();
-		toReturn.baseBlock = Blocks.stone;
-		toReturn.setTexture(icon);
-
-		DisplayInteger display = DisplayInteger.createAndStart();
-
-		if(cachedOverlays.containsKey(side))
-		{
-			cachedOverlays.get(side).put(mode, display);
-		}
-		else {
-			HashMap<Integer, DisplayInteger> map = new HashMap<Integer, DisplayInteger>();
-			map.put(mode, display);
-			cachedOverlays.put(side, map);
-		}
-
-		switch(side)
-		{
-			case DOWN:
-			{
-				toReturn.minY = -0.01;
-				toReturn.maxY = 0;
-
-				toReturn.minX = 0;
-				toReturn.minZ = 0;
-				toReturn.maxX = 1;
-				toReturn.maxZ = 1;
-				break;
-			}
-			case UP:
-			{
-				toReturn.minY = 1;
-				toReturn.maxY = 1.01;
-
-				toReturn.minX = 0;
-				toReturn.minZ = 0;
-				toReturn.maxX = 1;
-				toReturn.maxZ = 1;
-				break;
-			}
-			case NORTH:
-			{
-				toReturn.minZ = -0.01;
-				toReturn.maxZ = 0;
-
-				toReturn.minX = 0;
-				toReturn.minY = 0;
-				toReturn.maxX = 1;
-				toReturn.maxY = 1;
-				break;
-			}
-			case SOUTH:
-			{
-				toReturn.minZ = 1;
-				toReturn.maxZ = 1.01;
-
-				toReturn.minX = 0;
-				toReturn.minY = 0;
-				toReturn.maxX = 1;
-				toReturn.maxY = 1;
-				break;
-			}
-			case WEST:
-			{
-				toReturn.minX = -0.01;
-				toReturn.maxX = 0;
-
-				toReturn.minY = 0;
-				toReturn.minZ = 0;
-				toReturn.maxY = 1;
-				toReturn.maxZ = 1;
-				break;
-			}
-			case EAST:
-			{
-				toReturn.minX = 1;
-				toReturn.maxX = 1.01;
-
-				toReturn.minY = 0;
-				toReturn.minZ = 0;
-				toReturn.maxY = 1;
-				toReturn.maxZ = 1;
-				break;
-			}
-			default:
-			{
-				break;
-			}
-		}
-
-		MekanismRenderer.renderObject(toReturn);
-		display.endList();
-
-		return display;
-	}
-
 	public void resetDisplayInts()
 	{
 		MekanismRenderer.deleteDisplayLists(cachedLiquids);
-		MekanismRenderer.deleteDisplayLists(cachedOverlays);
 		cachedLiquids.clear();
-		cachedOverlays.clear();
 		clearEnergyCache();
 	}
 }

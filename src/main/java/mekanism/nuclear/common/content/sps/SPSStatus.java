@@ -3,9 +3,10 @@ package mekanism.nuclear.common.content.sps;
 import io.netty.buffer.ByteBuf;
 import java.util.ArrayList;
 import javax.annotation.Nullable;
+import mekanism.nuclear.api.ISPS;
 
 /** Compact read-only SPS snapshot used by the GUI and renderer. */
-public final class SPSStatus
+public final class SPSStatus implements ISPS.Status
 {
     public static final SPSStatus EMPTY = new SPSStatus(false, false, null,
           null, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0);

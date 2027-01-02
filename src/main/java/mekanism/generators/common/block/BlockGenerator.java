@@ -8,17 +8,18 @@ import java.util.Random;
 import mekanism.api.Coord4D;
 import mekanism.api.MekanismConfig.client;
 import mekanism.api.MekanismConfig.general;
-import mekanism.api.energy.IEnergizedItem;
 import mekanism.common.CTMData;
 import mekanism.common.Mekanism;
 import mekanism.common.base.IActiveState;
 import mekanism.common.base.IBlockCTM;
 import mekanism.common.base.IBlockOcclusion;
 import mekanism.common.base.IBoundingBlock;
+import mekanism.common.base.IMachineGui;
 import mekanism.common.base.ISpecialBounds;
 import mekanism.common.base.ISustainedData;
 import mekanism.common.base.ISustainedInventory;
 import mekanism.common.base.ISustainedTank;
+import mekanism.common.base.IUpgradeTile;
 import mekanism.common.multiblock.IMultiblock;
 import mekanism.common.security.ISecurityItem;
 import mekanism.common.security.ISecurityTile;
@@ -33,6 +34,7 @@ import mekanism.common.util.SecurityUtils;
 import mekanism.generators.common.GeneratorsBlocks;
 import mekanism.generators.common.GeneratorsItems;
 import mekanism.generators.common.MekanismGenerators;
+import mekanism.generators.common.item.ItemBlockGenerator;
 import mekanism.generators.common.tile.TileEntityAdvancedSolarGenerator;
 import mekanism.generators.common.tile.TileEntityBioGenerator;
 import mekanism.generators.common.tile.TileEntityGasGenerator;
@@ -87,7 +89,7 @@ import cpw.mods.fml.relauncher.SideOnly;
  * @author AidanBrady
  *
  */
-public class BlockGenerator extends BlockContainer implements ISpecialBounds, IBlockCTM, IBlockOcclusion
+public class BlockGenerator extends BlockContainer implements ISpecialBounds, IBlockCTM, IBlockOcclusion, IMachineGui
 {
 	public IIcon[][] icons = new IIcon[16][16];
 	
@@ -555,7 +557,7 @@ public class BlockGenerator extends BlockContainer implements ISpecialBounds, IB
 			{
 				if(SecurityUtils.canAccess(entityplayer, tileEntity))
 				{
-					entityplayer.openGui(MekanismGenerators.instance, guiId, world, x, y, z);
+					openMachineGui(entityplayer, world, x, y, z);
 				}
 				else {
 					SecurityUtils.displayNoAccess(entityplayer);
@@ -566,6 +568,16 @@ public class BlockGenerator extends BlockContainer implements ISpecialBounds, IB
 		}
 
 		return false;
+	}
+
+	@Override
+	public void openMachineGui(EntityPlayer player, World world, int x, int y, int z)
+	{
+		GeneratorType type = GeneratorType.getFromMetadata(world.getBlockMetadata(x, y, z));
+		if(type != null && type.guiId != -1)
+		{
+			player.openGui(MekanismGenerators.instance, type.guiId, world, x, y, z);
+		}
 	}
 
 	@Override
@@ -709,10 +721,13 @@ public class BlockGenerator extends BlockContainer implements ISpecialBounds, IB
 			}
 		}
 
+		if(tileEntity instanceof IUpgradeTile)
+		{
+			((IUpgradeTile) tileEntity).getComponent().write(itemStack.stackTagCompound);
+		}
 		if(tileEntity instanceof TileEntityElectricBlock)
 		{
-			IEnergizedItem electricItem = (IEnergizedItem)itemStack.getItem();
-			electricItem.setEnergy(itemStack, ((TileEntityElectricBlock)tileEntity).electricityStored);
+			ItemBlockGenerator.saveEnergy(itemStack, ((TileEntityElectricBlock) tileEntity).getEnergy());
 		}
 
 		if(tileEntity instanceof TileEntityContainerBlock && ((TileEntityContainerBlock)tileEntity).handleInventory())
@@ -782,7 +797,7 @@ public class BlockGenerator extends BlockContainer implements ISpecialBounds, IB
 		HEAT_GENERATOR(0, "HeatGenerator", 0, 160000, TileEntityHeatGenerator.class, true),
 		SOLAR_GENERATOR(1, "SolarGenerator", 1, 96000, TileEntitySolarGenerator.class, true),
 		GAS_GENERATOR(3, "GasGenerator", 3, general.FROM_H2*100, TileEntityGasGenerator.class, true),
-		BIO_GENERATOR(4, "BioGenerator", 4, 160000, TileEntityBioGenerator.class, true),
+		BIO_GENERATOR(4, "BioGenerator", 4, 180000, TileEntityBioGenerator.class, true),
 		ADVANCED_SOLAR_GENERATOR(5, "AdvancedSolarGenerator", 1, 200000, TileEntityAdvancedSolarGenerator.class, true),
 		WIND_GENERATOR(6, "WindGenerator", 5, 200000, TileEntityWindGenerator.class, true),
 		TURBINE_ROTOR(7, "TurbineRotor", -1, -1, TileEntityTurbineRotor.class, false),

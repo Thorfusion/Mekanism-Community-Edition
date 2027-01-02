@@ -1,5 +1,6 @@
 package mekanism.ultimate.common;
 
+import cpw.mods.fml.common.Loader;
 import io.netty.buffer.ByteBuf;
 
 import java.io.File;
@@ -20,12 +21,15 @@ import mekanism.common.recipe.ShapelessMekanismRecipe;
 import mekanism.common.recipe.ShapedMekanismRecipe;
 import mekanism.common.MekanismItems;
 import mekanism.common.util.MekanismUtils;
+import mekanism.ultimate.api.UltimateAPI;
 import mekanism.ultimate.common.config.UltimateChemicalTankConfig;
 import mekanism.ultimate.common.config.UltimateGearConfig;
 import mekanism.ultimate.common.config.UltimateNutritionConfig;
+import mekanism.ultimate.common.content.chemical.UltimateChemicalRegistry;
 import mekanism.ultimate.common.gear.ArmoredFreeRunnersHandler;
 import mekanism.ultimate.common.gear.HDPEElytraTickHandler;
 import mekanism.ultimate.common.integration.EtFuturumElytraCompat;
+import mekanism.ultimate.common.integration.UltimateWailaData;
 import mekanism.ultimate.common.integration.mekanism.DynamicTankChemicalIntegration;
 import mekanism.ultimate.common.item.ItemBlockChemicalTank;
 import mekanism.ultimate.common.item.ItemBlockUltimateFactory;
@@ -50,6 +54,7 @@ import cpw.mods.fml.common.Mod.EventHandler;
 import cpw.mods.fml.common.Mod.Instance;
 import cpw.mods.fml.common.SidedProxy;
 import cpw.mods.fml.common.event.FMLInitializationEvent;
+import cpw.mods.fml.common.event.FMLPostInitializationEvent;
 import cpw.mods.fml.common.event.FMLPreInitializationEvent;
 import cpw.mods.fml.common.network.NetworkRegistry;
 import cpw.mods.fml.common.network.simpleimpl.SimpleNetworkWrapper;
@@ -132,7 +137,12 @@ public class MekanismUltimate implements IModule
         FMLCommonHandler.instance().bus().register(
               HDPEElytraTickHandler.INSTANCE);
         Mekanism.modulesLoaded.add(this);
+        if (Loader.isModLoaded("Waila"))
+        {
+            UltimateWailaData.register();
+        }
         UltimatePigmentRecipes.registerDefaults();
+        UltimateAPI.install(UltimateChemicalRegistry.INSTANCE);
         addRecipes();
         if (EtFuturumElytraCompat.isAvailable())
         {
@@ -140,6 +150,26 @@ public class MekanismUltimate implements IModule
                   "Enabled Et Futurum Requiem Elytra integration.");
         }
         Mekanism.logger.info("Loaded MekanismUltimate module.");
+    }
+
+    @EventHandler
+    public void addAlarmRecipe(FMLPostInitializationEvent event)
+    {
+        if (OreDictionary.getOres("ingotLead").isEmpty())
+        {
+            return;
+        }
+        CraftingManager.getInstance().getRecipeList().add(
+              new ShapedMekanismRecipe(
+                    new ItemStack(UltimateBlocks.IndustrialAlarm),
+                    new Object[] {
+                          "III", "C#C", "III",
+                          Character.valueOf('I'), "ingotLead",
+                          Character.valueOf('C'),
+                                MekanismUtils.getControlCircuit(
+                                      BaseTier.BASIC),
+                          Character.valueOf('#'), Blocks.redstone_lamp
+                    }));
     }
 
     private void addRecipes()
@@ -229,24 +259,13 @@ public class MekanismUltimate implements IModule
               new ShapedMekanismRecipe(
                     new ItemStack(UltimateBlocks.PersonalBarrel),
                     new Object[] {
-                          "SGS", "PCP", "SSS",
+                          "SSS", "PCP", "SGS",
                           Character.valueOf('S'), "ingotSteel",
                           Character.valueOf('G'), "blockGlass",
                           Character.valueOf('P'), "chestWood",
                           Character.valueOf('C'),
                                 MekanismUtils.getControlCircuit(
                                       BaseTier.BASIC)
-                    }));
-        CraftingManager.getInstance().getRecipeList().add(
-              new ShapedMekanismRecipe(
-                    new ItemStack(UltimateBlocks.IndustrialAlarm),
-                    new Object[] {
-                          "III", "C#C", "III",
-                          Character.valueOf('I'), "ingotLead",
-                          Character.valueOf('C'),
-                                MekanismUtils.getControlCircuit(
-                                      BaseTier.BASIC),
-                          Character.valueOf('#'), Blocks.redstone_lamp
                     }));
         if (UltimateConfig.enableDimensionalStabilizerRecipe)
         {
@@ -284,7 +303,7 @@ public class MekanismUltimate implements IModule
               new ShapedMekanismRecipe(
                     new ItemStack(UltimateBlocks.BasicChemicalTank),
                     new Object[] {
-                          "AOA", "O O", "AOA",
+                          "OAO", "A A", "OAO",
                           Character.valueOf('A'), "alloyBasic",
                           Character.valueOf('O'), "ingotOsmium"
                     }));

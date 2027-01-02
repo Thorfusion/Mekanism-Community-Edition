@@ -5,8 +5,6 @@ import io.netty.buffer.ByteBuf;
 import java.util.ArrayList;
 
 import mekanism.api.Coord4D;
-import mekanism.api.MekanismConfig.general;
-import mekanism.api.MekanismConfig.generators;
 import mekanism.api.Range4D;
 import mekanism.api.energy.IStrictEnergyStorage;
 import mekanism.common.Mekanism;
@@ -59,25 +57,22 @@ public class TileEntityTurbineCasing extends TileEntityMultiblock<SynchronizedTu
 					structure.newSteamInput = 0;
 					
 					int stored = structure.fluidStored != null ? structure.fluidStored.amount : 0;
-					double proportion = (double)stored/(double)structure.getFluidCapacity();
+					double proportion = Math.min(1, (double)stored / structure.getFluidCapacity());
 					double flowRate = 0;
 					
 					if(stored > 0 && getEnergy() < structure.getEnergyCapacity())
 					{
-						double energyMultiplier = (general.maxEnergyPerSteam/TurbineUpdateProtocol.MAX_BLADES)*Math.min(structure.blades, structure.coils*generators.turbineBladesPerCoil);
-						double rate = structure.lowerVolume*(structure.getDispersers()*generators.turbineDisperserGasFlow);						
-						rate = Math.min(rate, structure.vents*generators.turbineVentGasFlow);
-						
-						double origRate = rate;
-						
-						rate = Math.min(Math.min(stored, rate), (getMaxEnergy()-getEnergy())/energyMultiplier)*proportion;
-						
-						flowRate = rate/origRate;
-						setEnergy(getEnergy()+((int)rate)*energyMultiplier);
-						
-						structure.fluidStored.amount -= rate;
-						structure.clientFlow = (int)rate;
-						structure.flowRemaining = Math.min((int)rate, structure.condensers*generators.condenserRate);
+						double energyMultiplier = structure.getEnergyPerSteam();
+						double maxRate = structure.getMaxFlow();
+						int available = (int)Math.min(Math.min(stored, maxRate), (getMaxEnergy()-getEnergy())/energyMultiplier);
+						// Round once, including the final mB, so steam use, power and condensate agree.
+						int flow = (int)Math.ceil(available * proportion);
+						flowRate = maxRate > 0 ? flow/maxRate : 0;
+						setEnergy(getEnergy()+flow*energyMultiplier);
+
+						structure.fluidStored.amount -= flow;
+						structure.clientFlow = flow;
+						structure.flowRemaining = Math.min(flow, structure.getCondensateCapacity());
 						
 						if(structure.fluidStored.amount == 0)
 						{
@@ -99,22 +94,20 @@ public class TileEntityTurbineCasing extends TileEntityMultiblock<SynchronizedTu
 					}
 					
 					float newRotation = (float)flowRate;
-					boolean needsRotationUpdate = false;
-					
-					if(Math.abs(newRotation-structure.clientRotation) > SynchronizedTurbineData.ROTATION_THRESHOLD)
+					boolean runningChanged = (newRotation > 0) != (structure.clientRotation > 0);
+					if(runningChanged || Math.abs(newRotation - structure.clientRotation) > SynchronizedTurbineData.ROTATION_THRESHOLD
+						  || structure.needsRenderUpdate())
 					{
 						structure.clientRotation = newRotation;
-						needsRotationUpdate = true;
-					}
-					
-					if(structure.needsRenderUpdate() || needsRotationUpdate)
-					{
 						sendPacketToRenderer();
 					}
-					
 					structure.prevFluid = structure.fluidStored != null ? structure.fluidStored.copy() : null;
 				}
 			}
+		}
+		else if(clientHasStructure && isRendering && structure != null)
+		{
+			structure.tickRotor();
 		}
 	}
 	
@@ -169,7 +162,7 @@ public class TileEntityTurbineCasing extends TileEntityMultiblock<SynchronizedTu
 			return 0;
 		}
 
-		return structure.fluidStored.amount*i / structure.getFluidCapacity();
+		return (int)((long)structure.fluidStored.amount*i / structure.getFluidCapacity());
 	}
 	
 	@Override
@@ -260,7 +253,6 @@ public class TileEntityTurbineCasing extends TileEntityMultiblock<SynchronizedTu
 					structure.complex = Coord4D.read(dataStream);
 					
 					structure.clientRotation = dataStream.readFloat();
-					SynchronizedTurbineData.clientRotationMap.put(structure.inventoryID, structure.clientRotation);
 				}
 			}
 		}

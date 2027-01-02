@@ -1,13 +1,11 @@
 package mekanism.client.nei;
 
-import codechicken.lib.gui.GuiDraw;
-import codechicken.nei.NEIClientConfig;
 import codechicken.nei.NEIServerUtils;
 import codechicken.nei.PositionedStack;
-import codechicken.nei.recipe.GuiRecipe;
 import codechicken.nei.recipe.TemplateRecipeHandler;
 import mekanism.api.gas.Gas;
 import mekanism.api.gas.GasStack;
+import mekanism.api.gas.IGasItem;
 import mekanism.client.gui.element.GuiElement;
 import mekanism.client.gui.element.GuiPowerBar;
 import mekanism.client.gui.element.GuiPowerBar.IPowerInfoHandler;
@@ -17,18 +15,19 @@ import mekanism.client.gui.element.GuiProgress.ProgressBar;
 import mekanism.client.gui.element.GuiSlot;
 import mekanism.client.gui.element.GuiSlot.SlotOverlay;
 import mekanism.client.gui.element.GuiSlot.SlotType;
-import mekanism.common.ObfuscatedNames;
 import mekanism.common.recipe.inputs.AdvancedMachineInput;
 import mekanism.common.recipe.machines.AdvancedMachineRecipe;
 import mekanism.common.util.MekanismUtils;
 import mekanism.common.util.MekanismUtils.ResourceType;
-import net.minecraft.client.gui.inventory.GuiContainer;
 import net.minecraft.item.ItemStack;
 import org.lwjgl.opengl.GL11;
 
 import java.awt.*;
 import java.util.Collection;
+import java.util.Collections;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 
 import static codechicken.lib.gui.GuiDraw.changeTexture;
 import static codechicken.lib.gui.GuiDraw.drawTexturedModalRect;
@@ -144,11 +143,12 @@ public abstract class AdvancedMachineRecipeHandler extends BaseRecipeHandler
 	@Override
 	public void loadUsageRecipes(String inputId, Object... ingredients)
 	{
-		if(inputId.equals("gas") && ingredients.length == 1 && ingredients[0] instanceof GasStack)
+		GasStack gas = lookupGas(inputId, ingredients);
+		if(gas != null)
 		{
 			for(AdvancedMachineRecipe<?> irecipe : getRecipes())
 			{
-				if(irecipe.getInput().gasType == ((GasStack)ingredients[0]).getGas())
+				if(irecipe.getInput().gasType == gas.getGas())
 				{
 					arecipes.add(new CachedIORecipe(irecipe, getFuelStacks(irecipe.getInput().gasType)));
 				}
@@ -162,102 +162,34 @@ public abstract class AdvancedMachineRecipeHandler extends BaseRecipeHandler
 	@Override
 	public void loadUsageRecipes(ItemStack ingredient)
 	{
+		Map<Gas, List<ItemStack>> fuels = new HashMap<>();
 		for(AdvancedMachineRecipe<?> irecipe : getRecipes())
 		{
+			List<ItemStack> stacks = fuels.computeIfAbsent(irecipe.getInput().gasType, this::getFuelStacks);
 			if(NEIServerUtils.areStacksSameTypeCrafting(irecipe.getInput().itemStack, ingredient))
 			{
-				arecipes.add(new CachedIORecipe(irecipe, getFuelStacks(irecipe.getInput().gasType)));
+				arecipes.add(new CachedIORecipe(irecipe, stacks));
+			}
+			else if(!(ingredient.getItem() instanceof IGasItem))
+			{
+				// Tanks are matched by their actual contents in BaseRecipeHandler.
+				for(ItemStack fuel : stacks)
+				{
+					if(NEIServerUtils.areStacksSameTypeCrafting(fuel, ingredient))
+					{
+						arecipes.add(new CachedIORecipe(irecipe, Collections.singletonList(fuel)));
+						break;
+					}
+				}
 			}
 		}
 	}
 
 	@Override
-	protected void addRecipeTooltips(GuiRecipe gui, List<String> currenttip, int recipe)
+	protected void findGauge(int recipe, GaugeHit hit)
 	{
-		Point point = GuiDraw.getMousePosition();
-		Point offset = gui.getRecipePosition(recipe);
-
-		int xAxis = point.x-(Integer)MekanismUtils.getPrivateValue(gui, GuiContainer.class, ObfuscatedNames.GuiContainer_guiLeft)-offset.x;
-		int yAxis = point.y-(Integer)MekanismUtils.getPrivateValue(gui, GuiContainer.class, ObfuscatedNames.GuiContainer_guiTop)-offset.y;
-
-		if(xAxis >= 45 && xAxis <= 51 && yAxis >= 33 && yAxis <= 45)
-		{
-			currenttip.add(((CachedIORecipe)arecipes.get(recipe)).input.gasType.getLocalizedName());
-		}
-	}
-
-	@Override
-	public boolean keyTyped(GuiRecipe gui, char keyChar, int keyCode, int recipe)
-	{
-		Point point = GuiDraw.getMousePosition();
-		Point offset = gui.getRecipePosition(recipe);
-
-		int xAxis = point.x-(Integer)MekanismUtils.getPrivateValue(gui, GuiContainer.class, ObfuscatedNames.GuiContainer_guiLeft)-offset.x;
-		int yAxis = point.y-(Integer)MekanismUtils.getPrivateValue(gui, GuiContainer.class, ObfuscatedNames.GuiContainer_guiTop)-offset.y;
-
-		GasStack stack = null;
-
-		if(xAxis >= 45 && xAxis <= 51 && yAxis >= 33 && yAxis <= 45)
-		{
-			stack = new GasStack(((CachedIORecipe)arecipes.get(recipe)).input.gasType, 1);
-		}
-
-		if(stack != null)
-		{
-			if(keyCode == NEIClientConfig.getKeyBinding("gui.recipe"))
-			{
-				if(doGasLookup(stack, false))
-				{
-					return true;
-				}
-			}
-			else if(keyCode == NEIClientConfig.getKeyBinding("gui.usage"))
-			{
-				if(doGasLookup(stack, true))
-				{
-					return true;
-				}
-			}
-		}
-
-		return super.keyTyped(gui, keyChar, keyCode, recipe);
-	}
-
-	@Override
-	public boolean mouseClicked(GuiRecipe gui, int button, int recipe)
-	{
-		Point point = GuiDraw.getMousePosition();
-		Point offset = gui.getRecipePosition(recipe);
-
-		int xAxis = point.x-(Integer)MekanismUtils.getPrivateValue(gui, GuiContainer.class, ObfuscatedNames.GuiContainer_guiLeft)-offset.x;
-		int yAxis = point.y-(Integer)MekanismUtils.getPrivateValue(gui, GuiContainer.class, ObfuscatedNames.GuiContainer_guiTop)-offset.y;
-
-		GasStack stack = null;
-
-		if(xAxis >= 45 && xAxis <= 51 && yAxis >= 33 && yAxis <= 45)
-		{
-			stack = new GasStack(((CachedIORecipe)arecipes.get(recipe)).input.gasType, 1);
-		}
-
-		if(stack != null)
-		{
-			if(button == 0)
-			{
-				if(doGasLookup(stack, false))
-				{
-					return true;
-				}
-			}
-			else if(button == 1)
-			{
-				if(doGasLookup(stack, true))
-				{
-					return true;
-				}
-			}
-		}
-
-		return super.mouseClicked(gui, button, recipe);
+		CachedIORecipe cached = (CachedIORecipe)arecipes.get(recipe);
+		hit.gas(45, 32, 6, 12, new GasStack(cached.input.gasType, 1));
 	}
 
 	public class CachedIORecipe extends TemplateRecipeHandler.CachedRecipe
@@ -283,7 +215,7 @@ public abstract class AdvancedMachineRecipeHandler extends BaseRecipeHandler
 		@Override
 		public PositionedStack getOtherStack()
 		{
-			return new PositionedStack(fuelStacks.get(cycleticks/40 % fuelStacks.size()), 40, 48);
+			return fuelStacks.isEmpty() ? null : new PositionedStack(fuelStacks.get(cycleticks/40 % fuelStacks.size()), 40, 48);
 		}
 
 		public CachedIORecipe(AdvancedMachineInput adv, ItemStack output, List<ItemStack> fuels)

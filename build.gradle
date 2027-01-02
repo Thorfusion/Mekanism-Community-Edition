@@ -96,8 +96,6 @@ repositories {
 }
 
 dependencies {
-    testImplementation 'junit:junit:4.13.2'
-
     if (codeChickenVariant == 'gtnh') {
         // Current GTNH CodeChickenCore contains the codechicken.lib API. Adding
         // GTNH CodeChickenLib separately would put duplicate classes on the
@@ -152,6 +150,13 @@ minecraft {
 tasks.named('processResources') {
     exclude 'mcmod.info'
     exclude '**/*.blend*'
+
+    // AOBD 2.9.2 looks up both animated ore textures without the liquid/ prefix.
+    def blockTextures = 'assets/mekanism/textures/blocks'
+    from("src/main/resources/${blockTextures}/liquid") {
+        include 'LiquidOre.png', 'LiquidOre.png.mcmeta', 'LiquidCleanOre.png', 'LiquidCleanOre.png.mcmeta'
+        into blockTextures
+    }
 }
 
 def artifactOutputDir = layout.projectDirectory.dir('output')
@@ -165,7 +170,7 @@ tasks.register('coreJar', Jar) {
     archiveClassifier.set('Core')
     destinationDirectory.set(artifactOutputDir)
     from('etc/core') {
-        include '*.info'
+        include 'mcmod.info'
         expand 'version': mod_version, 'mc_version': minecraft_version, 'fmp_version': FMP_version
     }
     from(reobfuscatedContents) {
@@ -183,7 +188,7 @@ tasks.register('alltJar', Jar) {
     archiveClassifier.set('ALL')
     destinationDirectory.set(artifactOutputDir)
     from('etc/all') {
-        include '*.info'
+        include 'mcmod.info'
         expand 'version': mod_version, 'mc_version': minecraft_version, 'fmp_version': FMP_version
     }
     from(reobfuscatedContents) {
@@ -278,11 +283,23 @@ tasks.register('mekasuitJar', Jar) {
     }
 }
 
+def apiSources = copySpec {
+    from sourceSets.main.java.srcDirs
+    include 'mekanism/api/**', 'mekanism/*/api/**'
+    // These types appear in the public DefenseTech interfaces.
+    include 'mekanism/defense/common/Vector2.java', 'mekanism/defense/client/model/missile/ModelMissileBase.java'
+    eachFile { entry ->
+        // DefenseTech sources live under mekanism/ but use the defense package.
+        if (entry.path.startsWith('mekanism/defense/')) {
+            entry.path = entry.path.substring('mekanism/'.length())
+        }
+    }
+}
+
 tasks.register('MDKZip', Zip) {
     archiveClassifier.set('MDK')
     destinationDirectory.set(artifactOutputDir)
-    from sourceSets.main.java.srcDirs
-    include 'mekanism/api/**'
+    with apiSources
 }
 
 tasks.register('devJar', Jar) {
@@ -291,7 +308,7 @@ tasks.register('devJar', Jar) {
     destinationDirectory.set(artifactOutputDir)
     from sourceSets.main.java.srcDirs
     from('etc/all') {
-        include '*.info'
+        include 'mcmod.info'
         expand 'version': mod_version, 'mc_version': minecraft_version, 'fmp_version': FMP_version
     }
     from(reobfuscatedContents) {
@@ -303,9 +320,11 @@ tasks.register('apiJar', Jar) {
     dependsOn tasks.named('classes')
     archiveClassifier.set('API')
     destinationDirectory.set(artifactOutputDir)
-    from sourceSets.main.java.srcDirs
-    from sourceSets.main.output
-    include 'mekanism/api/**', 'defense/api/**'
+    with apiSources
+    from(sourceSets.main.output) {
+        include 'mekanism/api/**', 'mekanism/*/api/**', 'defense/api/**'
+        include 'defense/common/Vector2.class', 'defense/client/model/missile/ModelMissileBase.class'
+    }
 }
 
 def distributionArtifacts = [

@@ -272,29 +272,18 @@ public class TileEntityFormulaicAssemblicator extends TileEntityElectricBlock im
 					if(stack.stackSize == 0 && stack.getItem().hasContainerItem(stack))
 					{
 						ItemStack container = stack.getItem().getContainerItem(stack);
+						if(container == null || (container.isItemStackDamageable() && container.getItemDamage() > container.getMaxDamage()))
+						{
+							continue;
+						}
 
-	                    if(container != null && container.isItemStackDamageable() && container.getItemDamage() > container.getMaxDamage())
-	                    {
-	                    	container = null;
-	                    }
-
-	                    if(container != null && !stack.getItem().doesContainerItemLeaveCraftingGrid(stack))
-	                    {
-	                    	if(!stack.getItem().doesContainerItemLeaveCraftingGrid(stack))
-	                    	{
-	                    		inventory[i] = container.copy();
-	                    	}
-	                    	else {
-	                    		boolean move = tryMoveToOutput(container.copy(), false);
-	                    		
-	                    		if(move)
-	                    		{
-	                    			tryMoveToOutput(container.copy(), true);
-	                    		}
-	                    		
-	                    		inventory[i] = move ? null : container.copy();
-	                    	}
-	                    }
+						if(stack.getItem().doesContainerItemLeaveCraftingGrid(stack) && tryMoveToOutput(container, false))
+						{
+							tryMoveToOutput(container, true);
+						}
+						else {
+							inventory[i] = container.copy();
+						}
 					}
 				}
 			}

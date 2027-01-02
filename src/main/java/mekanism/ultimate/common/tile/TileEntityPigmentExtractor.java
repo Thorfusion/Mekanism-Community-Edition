@@ -3,6 +3,8 @@ package mekanism.ultimate.common.tile;
 import io.netty.buffer.ByteBuf;
 import java.util.ArrayList;
 import javax.annotation.Nullable;
+import mekanism.api.computer.ComputerMethods;
+import mekanism.api.computer.IComputerMonitor;
 import mekanism.common.base.IUpgradeItem;
 import mekanism.common.util.ChargeUtils;
 import mekanism.common.util.MekanismUtils;
@@ -11,6 +13,8 @@ import mekanism.ultimate.api.chemical.IChemicalStackCE;
 import mekanism.ultimate.api.chemical.IChemicalTankCE;
 import mekanism.ultimate.api.chemical.IChemicalTypeCE;
 import mekanism.ultimate.common.content.chemical.LongChemicalTank;
+import mekanism.ultimate.common.content.chemical.SidedChemicalTank;
+import mekanism.ultimate.common.content.chemical.UltimateChemicalRegistry;
 import mekanism.ultimate.common.recipe.UltimatePigmentRecipes;
 import mekanism.ultimate.common.recipe.type.ItemToChemicalRecipeCE;
 import mekanism.ultimate.common.util.ChemicalTransferUtilsCE;
@@ -20,7 +24,7 @@ import net.minecraftforge.common.util.ForgeDirection;
 
 /** Extracts a registered pigment from dyes and colored blocks. */
 public final class TileEntityPigmentExtractor
-      extends TileEntityPigmentMachine
+      extends TileEntityPigmentMachine implements IComputerMonitor
 {
     public static final int INPUT_SLOT = 0;
     public static final int OUTPUT_CONTAINER_SLOT = 1;
@@ -33,7 +37,7 @@ public final class TileEntityPigmentExtractor
     };
 
     public final LongChemicalTank outputTank =
-          new LongChemicalTank(TANK_CAPACITY, this::onTankChanged);
+          new LongChemicalTank(TANK_CAPACITY, this::onTankChanged, UltimateChemicalRegistry.INSTANCE);
 
     public TileEntityPigmentExtractor()
     {
@@ -141,7 +145,7 @@ public final class TileEntityPigmentExtractor
             throw new IndexOutOfBoundsException(
                   "Chemical tank index: " + tank);
         }
-        return outputTank;
+        return SidedChemicalTank.view(this, tank, side, outputTank);
     }
 
     @Override
@@ -238,5 +242,21 @@ public final class TileEntityPigmentExtractor
         super.getNetworkedData(data);
         addTankSnapshot(data, outputTank);
         return data;
+    }
+
+    private static final ComputerMethods<TileEntityPigmentExtractor> COMPUTER_METHODS =
+          ComputerMethods.powered(TileEntityPigmentExtractor.class, "pigment_extractor")
+                .add("isActive", tile -> tile.getActive())
+                .add("getEnergyUsage", tile -> tile.clientEnergyUsed)
+                .add("getProgress", tile -> tile.getProgress(BASE_TICKS))
+                .add("getOutputStored", tile -> tile.outputTank.getStored())
+                .add("getOutputCapacity", tile -> tile.outputTank.getCapacity())
+                .add("getOutputChemical", tile -> tile.outputTank.getChemicalName())
+                .build();
+
+    @Override
+    public ComputerMethods<TileEntityPigmentExtractor> getComputerMethods()
+    {
+        return COMPUTER_METHODS;
     }
 }
