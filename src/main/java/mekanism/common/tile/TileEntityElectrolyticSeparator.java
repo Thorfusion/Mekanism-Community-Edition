@@ -207,8 +207,9 @@ public class TileEntityElectrolyticSeparator extends TileEntityElectricBlock imp
 				clientEnergyUsed = prev - getEnergy();
 				if (operations > 0 && hasFilter() && recipe.recipeInput.ingredient.getFluid() == FluidRegistry.WATER) {
 					int chance = Math.max(1, MekanismConfig.mekce.heavyWaterChance);
-					int captured = 0;
-					for (int i = 0; i < operations; i++) {
+					int space = extraTank.getCapacity() - extraTank.getFluidAmount();
+					int captured = chance == 1 ? Math.min(operations, space) : 0;
+					for (int i = 0; chance > 1 && i < operations && captured < space; i++) {
 						if (rnd.nextInt(chance) == 0) {
 							captured++;
 						}

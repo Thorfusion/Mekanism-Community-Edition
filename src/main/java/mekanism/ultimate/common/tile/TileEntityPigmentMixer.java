@@ -76,24 +76,22 @@ public final class TileEntityPigmentMixer extends TileEntityPigmentMachine imple
               inventory[OUTPUT_CONTAINER_SLOT], outputTank, 256) > 0;
 
         int completed = 0;
-        int maxOperations = 1 << upgradeComponent.getUpgrades(
-              Upgrade.SPEED);
-        while (completed < maxOperations && getEnergy() >= energyPerTick
-              && MekanismUtils.canFunction(this))
+        if (getEnergy() >= energyPerTick && MekanismUtils.canFunction(this))
         {
-            ChemicalChemicalToChemicalRecipeCE recipe = getRecipe();
-            if (!canOperate(recipe))
+            int limit = 1 << upgradeComponent.getUpgrades(Upgrade.SPEED);
+            if (energyPerTick > 0)
             {
-                break;
+                limit = Math.min(limit, (int) (getEnergy() / energyPerTick));
             }
-            operate(recipe);
-            setEnergy(getEnergy() - energyPerTick);
-            completed++;
-            changed = true;
+            completed = mix(getRecipe(), limit, Action.EXECUTE);
         }
-
         clientEnergyUsed = completed * energyPerTick;
         setActive(completed > 0);
+        if (completed > 0)
+        {
+            setEnergy(getEnergy() - clientEnergyUsed);
+            changed = true;
+        }
         changed |= ChemicalTransferUtilsCE.emit(this, outputTank, 256) > 0;
         if (changed)
         {
@@ -110,64 +108,74 @@ public final class TileEntityPigmentMixer extends TileEntityPigmentMachine imple
               rightTank.getStack());
     }
 
-    public boolean canOperate(
-          @Nullable ChemicalChemicalToChemicalRecipeCE recipe)
+    public boolean canOperate(@Nullable ChemicalChemicalToChemicalRecipeCE recipe)
     {
-        if (recipe == null || inputAmounts(recipe) == null)
-        {
-            return false;
-        }
-        long output = recipe.getOutput().getAmount();
-        return outputTank.insert(recipe.getOutput(), Action.SIMULATE)
-              == output;
+        return mix(recipe, 1, Action.SIMULATE) != 0;
     }
 
     void operate(ChemicalChemicalToChemicalRecipeCE recipe)
     {
-        long[] amounts = inputAmounts(recipe);
-        if (amounts == null || outputTank.insert(recipe.getOutput(),
-              Action.SIMULATE) != recipe.getOutput().getAmount())
+        if (mix(recipe, 1, Action.EXECUTE) == 0)
         {
-            throw new IllegalStateException(
-                  "Pigment mixing attempted without valid inputs");
-        }
-        IChemicalStackCE left = leftTank.extract(amounts[0],
-              Action.EXECUTE);
-        IChemicalStackCE right = rightTank.extract(amounts[1],
-              Action.EXECUTE);
-        long inserted = outputTank.insert(recipe.getOutput(),
-              Action.EXECUTE);
-        if (left == null || left.getAmount() != amounts[0]
-              || right == null || right.getAmount() != amounts[1]
-              || inserted != recipe.getOutput().getAmount())
-        {
-            throw new IllegalStateException(
-                  "Pigment mixing commit diverged from simulation");
+            throw new IllegalStateException("Pigment mixing attempted without valid inputs");
         }
         markDirty();
     }
 
-    @Nullable
-    private long[] inputAmounts(
-          ChemicalChemicalToChemicalRecipeCE recipe)
+    private int mix(@Nullable ChemicalChemicalToChemicalRecipeCE recipe, int limit, Action action)
     {
+        if (recipe == null)
+        {
+            return 0;
+        }
         IChemicalStackCE left = leftTank.getStack();
         IChemicalStackCE right = rightTank.getStack();
-        if (left == null || right == null)
+        boolean normal = recipe.hasRequiredAmounts(left, right);
+        if (!normal && !recipe.hasRequiredAmounts(right, left))
         {
-            return null;
+            return 0;
         }
-        if (recipe.hasRequiredAmounts(left, right))
+        long leftAmount = normal ? recipe.getLeftInput().getAmount() : recipe.getRightInput().getAmount();
+        long rightAmount = normal ? recipe.getRightInput().getAmount() : recipe.getLeftInput().getAmount();
+        ChemicalStackCE output = recipe.getOutput();
+        long space = outputTank.getCapacity() - outputTank.getStored();
+        limit = (int) Math.min(limit, space / output.getAmount());
+        int operations = (int) Math.min(limit, Math.min(left.getAmount() / leftAmount, right.getAmount() / rightAmount));
+        long leftTotal = leftAmount * operations;
+        long rightTotal = rightAmount * operations;
+        // An add-on may use unequal amounts of the same pigment. Once the preferred
+        // order runs out, the remaining inputs can still fit the reversed recipe.
+        if (normal && leftAmount != rightAmount && operations < limit && recipe.hasRequiredAmounts(right, left))
         {
-            return new long[] {recipe.getLeftInput().getAmount(),
-                  recipe.getRightInput().getAmount()};
+            int reversed = (int) Math.min(limit - operations, Math.min(
+                  (left.getAmount() - leftTotal) / rightAmount, (right.getAmount() - rightTotal) / leftAmount));
+            leftTotal += reversed * rightAmount;
+            rightTotal += reversed * leftAmount;
+            operations += reversed;
         }
-        if (recipe.hasRequiredAmounts(right, left))
+        if (operations <= 0)
         {
-            return new long[] {recipe.getRightInput().getAmount(),
-                  recipe.getLeftInput().getAmount()};
+            return 0;
         }
-        return null;
+        output = output.copyWithAmount(output.getAmount() * operations);
+        if (outputTank.insert(output, Action.SIMULATE) != output.getAmount())
+        {
+            return 0;
+        }
+        if (!action.execute())
+        {
+            return operations;
+        }
+        IChemicalStackCE leftUsed = leftTank.extract(leftTotal, Action.EXECUTE);
+        IChemicalStackCE rightUsed = rightTank.extract(rightTotal, Action.EXECUTE);
+        long inserted = outputTank.insert(output, Action.EXECUTE);
+        if (leftUsed == null || leftUsed.getAmount() != leftTotal
+              || rightUsed == null || rightUsed.getAmount() != rightTotal
+              || inserted != output.getAmount())
+        {
+            throw new IllegalStateException("Pigment mixing commit diverged from simulation");
+        }
+        return operations;
     }
 
     @Override

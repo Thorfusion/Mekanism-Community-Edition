@@ -54,7 +54,6 @@ import mekanism.ultimate.common.content.chemical.LongChemicalTank;
 import mekanism.ultimate.common.content.chemical.SidedChemicalTank;
 import mekanism.ultimate.common.content.chemical.UltimateChemicalRegistry;
 import mekanism.ultimate.common.content.machine.ChemicalToChemicalRecipeProcessorCE;
-import mekanism.ultimate.common.content.machine.RecipeProcessResultCE;
 import mekanism.ultimate.common.integration.mekanism.LongBackedMekGasTank;
 import mekanism.ultimate.common.integration.mekanism.MekGasChemicalType;
 import net.minecraft.item.ItemStack;
@@ -164,21 +163,20 @@ public class TileEntityIsotopicCentrifuge extends TileEntityNoisyElectricBlock
         transferOutputContainer();
 
         int completed = 0;
-        int maxOperations = 1 << upgradeComponent.getUpgrades(Upgrade.SPEED);
-        while (completed < maxOperations && getEnergy() >= energyPerTick
-              && MekanismUtils.canFunction(this))
+        if (getEnergy() >= energyPerTick && MekanismUtils.canFunction(this))
         {
-            if (processor.processOnce() != RecipeProcessResultCE.PROCESSED)
+            int limit = 1 << upgradeComponent.getUpgrades(Upgrade.SPEED);
+            if (energyPerTick > 0)
             {
-                break;
+                limit = Math.min(limit, (int) (getEnergy() / energyPerTick));
             }
-            setEnergy(getEnergy() - energyPerTick);
-            completed++;
+            completed = processor.process(limit);
         }
         clientEnergyUsed = completed * energyPerTick;
         setActive(completed > 0);
         if (completed > 0)
         {
+            setEnergy(getEnergy() - clientEnergyUsed);
             markDirty();
         }
 
