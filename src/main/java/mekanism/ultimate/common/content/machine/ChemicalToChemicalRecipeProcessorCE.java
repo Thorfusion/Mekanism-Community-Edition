@@ -12,8 +12,7 @@ import mekanism.ultimate.common.recipe.type.ChemicalToChemicalRecipeCE;
 import net.minecraft.nbt.NBTTagCompound;
 
 /**
- * Non-registered single-operation machine core used to validate the recipe
- * layer and later reused by Nuclear's Isotopic Centrifuge.
+ * Processes whole chemical recipes for Nuclear's Isotopic Centrifuge.
  *
  * <p>The tanks are private and every mutation is synchronized on the processor,
  * allowing simulation and commit to remain one atomic server-side operation.</p>
@@ -94,7 +93,31 @@ public final class ChemicalToChemicalRecipeProcessorCE {
         if (!recipe.getInput().hasRequiredAmount(input)) {
             return RecipeProcessResultCE.INPUT_TOO_SMALL;
         }
+        return commit(required, recipe.getOutput());
+    }
+
+    /** Resolve the recipe once and move only whole operations that fit both tanks. */
+    public synchronized int process(int limit) {
+        IChemicalStackCE input = inputTank.getStack();
+        if (limit <= 0 || input == null || input.isEmpty()) {
+            return 0;
+        }
+        ChemicalToChemicalRecipeCE recipe = recipes.findFirst(input);
+        if (recipe == null) {
+            return 0;
+        }
+        long required = recipe.getInput().getAmount();
         ChemicalStackCE produced = recipe.getOutput();
+        long space = outputTank.getCapacity() - outputTank.getStored();
+        int operations = (int) Math.min(limit, Math.min(input.getAmount() / required, space / produced.getAmount()));
+        if (operations <= 0) {
+            return 0;
+        }
+        ChemicalStackCE output = produced.copyWithAmount(produced.getAmount() * operations);
+        return commit(required * operations, output) == RecipeProcessResultCE.PROCESSED ? operations : 0;
+    }
+
+    private RecipeProcessResultCE commit(long required, ChemicalStackCE produced) {
         if (outputTank.insert(produced, Action.SIMULATE) != produced.getAmount()) {
             return RecipeProcessResultCE.OUTPUT_BLOCKED;
         }

@@ -14,6 +14,7 @@ import mekanism.ultimate.api.chemical.ChemicalKind;
 import mekanism.ultimate.api.chemical.IChemicalStackCE;
 import mekanism.ultimate.api.chemical.IChemicalTankCE;
 import mekanism.ultimate.api.chemical.IChemicalTypeCE;
+import mekanism.ultimate.common.content.chemical.ChemicalStackCE;
 import mekanism.ultimate.common.content.chemical.LongChemicalTank;
 import mekanism.ultimate.common.content.chemical.SidedChemicalTank;
 import mekanism.ultimate.common.content.chemical.UltimateChemicalRegistry;
@@ -56,37 +57,64 @@ public final class TileEntityPigmentMixer extends TileEntityPigmentMachine imple
         changed |= ChemicalTransferUtilsCE.fillItem(inventory.get(OUTPUT_CONTAINER_SLOT), outputTank, 256) > 0;
 
         int completed = 0;
-        int maxOperations = 1 << upgradeComponent.getUpgrades(Upgrade.SPEED);
-        while (completed < maxOperations && getEnergy() >= energyPerTick && MekanismUtils.canFunction(this)) {
-            ChemicalChemicalToChemicalRecipeCE recipe = UltimatePigmentRecipes.findMixing(
-                  leftTank.getStack(), rightTank.getStack());
-            if (recipe == null || outputTank.insert(recipe.getOutput(), Action.SIMULATE)
-                  != recipe.getOutput().getAmount()) {
-                break;
+        if (getEnergy() >= energyPerTick && MekanismUtils.canFunction(this)) {
+            int limit = 1 << upgradeComponent.getUpgrades(Upgrade.SPEED);
+            if (energyPerTick > 0) {
+                limit = Math.min(limit, (int) (getEnergy() / energyPerTick));
             }
-            boolean normal = recipe.hasRequiredAmounts(leftTank.getStack(), rightTank.getStack());
-            if (!normal && !recipe.hasRequiredAmounts(rightTank.getStack(), leftTank.getStack())) {
-                break;
-            }
-            long leftAmount = normal ? recipe.getLeftInput().getAmount() : recipe.getRightInput().getAmount();
-            long rightAmount = normal ? recipe.getRightInput().getAmount() : recipe.getLeftInput().getAmount();
-            IChemicalStackCE left = leftTank.extract(leftAmount, Action.SIMULATE);
-            IChemicalStackCE right = rightTank.extract(rightAmount, Action.SIMULATE);
-            if (left == null || left.getAmount() != leftAmount || right == null || right.getAmount() != rightAmount) {
-                break;
-            }
-            leftTank.extract(leftAmount, Action.EXECUTE);
-            rightTank.extract(rightAmount, Action.EXECUTE);
-            outputTank.insert(recipe.getOutput(), Action.EXECUTE);
-            setEnergy(getEnergy() - energyPerTick);
-            completed++;
-            changed = true;
+            completed = mix(limit);
         }
         clientEnergyUsed = completed * energyPerTick;
         setActive(completed > 0);
+        if (completed > 0) {
+            setEnergy(getEnergy() - clientEnergyUsed);
+            changed = true;
+        }
         changed |= ChemicalTransferUtilsCE.emit(this, outputTank, 256) > 0;
         if (changed) markDirty();
         prevEnergy = getEnergy();
+    }
+
+    private int mix(int limit) {
+        ChemicalChemicalToChemicalRecipeCE recipe = UltimatePigmentRecipes.findMixing(
+              leftTank.getStack(), rightTank.getStack());
+        if (recipe == null) {
+            return 0;
+        }
+        IChemicalStackCE left = leftTank.getStack();
+        IChemicalStackCE right = rightTank.getStack();
+        boolean normal = recipe.hasRequiredAmounts(left, right);
+        if (!normal && !recipe.hasRequiredAmounts(right, left)) {
+            return 0;
+        }
+        long leftAmount = normal ? recipe.getLeftInput().getAmount() : recipe.getRightInput().getAmount();
+        long rightAmount = normal ? recipe.getRightInput().getAmount() : recipe.getLeftInput().getAmount();
+        ChemicalStackCE output = recipe.getOutput();
+        long space = outputTank.getCapacity() - outputTank.getStored();
+        limit = (int) Math.min(limit, space / output.getAmount());
+        int operations = (int) Math.min(limit, Math.min(left.getAmount() / leftAmount, right.getAmount() / rightAmount));
+        long leftTotal = leftAmount * operations;
+        long rightTotal = rightAmount * operations;
+        // An add-on may use unequal amounts of the same pigment. Once the preferred
+        // order runs out, the remaining inputs can still fit the reversed recipe.
+        if (normal && leftAmount != rightAmount && operations < limit && recipe.hasRequiredAmounts(right, left)) {
+            int reversed = (int) Math.min(limit - operations, Math.min(
+                  (left.getAmount() - leftTotal) / rightAmount, (right.getAmount() - rightTotal) / leftAmount));
+            leftTotal += reversed * rightAmount;
+            rightTotal += reversed * leftAmount;
+            operations += reversed;
+        }
+        if (operations <= 0) {
+            return 0;
+        }
+        output = output.copyWithAmount(output.getAmount() * operations);
+        if (outputTank.insert(output, Action.SIMULATE) != output.getAmount()) {
+            return 0;
+        }
+        leftTank.extract(leftTotal, Action.EXECUTE);
+        rightTank.extract(rightTotal, Action.EXECUTE);
+        outputTank.insert(output, Action.EXECUTE);
+        return operations;
     }
 
     @Override
