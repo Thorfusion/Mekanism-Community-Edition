@@ -120,7 +120,6 @@ repositories {
 
 dependencies {
     compileOnly "org.jetbrains:annotations:${jb_annotations}"
-    testImplementation 'junit:junit:4.13.2'
 
     implementation rfg.deobf("MCMultiPart2:MCMultiPart:${mcmp_version}")
     compileOnly "mezz.jei:jei_${minecraft_version}:${jei_version}:api"
@@ -142,11 +141,6 @@ dependencies {
     compileOnly fileTree(dir: 'libs', include: ['*.jar'])
 }
 
-// Core machine enums reference optional API types during class initialization.
-// Keep them compile-only for shipped artifacts, but present while integration
-// tests exercise the real recipe registries.
-configurations.testRuntimeClasspath.extendsFrom(configurations.compileOnly)
-
 minecraft {
     mcVersion.set(minecraft_version)
     mcpMappingChannel.set(mappings_version.split('_')[0])
@@ -154,7 +148,9 @@ minecraft {
     useDependencyAccessTransformers.set(true)
 
     injectedTags.put('${version}', mod_version)
-    tagReplacementFiles.add('Mekanism.java')
+    // Keep the numeric module version independent of the development build suffix.
+    injectedTags.put('999, 999, 999', baseModVersion.replace('.', ', '))
+    tagReplacementFiles.add('{Mekanism.java,MekanismGenerators.java,MekanismTools.java,MekanismUltimate.java,MekanismNuclear.java,MekanismMekaSuit.java}')
 }
 
 tasks.named('deobfuscateMergedJarToSrg') {
@@ -295,7 +291,7 @@ tasks.register('apiJar', Jar) {
     destinationDirectory.set(artifactOutputDir)
     from sourceSets.main.java.srcDirs
     from sourceSets.main.output
-    include 'mekanism/api/**'
+    include 'mekanism/api/**', 'mekanism/*/api/**'
 }
 
 def distributionArtifacts = [

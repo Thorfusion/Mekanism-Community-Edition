@@ -59,6 +59,15 @@ public final class BlockChemicalTank extends BlockMekanismContainer implements I
               .withProperty(BlockStateFacing.facingProperty, EnumFacing.NORTH));
     }
 
+    @Override
+    public void breakBlock(World world, BlockPos pos, IBlockState state) {
+        // BlockContainer would remove the tile before Forge can consult shouldRefresh.
+        TileEntity tile = world.getTileEntity(pos);
+        if (!(tile instanceof TileEntityChemicalTank) || tile.shouldRefresh(world, pos, state, world.getBlockState(pos))) {
+            super.breakBlock(world, pos, state);
+        }
+    }
+
     public ChemicalTankTier getTier() {
         return tier;
     }

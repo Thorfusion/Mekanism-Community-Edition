@@ -3,10 +3,11 @@ package mekanism.nuclear.common.content.sps;
 import io.netty.buffer.ByteBuf;
 import javax.annotation.Nullable;
 import mekanism.api.TileNetworkList;
+import mekanism.nuclear.api.ISPS;
 import net.minecraft.util.math.BlockPos;
 
 /** Compact read-only SPS snapshot used by the GUI and tracking-client renderer. */
-public final class SPSStatus {
+public final class SPSStatus implements ISPS.Status {
 
     public static final SPSStatus EMPTY = new SPSStatus(false, false, null, null,
           0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0);

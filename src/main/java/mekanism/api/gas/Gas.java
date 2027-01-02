@@ -1,5 +1,6 @@
 package mekanism.api.gas;
 
+import java.util.Locale;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.texture.TextureAtlasSprite;
 import net.minecraft.client.renderer.texture.TextureMap;
@@ -7,6 +8,7 @@ import net.minecraft.nbt.NBTTagCompound;
 import net.minecraft.util.ResourceLocation;
 import net.minecraft.util.text.translation.I18n;
 import net.minecraftforge.fluids.Fluid;
+import net.minecraftforge.fluids.FluidStack;
 import net.minecraftforge.fluids.FluidRegistry;
 
 /**
@@ -21,6 +23,7 @@ public class Gas {
     private String unlocalizedName;
 
     private Fluid fluid;
+    private boolean fluidEnabled = true;
 
     private ResourceLocation iconLocation;
 
@@ -164,6 +167,9 @@ public class Gas {
      * @return this Gas's localized name
      */
     public String getLocalizedName() {
+        if (from_fluid) {
+            return fluid.getLocalizedName(new FluidStack(fluid, Fluid.BUCKET_VOLUME));
+        }
         return I18n.translateToLocal(getTranslationKey());
     }
 
@@ -174,7 +180,7 @@ public class Gas {
      */
     public ResourceLocation getIcon() {
         if (from_fluid) {
-            return this.getFluid().getStill();
+            return fluid.getStill();
         }
 
         return iconLocation;
@@ -211,8 +217,6 @@ public class Gas {
      */
     public Gas registerIcon(TextureMap map) {
         map.registerSprite(iconLocation);
-        from_fluid = false;
-
         return this;
     }
 
@@ -254,7 +258,7 @@ public class Gas {
      * @return if this gas has a fluid
      */
     public boolean hasFluid() {
-        return fluid != null;
+        return fluidEnabled && fluid != null;
     }
 
     /**
@@ -263,7 +267,19 @@ public class Gas {
      * @return fluid associated with this gas
      */
     public Fluid getFluid() {
-        return fluid;
+        return fluidEnabled ? fluid : null;
+    }
+
+    /** Keep the Forge fluid registered for saved tanks even when conversion is disabled. */
+    public void setFluidEnabled(boolean enabled) {
+        if (fluidEnabled != enabled) {
+            fluidEnabled = enabled;
+            GasRegistry.invalidateFluidLookup();
+        }
+    }
+
+    public boolean isFluid(Fluid candidate) {
+        return fluid == candidate;
     }
 
     /**
@@ -273,7 +289,10 @@ public class Gas {
      */
     public Gas registerFluid(String name) {
         if (fluid == null) {
-            if (FluidRegistry.getFluid(name) == null) {
+            // Forge lowercases the ID but keeps the original casing in the translation key.
+            String id = name.toLowerCase(Locale.ENGLISH);
+            fluid = FluidRegistry.getFluid(id);
+            if (fluid == null) {
                 int tint = getTint();
                 //Fluids use ARGB so make sure that we are not using a fully transparent tint.
                 // This fixes issues with some mods rendering our fluids as invisible
@@ -281,10 +300,11 @@ public class Gas {
                     tint = 0xFF000000 | tint;
                 }
                 fluid = new Fluid(name, getIcon(), getIcon(), tint);
-                FluidRegistry.registerFluid(fluid);
-            } else {
-                fluid = FluidRegistry.getFluid(name);
+                if (!FluidRegistry.registerFluid(fluid)) {
+                    fluid = FluidRegistry.getFluid(id);
+                }
             }
+            GasRegistry.invalidateFluidLookup();
         }
 
         return this;

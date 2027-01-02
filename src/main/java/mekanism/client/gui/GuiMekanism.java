@@ -7,6 +7,7 @@ import java.util.Set;
 import javax.annotation.Nonnull;
 import mekanism.api.EnumColor;
 import mekanism.client.gui.element.GuiElement;
+import mekanism.client.gui.element.gauge.GuiGauge;
 import mekanism.client.render.MekanismRenderer;
 import mekanism.common.Mekanism;
 import net.minecraft.client.gui.FontRenderer;
@@ -39,6 +40,23 @@ public abstract class GuiMekanism extends GuiContainer implements IGuiWrapper {
 
     public Set<GuiElement> getGuiElements() {
         return guiElements;
+    }
+
+    /** The ingredient shown at GUI-relative coordinates, if the cursor is over a filled gauge. */
+    public Object getIngredientAt(int x, int y) {
+        for (GuiElement element : guiElements) {
+            if (element instanceof GuiGauge) {
+                Object stack = ((GuiGauge<?>) element).getIngredientAt(x, y);
+                if (stack != null) {
+                    return stack;
+                }
+            }
+        }
+        return null;
+    }
+
+    protected static boolean inGauge(int x, int y, int left, int top, int width, int height) {
+        return x >= left && x < left + width && y >= top && y < top + height;
     }
 
     protected float getNeededScale(String text, int maxX) {

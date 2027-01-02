@@ -6,7 +6,6 @@ import mekanism.api.Coord4D;
 import mekanism.api.TileNetworkList;
 import mekanism.api.energy.IStrictEnergyStorage;
 import mekanism.common.Mekanism;
-import mekanism.common.config.MekanismConfig;
 import mekanism.common.multiblock.MultiblockCache;
 import mekanism.common.multiblock.MultiblockManager;
 import mekanism.common.multiblock.UpdateProtocol;
@@ -54,24 +53,21 @@ public class TileEntityTurbineCasing extends TileEntityMultiblock<SynchronizedTu
                     structure.newSteamInput = 0;
 
                     int stored = structure.fluidStored != null ? structure.fluidStored.amount : 0;
-                    double proportion = (double) stored / (double) structure.getFluidCapacity();
+                    double proportion = Math.min(1, (double) stored / structure.getFluidCapacity());
                     double flowRate = 0;
 
                     if (stored > 0 && getEnergy() < structure.getEnergyCapacity()) {
-                        double energyMultiplier = (MekanismConfig.current().general.maxEnergyPerSteam.val() / TurbineUpdateProtocol.MAX_BLADES) *
-                                                  Math.min(structure.blades, structure.coils * MekanismConfig.current().generators.turbineBladesPerCoil.val());
-                        double rate = structure.lowerVolume * (structure.getDispersers() * MekanismConfig.current().generators.turbineDisperserGasFlow.val());
-                        rate = Math.min(rate, structure.vents * MekanismConfig.current().generators.turbineVentGasFlow.val());
+                        double energyMultiplier = structure.getEnergyPerSteam();
+                        double maxRate = structure.getMaxFlow();
+                        int available = (int) Math.min(Math.min(stored, maxRate), (getMaxEnergy() - getEnergy()) / energyMultiplier);
+                        // Round once, including the final mB, so steam use, power and condensate agree.
+                        int flow = (int) Math.ceil(available * proportion);
+                        flowRate = maxRate > 0 ? flow / maxRate : 0;
+                        setEnergy(getEnergy() + flow * energyMultiplier);
 
-                        double origRate = rate;
-                        rate = Math.min(Math.min(stored, rate), (getMaxEnergy() - getEnergy()) / energyMultiplier) * proportion;
-
-                        flowRate = rate / origRate;
-                        setEnergy(getEnergy() + (int) rate * energyMultiplier);
-
-                        structure.fluidStored.amount -= rate;
-                        structure.clientFlow = (int) rate;
-                        structure.flowRemaining = Math.min((int) rate, structure.condensers * MekanismConfig.current().generators.condenserRate.val());
+                        structure.fluidStored.amount -= flow;
+                        structure.clientFlow = flow;
+                        structure.flowRemaining = Math.min(flow, structure.getCondensateCapacity());
                         if (structure.fluidStored.amount == 0) {
                             structure.fluidStored = null;
                         }
@@ -87,19 +83,17 @@ public class TileEntityTurbineCasing extends TileEntityMultiblock<SynchronizedTu
                     }
 
                     float newRotation = (float) flowRate;
-                    boolean needsRotationUpdate = false;
-
-                    if (Math.abs(newRotation - structure.clientRotation) > SynchronizedTurbineData.ROTATION_THRESHOLD) {
+                    boolean runningChanged = (newRotation > 0) != (structure.clientRotation > 0);
+                    if (runningChanged || Math.abs(newRotation - structure.clientRotation) > SynchronizedTurbineData.ROTATION_THRESHOLD
+                          || structure.needsRenderUpdate()) {
                         structure.clientRotation = newRotation;
-                        needsRotationUpdate = true;
-                    }
-
-                    if (structure.needsRenderUpdate() || needsRotationUpdate) {
                         sendPacketToRenderer();
                     }
                     structure.prevFluid = structure.fluidStored != null ? structure.fluidStored.copy() : null;
                 }
             }
+        } else if (clientHasStructure && isRendering && structure != null) {
+            structure.tickRotor();
         }
     }
 
@@ -202,7 +196,6 @@ public class TileEntityTurbineCasing extends TileEntityMultiblock<SynchronizedTu
                 if (isRendering) {
                     structure.complex = Coord4D.read(dataStream);
                     structure.clientRotation = dataStream.readFloat();
-                    SynchronizedTurbineData.clientRotationMap.put(structure.inventoryID, structure.clientRotation);
                 }
             }
         }

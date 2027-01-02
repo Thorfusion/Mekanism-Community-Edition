@@ -84,7 +84,6 @@ import net.minecraftforge.fml.common.registry.ForgeRegistries;
 public class TileEntityFactory extends TileEntityMachine implements IComputerIntegration, ISideConfiguration, IGasHandler, ISpecialConfigData, ITierUpgradeable,
       ISustainedData, IComparatorSupport {
 
-    private static final String[] methods = new String[]{"getEnergy", "getProgress", "facing", "canOperate", "getMaxEnergy", "getEnergyNeeded"};
     private final MachineRecipe[] cachedRecipe;
     private final FactoryInvSorter inventorySorter = new FactoryInvSorter(this);
     /**
@@ -830,48 +829,52 @@ public class TileEntityFactory extends TileEntityMachine implements IComputerInt
         return tier.getBaseTier().getLocalizedName() + " " + recipeType.getLocalizedName() + " " + super.getName();
     }
 
+    private static final String[] COMPUTER_METHODS = {
+          "getEnergy", "getProgress", "facing", "canOperate", "getMaxEnergy", "getEnergyNeeded",
+          "getOperationCount", "getTicksRequired", "isActive", "getEnergyJoules", "getMaxEnergyJoules"
+    };
+
     @Override
     public String[] getMethods() {
-        return methods;
+        return COMPUTER_METHODS.clone();
     }
 
     @Override
     public Object[] invoke(int method, Object[] arguments) throws NoSuchMethodException {
-        int index;
         switch (method) {
             case 0:
-                return new Object[]{electricityStored};
+            case 9:
+                return new Object[]{getEnergy()};
             case 1:
-                if (arguments[0] == null) {
+            case 3:
+                if (arguments == null || arguments.length == 0 || arguments[0] == null) {
                     return new Object[]{"Please provide a target operation."};
                 }
                 if (!(arguments[0] instanceof Number)) {
                     return new Object[]{"Invalid characters."};
                 }
-                index = ((Number) arguments[0]).intValue();
-                if (index < 0 || index > progress.length) {
+                double value = ((Number) arguments[0]).doubleValue();
+                int index = (int) value;
+                if (index != value || index < 0 || index >= progress.length) {
                     return new Object[]{"No such operation found."};
                 }
-                return new Object[]{progress[index]};
+                if (method == 1) {
+                    return new Object[]{progress[index]};
+                }
+                return new Object[]{canOperate(getInputSlot(index), getOutputSlot(index))};
             case 2:
                 return new Object[]{facing};
-            case 3:
-                if (arguments[0] == null) {
-                    return new Object[]{"Please provide a target operation."};
-                }
-                if (!(arguments[0] instanceof Number)) {
-                    return new Object[]{"Invalid characters."};
-                }
-                index = ((Number) arguments[0]).intValue();
-                if (index < 0 || index > progress.length) {
-                    return new Object[]{"No such operation found."};
-                }
-                return new Object[]{
-                      canOperate(getInputSlot(index), getOutputSlot(index))};
             case 4:
+            case 10:
                 return new Object[]{getMaxEnergy()};
             case 5:
                 return new Object[]{getMaxEnergy() - getEnergy()};
+            case 6:
+                return new Object[]{progress.length};
+            case 7:
+                return new Object[]{ticksRequired};
+            case 8:
+                return new Object[]{getActive()};
             default:
                 throw new NoSuchMethodException();
         }

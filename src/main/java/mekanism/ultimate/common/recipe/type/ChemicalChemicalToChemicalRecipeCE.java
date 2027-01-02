@@ -2,14 +2,14 @@ package mekanism.ultimate.common.recipe.type;
 
 import java.util.Objects;
 import mekanism.ultimate.api.chemical.IChemicalStackCE;
-import mekanism.ultimate.api.recipe.IRecipeCE;
+import mekanism.ultimate.api.recipe.IPigmentRecipes;
 import mekanism.ultimate.api.recipe.ingredient.ChemicalIngredientCE;
 import mekanism.ultimate.api.recipe.input.ChemicalChemicalInputCE;
 import mekanism.ultimate.common.content.chemical.ChemicalStackCE;
 import net.minecraft.util.ResourceLocation;
 
 /** Symmetric two-chemical recipe used by the Pigment Mixer. */
-public final class ChemicalChemicalToChemicalRecipeCE implements IRecipeCE<ChemicalChemicalInputCE> {
+public final class ChemicalChemicalToChemicalRecipeCE implements IPigmentRecipes.Mixing {
 
     private final ResourceLocation id;
     private final ChemicalIngredientCE leftInput;

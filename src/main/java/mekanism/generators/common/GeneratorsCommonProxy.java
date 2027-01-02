@@ -104,6 +104,10 @@ public class GeneratorsCommonProxy implements IGuiProvider {
      */
     public void loadConfiguration() {
         MekanismConfig.local().generators.load(Mekanism.configurationgenerators);
+        MekanismConfig.local().generators.loadUpgradeOptions(Mekanism.configurationce);
+        if (Mekanism.configurationce.hasChanged()) {
+            Mekanism.configurationce.save();
+        }
         if (Loader.isModLoaded("mekanismmekasuit") && MekanismConfig.current() == MekanismConfig.local()) {
             GeneratorsMekaSuitConfig.load(Mekanism.configurationgenerators);
         }

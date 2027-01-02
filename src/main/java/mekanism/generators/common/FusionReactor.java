@@ -40,7 +40,7 @@ public class FusionReactor {
     public static double plasmaHeatCapacity = 100;
     public static double caseHeatCapacity = 1;
     public static double enthalpyOfVaporization = 10;
-    public static double thermocoupleEfficiency = 0.00125D;
+    public static double thermocoupleEfficiency = GeneratorsConfig.DEFAULT_FUSION_ENERGY_EFFICIENCY;
     public static double steamTransferEfficiency = GeneratorsConfig.DEFAULT_FUSION_STEAM_EFFICIENCY;
     //Heat transfer metrics
     public static double plasmaCaseConductivity = 0.2;
@@ -402,7 +402,7 @@ public class FusionReactor {
 
     public int getSteamPerTick(boolean current) {
         double temperature = current ? caseTemperature : getMaxCasingTemperature(true);
-        return (int) (steamTransferEfficiency * caseWaterConductivity * temperature / enthalpyOfVaporization);
+        return (int) (steamTransferEfficiency * (caseWaterConductivity * temperature) / enthalpyOfVaporization);
     }
 
     public double getTemp() {

@@ -190,7 +190,9 @@ public class ItemBlockMachine extends ItemBlock implements IEnergizedItem, ISpec
     public void addInformation(@Nonnull ItemStack itemstack, World world, @Nonnull List<String> list, @Nonnull ITooltipFlag flag) {
         MachineType type = MachineType.get(itemstack);
         if (!MekKeyHandler.getIsKeyPressed(MekanismKeyHandler.sneakKey)) {
-            if (type == MachineType.FLUID_TANK) {
+            if (type == MachineType.ROTARY_CONDENSENTRATOR) {
+                list.add(EnumColor.AQUA + LangUtils.localize("tooltip.rotaryConversion"));
+            } else if (type == MachineType.FLUID_TANK) {
                 FluidStack fluidStack = getFluidStack(itemstack);
                 if (fluidStack != null) {
                     int amount = getFluidStack(itemstack).amount;

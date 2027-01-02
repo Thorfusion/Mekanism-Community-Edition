@@ -211,8 +211,8 @@ public class TileEntityElectrolyticSeparator extends TileEntityMachine implement
               && MekanismConfig.current().mekce.accurateHeavyWater.val() && upgradeComponent.getUpgrades(Upgrade.FILTER) > 0) {
             int space = heavyWaterTank.getCapacity() - heavyWaterTank.getFluidAmount();
             int chance = Math.max(1, MekanismConfig.current().mekce.heavyWaterChance.val());
-            int captured = 0;
-            for (int i = 0; i < operations && captured < space; i++) {
+            int captured = chance == 1 ? Math.min(operations, space) : 0;
+            for (int i = 0; chance > 1 && i < operations && captured < space; i++) {
                 if (world.rand.nextInt(chance) == 0) {
                     captured++;
                 }

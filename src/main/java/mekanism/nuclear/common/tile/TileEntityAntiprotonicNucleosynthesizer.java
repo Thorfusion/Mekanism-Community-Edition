@@ -7,6 +7,8 @@ import javax.annotation.Nullable;
 import mekanism.api.EnumColor;
 import mekanism.api.IConfigCardAccess;
 import mekanism.api.TileNetworkList;
+import mekanism.api.computer.ComputerMethods;
+import mekanism.api.computer.IComputerMonitor;
 import mekanism.api.gas.Gas;
 import mekanism.api.gas.GasStack;
 import mekanism.api.gas.GasTank;
@@ -39,6 +41,8 @@ import mekanism.ultimate.api.chemical.IChemicalTankCE;
 import mekanism.ultimate.api.chemical.IChemicalTypeCE;
 import mekanism.ultimate.common.content.chemical.ChemicalStackCE;
 import mekanism.ultimate.common.content.chemical.LongChemicalTank;
+import mekanism.ultimate.common.content.chemical.SidedChemicalTank;
+import mekanism.ultimate.common.content.chemical.UltimateChemicalRegistry;
 import mekanism.ultimate.common.integration.mekanism.LongBackedMekGasTank;
 import mekanism.ultimate.common.integration.mekanism.MekGasChemicalType;
 import mekanism.ultimate.common.recipe.type.ItemChemicalToItemRecipeCE;
@@ -54,7 +58,7 @@ import net.minecraftforge.fml.common.FMLCommonHandler;
 /** Stable Antiprotonic Nucleosynthesizer adapted to the 1.12 machine APIs. */
 public class TileEntityAntiprotonicNucleosynthesizer extends TileEntityMachine implements IGasHandler,
       IChemicalHandlerCE, ISideConfiguration, IConfigCardAccess, ITankManager, IUpgradeInfoHandler,
-      IComparatorSupport {
+      IComparatorSupport, IComputerMonitor {
 
     public static final int MAX_GAS = 10_000;
     public static final int BASE_TICKS_REQUIRED = 400;
@@ -67,7 +71,7 @@ public class TileEntityAntiprotonicNucleosynthesizer extends TileEntityMachine i
     private static final int ENERGY_SLOT = 3;
     private static final int UPGRADE_SLOT = 4;
 
-    private final LongChemicalTank chemicalTank = new LongChemicalTank(MAX_GAS, this::onTankChanged);
+    private final LongChemicalTank chemicalTank = new LongChemicalTank(MAX_GAS, this::onTankChanged, UltimateChemicalRegistry.INSTANCE);
     public final LongBackedMekGasTank inputTank = new LongBackedMekGasTank(chemicalTank,
           TileEntityAntiprotonicNucleosynthesizer::type);
 
@@ -260,7 +264,7 @@ public class TileEntityAntiprotonicNucleosynthesizer extends TileEntityMachine i
     @Override
     public IChemicalTankCE getChemicalTank(int tank, @Nullable EnumFacing side) {
         if (tank == 0) {
-            return chemicalTank;
+            return SidedChemicalTank.view(this, tank, side, chemicalTank);
         }
         throw new IndexOutOfBoundsException("Chemical tank index: " + tank);
     }
@@ -446,5 +450,20 @@ public class TileEntityAntiprotonicNucleosynthesizer extends TileEntityMachine i
 
     private static MekGasChemicalType type(Gas gas) {
         return new MekGasChemicalType(gas, NuclearChemicals.isRadioactive(gas.getName()));
+    }
+
+    private static final ComputerMethods<TileEntityAntiprotonicNucleosynthesizer> COMPUTER_METHODS =
+          ComputerMethods.powered(TileEntityAntiprotonicNucleosynthesizer.class, "antiprotonic_nucleosynthesizer")
+                .add("isActive", tile -> tile.getActive())
+                .add("getEnergyUsage", tile -> tile.clientEnergyUsed)
+                .add("getProgress", tile -> tile.getScaledProgress())
+                .add("getInputStored", tile -> tile.chemicalTank.getStored())
+                .add("getInputCapacity", tile -> tile.chemicalTank.getCapacity())
+                .add("getInputChemical", tile -> tile.chemicalTank.getChemicalName())
+                .build();
+
+    @Override
+    public ComputerMethods<TileEntityAntiprotonicNucleosynthesizer> getComputerMethods() {
+        return COMPUTER_METHODS;
     }
 }

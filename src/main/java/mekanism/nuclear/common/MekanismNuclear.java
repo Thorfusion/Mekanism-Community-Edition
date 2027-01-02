@@ -1,5 +1,9 @@
 package mekanism.nuclear.common;
 
+import mekanism.api.radiation.RadiationAPI;
+import mekanism.common.integration.MekanismHooks;
+import mekanism.nuclear.common.integration.NuclearWailaData;
+import mekanism.nuclear.common.radiation.RadiationManager;
 import io.netty.buffer.ByteBuf;
 import mekanism.common.Mekanism;
 import mekanism.common.Version;
@@ -19,11 +23,13 @@ import net.minecraft.block.Block;
 import net.minecraft.item.Item;
 import net.minecraftforge.client.event.ModelRegistryEvent;
 import net.minecraftforge.event.RegistryEvent;
+import net.minecraftforge.fml.common.Loader;
 import net.minecraftforge.fml.common.Mod;
 import net.minecraftforge.fml.common.Mod.EventHandler;
 import net.minecraftforge.fml.common.Mod.Instance;
 import net.minecraftforge.fml.common.SidedProxy;
 import net.minecraftforge.fml.common.event.FMLInitializationEvent;
+import net.minecraftforge.fml.common.event.FMLPostInitializationEvent;
 import net.minecraftforge.fml.common.event.FMLPreInitializationEvent;
 import net.minecraftforge.fml.common.eventhandler.SubscribeEvent;
 import net.minecraftforge.fml.common.network.NetworkRegistry;
@@ -85,12 +91,22 @@ public final class MekanismNuclear implements IModule {
         configuration.load();
         loadConfiguration();
         NuclearChemicals.register();
+        NuclearChemicals.registerFluids(NuclearRadiationConfig.allowsRadioactiveFluidConversion());
+        RadiationAPI.register(RadiationManager.INSTANCE);
         NuclearRecipeRegistry.registerDefaults();
+    }
+
+    @EventHandler
+    public void postInit(FMLPostInitializationEvent event) {
+        NuclearLegacyRecipeRegistry.registerUraniumOxides();
     }
 
     @EventHandler
     public void init(FMLInitializationEvent event) {
         Mekanism.modulesLoaded.add(this);
+        if (Loader.isModLoaded(MekanismHooks.WAILA_MOD_ID)) {
+            NuclearWailaData.register();
+        }
         NuclearLegacyRecipeRegistry.register();
         NetworkRegistry.INSTANCE.registerGuiHandler(this, new NuclearGuiHandler());
         proxy.registerTileEntities();

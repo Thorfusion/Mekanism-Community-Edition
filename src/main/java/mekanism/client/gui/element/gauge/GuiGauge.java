@@ -49,6 +49,19 @@ public abstract class GuiGauge<T> extends GuiElement {
         number = type.number;
     }
 
+    @Override
+    protected boolean inBounds(int x, int y) {
+        return x > xLocation && x < xLocation + width - 1 && y > yLocation && y < yLocation + height - 1;
+    }
+
+    public Object getIngredientAt(int x, int y) {
+        return !dummy && inBounds(x, y) ? getIngredient() : null;
+    }
+
+    protected Object getIngredient() {
+        return null;
+    }
+
     public abstract int getScaledLevel();
 
     public abstract TextureAtlasSprite getIcon();
@@ -104,7 +117,7 @@ public abstract class GuiGauge<T> extends GuiElement {
 
     @Override
     public void renderForeground(int xAxis, int yAxis) {
-        if (xAxis >= xLocation + 1 && xAxis <= xLocation + width - 1 && yAxis >= yLocation + 1 && yAxis <= yLocation + height - 1) {
+        if (inBounds(xAxis, yAxis)) {
             ItemStack stack = mc.player.inventory.getItemStack();
             if (!stack.isEmpty() && stack.getItem() instanceof ItemConfigurator && color != null) {
                 if (guiObj instanceof GuiMekanismTile) {

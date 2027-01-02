@@ -15,7 +15,6 @@ import mekanism.ultimate.common.tile.TileEntityUltimateFactory;
 import mekanism.ultimate.common.tile.TileEntityNutritionalLiquifier;
 import mekanism.ultimate.client.gui.GuiNutritionalLiquifier;
 import mekanism.ultimate.client.gui.GuiChemicalTank;
-import mekanism.ultimate.client.render.RenderChemicalTank;
 import mekanism.ultimate.client.render.RenderPersonalBarrel;
 import mekanism.ultimate.common.UltimateItems;
 import mekanism.client.sound.SoundHandler;
@@ -27,7 +26,6 @@ import net.minecraft.client.renderer.block.model.ModelResourceLocation;
 import net.minecraft.client.renderer.block.statemap.StateMapperBase;
 import net.minecraft.entity.player.EntityPlayer;
 import net.minecraft.item.Item;
-import net.minecraft.item.ItemStack;
 import net.minecraft.tileentity.TileEntity;
 import net.minecraft.util.EnumFacing;
 import net.minecraft.util.ResourceLocation;
@@ -50,9 +48,6 @@ public class UltimateClientProxy extends UltimateCommonProxy {
         MinecraftForge.EVENT_BUS.register(HDPEElytraClientHandler.INSTANCE);
         MinecraftForge.EVENT_BUS.register(HDPEElytraRenderHandler.INSTANCE);
         UltimateItems.ArmoredFreeRunners.setTileEntityItemStackRenderer(new RenderArmoredFreeRunners());
-        ClientRegistry.bindTileEntitySpecialRenderer(
-              mekanism.ultimate.common.tile.TileEntityChemicalTank.class,
-              new RenderChemicalTank());
         ClientRegistry.bindTileEntitySpecialRenderer(TileEntityPersonalBarrel.class,
               new RenderPersonalBarrel());
     }

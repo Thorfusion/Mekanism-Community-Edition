@@ -16,6 +16,7 @@ import mekanism.mekasuit.common.content.gear.MekaToolInteractionHelper;
 import mekanism.mekasuit.common.content.gear.MekaToolMiningHelper;
 import mekanism.mekasuit.common.content.gear.MekaToolModuleHelper;
 import mekanism.mekasuit.common.content.gear.MekaToolTeleportationHelper;
+import mekanism.mekasuit.common.content.gear.ModuleBehaviors;
 import mekanism.mekasuit.common.content.gear.ModuleContainer;
 import net.minecraft.block.state.IBlockState;
 import net.minecraft.client.util.ITooltipFlag;
@@ -137,6 +138,9 @@ public final class ItemMekaTool extends ItemEnergized implements IModuleContaine
         super.onUpdate(stack, world, entity, slot, selected);
         if (!world.isRemote) {
             MekaToolModuleHelper.synchronizeHarvestEnchantments(stack);
+            if (selected && entity instanceof EntityPlayer) {
+                ModuleBehaviors.tick(stack, (EntityPlayer) entity);
+            }
         }
     }
 

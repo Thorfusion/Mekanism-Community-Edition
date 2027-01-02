@@ -52,6 +52,19 @@ public final class NuclearChemicals {
         Antimatter = registerOrGet(ANTIMATTER_NAME, 0xA464B3);
     }
 
+    /** Keep CE's distinct materials separate from molten metals and other mods' fuels. */
+    public static void registerFluids(boolean allowRadioactive) {
+        HydrofluoricAcid.registerFluid(HYDROFLUORIC_ACID_NAME);
+        // Sodium already has a Core mapping.
+        for (Gas gas : new Gas[] {UraniumOxide, UraniumHexafluoride, FissileFuel, SuperheatedSodium,
+              NuclearWaste, SpentNuclearWaste, Plutonium, Polonium, Antimatter}) {
+            gas.registerFluid("mekanism_" + gas.getName());
+            if (isRadioactive(gas.getName())) {
+                gas.setFluidEnabled(allowRadioactive);
+            }
+        }
+    }
+
     public static boolean isRadioactive(String name) {
         return NUCLEAR_WASTE_NAME.equals(name) || SPENT_NUCLEAR_WASTE_NAME.equals(name)
               || PLUTONIUM_NAME.equals(name) || POLONIUM_NAME.equals(name);

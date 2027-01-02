@@ -24,6 +24,14 @@ public class GuiDynamicTank extends GuiEmbeddedGaugeTile<TileEntityDynamicTank> 
     }
 
     @Override
+    public Object getIngredientAt(int x, int y) {
+        if (inGauge(x, y, 7, 14, 32, 58) && tileEntity.structure != null) {
+            return tileEntity.structure.chemicalStored != null ? tileEntity.structure.chemicalStored : tileEntity.structure.fluidStored;
+        }
+        return super.getIngredientAt(x, y);
+    }
+
+    @Override
     protected void drawGuiContainerForegroundLayer(int mouseX, int mouseY) {
         fontRenderer.drawString(tileEntity.getName(), (xSize / 2) - (fontRenderer.getStringWidth(tileEntity.getName()) / 2), 6, 0x404040);
         fontRenderer.drawString(LangUtils.localize("container.inventory"), 8, (ySize - 94) + 2, 0x404040);
@@ -38,7 +46,7 @@ public class GuiDynamicTank extends GuiEmbeddedGaugeTile<TileEntityDynamicTank> 
         }
         int xAxis = mouseX - guiLeft;
         int yAxis = mouseY - guiTop;
-        if (xAxis >= 7 && xAxis <= 39 && yAxis >= 14 && yAxis <= 72) {
+        if (inGauge(xAxis, yAxis, 7, 14, 32, 58)) {
             displayTooltip(chemical != null ? DynamicTankChemicalHooks.getDisplayName(chemical) + ": " + chemical.amount + "mB"
                   : fluidStored != null ? LangUtils.localizeFluidStack(fluidStored) + ": " + fluidStored.amount + "mB"
                   : LangUtils.localize("gui.empty"), xAxis, yAxis);

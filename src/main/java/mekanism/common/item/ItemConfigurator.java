@@ -187,7 +187,7 @@ public class ItemConfigurator extends ItemEnergized implements IMekWrench, ITool
     }
 
     public ConfiguratorMode getState(ItemStack itemstack) {
-        return ConfiguratorMode.values()[ItemDataUtils.getInt(itemstack, "state")];
+        return ConfiguratorMode.byIndex(ItemDataUtils.getInt(itemstack, "state"));
     }
 
     @Override
@@ -256,6 +256,12 @@ public class ItemConfigurator extends ItemEnergized implements IMekWrench, ITool
         EMPTY("empty", null, EnumColor.DARK_RED, false),
         ROTATE("rotate", null, EnumColor.YELLOW, false),
         WRENCH("wrench", null, EnumColor.PINK, false);
+
+        private static final ConfiguratorMode[] MODES = values();
+
+        private static ConfiguratorMode byIndex(int index) {
+            return index >= 0 && index < MODES.length ? MODES[index] : CONFIGURATE_ITEMS;
+        }
 
         private String name;
         @Nullable

@@ -1,6 +1,5 @@
 package mekanism.common.integration.computer;
 
-import java.util.Arrays;
 import java.util.Locale;
 import li.cil.oc.api.Network;
 import li.cil.oc.api.driver.NamedBlock;
@@ -11,6 +10,7 @@ import li.cil.oc.api.network.ManagedPeripheral;
 import li.cil.oc.api.network.Visibility;
 import li.cil.oc.api.prefab.AbstractManagedEnvironment;
 import li.cil.oc.api.prefab.DriverSidedTileEntity;
+import mekanism.api.computer.IComputerPeripheral;
 import net.minecraft.tileentity.TileEntity;
 import net.minecraft.util.EnumFacing;
 import net.minecraft.util.math.BlockPos;
@@ -23,27 +23,27 @@ public class OCDriver extends DriverSidedTileEntity {
 
     @Override
     public Class<?> getTileEntityClass() {
-        return IComputerIntegration.class;
+        return IComputerPeripheral.class;
     }
 
     @Override
     public ManagedEnvironment createEnvironment(World world, BlockPos pos, EnumFacing side) {
         TileEntity tile = world.getTileEntity(pos);
-        if (tile instanceof IComputerIntegration) {
-            return new OCManagedEnvironment((IComputerIntegration) tile);
+        if (tile instanceof IComputerPeripheral) {
+            return new OCManagedEnvironment((IComputerPeripheral) tile);
         }
         return null;
     }
 
     public static class OCManagedEnvironment extends AbstractManagedEnvironment implements NamedBlock, ManagedPeripheral {
 
-        public IComputerIntegration computerTile;
+        public IComputerPeripheral computerTile;
 
         public String name;
 
-        public OCManagedEnvironment(IComputerIntegration tile) {
+        public OCManagedEnvironment(IComputerPeripheral tile) {
             computerTile = tile;
-            name = tile.getName().toLowerCase(Locale.ENGLISH).replace(" ", "_");
+            name = tile.getComputerName().toLowerCase(Locale.ENGLISH).replace(" ", "_");
             setNode(Network.newNode(this, Visibility.Network).withComponent(name, Visibility.Network).create());
         }
 
@@ -54,7 +54,7 @@ public class OCDriver extends DriverSidedTileEntity {
 
         @Override
         public Object[] invoke(String method, Context context, Arguments args) throws Exception {
-            return computerTile.invoke(Arrays.asList(methods()).indexOf(method), args.toArray());
+            return computerTile.invoke(method, args.toArray());
         }
 
         @Override

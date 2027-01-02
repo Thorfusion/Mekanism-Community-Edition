@@ -11,6 +11,7 @@ import mekanism.api.gas.IGasHandler;
 import mekanism.api.gas.IGasItem;
 import mekanism.common.FuelHandler;
 import mekanism.common.FuelHandler.FuelGas;
+import mekanism.common.Upgrade;
 import mekanism.common.base.IComparatorSupport;
 import mekanism.common.base.ISustainedData;
 import mekanism.common.capabilities.Capabilities;
@@ -23,7 +24,6 @@ import mekanism.common.util.TileUtils;
 import net.minecraft.item.ItemStack;
 import net.minecraft.nbt.NBTTagCompound;
 import net.minecraft.util.EnumFacing;
-import net.minecraft.util.NonNullList;
 import net.minecraftforge.common.capabilities.Capability;
 import net.minecraftforge.fml.common.FMLCommonHandler;
 
@@ -45,8 +45,7 @@ public class TileEntityGasGenerator extends TileEntityGenerator implements IGasH
     private int currentRedstoneLevel;
 
     public TileEntityGasGenerator() {
-        super("gas", "GasGenerator", MekanismConfig.current().general.FROM_H2.val() * 100, MekanismConfig.current().general.FROM_H2.val() * 2);
-        inventory = NonNullList.withSize(2, ItemStack.EMPTY);
+        super("gas", "GasGenerator", MekanismConfig.current().general.FROM_H2.val() * 100, MekanismConfig.current().general.FROM_H2.val() * 2, Upgrade.SPEED);
         fuelTank = new GasTank(MAX_GAS);
     }
 
@@ -75,34 +74,26 @@ public class TileEntityGasGenerator extends TileEntityGenerator implements IGasH
                 }
             }
 
-            boolean operate = canOperate();
-            if (operate && getEnergy() + generationRate < getMaxEnergy()) {
-                setActive(true);
-                if (fuelTank.getStored() != 0) {
-                    FuelGas fuel = FuelHandler.getFuel(fuelTank.getGas().getGas());
+            clientUsed = 0;
+            if (fuelTank.getStored() == 0) {
+                reset();
+            }
+            if (canOperate()) {
+                FuelGas fuel = FuelHandler.getFuel(fuelTank.getGasType());
+                if (fuel != null && fuel.burnTicks > 0 && fuel.energyPerTick > 0) {
                     maxBurnTicks = fuel.burnTicks;
                     generationRate = fuel.energyPerTick;
+                    clientUsed = getToUse(true);
+                    if (clientUsed > 0) {
+                        // Keep a partially burned unit in the tank until its last tick.
+                        long progress = (long) burnTicks + clientUsed;
+                        fuelTank.draw((int) (progress / maxBurnTicks), true);
+                        burnTicks = (int) (progress % maxBurnTicks);
+                        setEnergy(getEnergy() + generationRate * clientUsed);
+                    }
                 }
-
-                int toUse = getToUse();
-                output = Math.max(MekanismConfig.current().general.FROM_H2.val() * 2, generationRate * getToUse() * 2);
-
-                int total = burnTicks + fuelTank.getStored() * maxBurnTicks;
-                total -= toUse;
-                setEnergy(getEnergy() + generationRate * toUse);
-
-                if (fuelTank.getStored() > 0) {
-                    fuelTank.setGas(new GasStack(fuelTank.getGasType(), total / maxBurnTicks));
-                }
-                burnTicks = total % maxBurnTicks;
-                clientUsed = toUse;
-            } else {
-                if (!operate) {
-                    reset();
-                }
-                clientUsed = 0;
-                setActive(false);
             }
+            setActive(clientUsed > 0);
             int newRedstoneLevel = getRedstoneLevel();
             if (newRedstoneLevel != currentRedstoneLevel) {
                 world.updateComparatorOutputLevel(pos, getBlockType());
@@ -119,13 +110,21 @@ public class TileEntityGasGenerator extends TileEntityGenerator implements IGasH
     }
 
     public int getToUse() {
-        if (generationRate == 0 || fuelTank.getGas() == null) {
+        return getToUse(false);
+    }
+
+    private int getToUse(boolean consume) {
+        if (generationRate <= 0 || fuelTank.getStored() == 0) {
             return 0;
         }
-        int max = (int) Math.ceil(((float) fuelTank.getStored() / (float) fuelTank.getMaxGas()) * 256F);
-        max = Math.min((fuelTank.getStored() * maxBurnTicks) + burnTicks, max);
-        max = (int) Math.min((getMaxEnergy() - getEnergy()) / generationRate, max);
-        return max;
+        int rate = (int) Math.ceil(256D * fuelTank.getStored() / fuelTank.getMaxGas());
+        long available = (long) fuelTank.getStored() * maxBurnTicks - burnTicks;
+        return getBurnTicks(rate, available, generationRate, consume);
+    }
+
+    @Override
+    public double getMaxOutput() {
+        return Math.max(super.getMaxOutput(), generationRate * clientUsed * 2);
     }
 
     @Override
@@ -146,7 +145,7 @@ public class TileEntityGasGenerator extends TileEntityGenerator implements IGasH
         } else if (slotID == 1) {
             return ChargeUtils.canBeCharged(itemstack);
         }
-        return true;
+        return super.isItemValidForSlot(slotID, itemstack);
     }
 
     @Nonnull
@@ -157,7 +156,7 @@ public class TileEntityGasGenerator extends TileEntityGenerator implements IGasH
 
     @Override
     public boolean canOperate() {
-        return (fuelTank.getStored() > 0 || burnTicks > 0) && MekanismUtils.canFunction(this);
+        return fuelTank.getStored() > 0 && MekanismUtils.canFunction(this);
     }
 
     /**
@@ -182,7 +181,7 @@ public class TileEntityGasGenerator extends TileEntityGenerator implements IGasH
             case 0:
                 return new Object[]{getEnergy()};
             case 1:
-                return new Object[]{output};
+                return new Object[]{getMaxOutput()};
             case 2:
                 return new Object[]{getMaxEnergy()};
             case 3:
@@ -237,22 +236,32 @@ public class TileEntityGasGenerator extends TileEntityGenerator implements IGasH
         return new GasTankInfo[]{fuelTank};
     }
 
+    private NBTTagCompound writeFuel() {
+        NBTTagCompound tag = fuelTank.write(new NBTTagCompound());
+        tag.setInteger("burnProgress", burnTicks);
+        return tag;
+    }
+
+    private void readFuel(NBTTagCompound tag) {
+        fuelTank.read(tag);
+        FuelGas fuel = fuelTank.getStored() > 0 ? FuelHandler.getFuel(fuelTank.getGasType()) : null;
+        if (fuel != null) {
+            output = fuel.energyPerTick * 2;
+            burnTicks = Math.max(0, Math.min(tag.getInteger("burnProgress"), fuel.burnTicks - 1));
+        }
+    }
+
     @Override
     public void readFromNBT(NBTTagCompound nbtTags) {
         super.readFromNBT(nbtTags);
-        fuelTank.read(nbtTags.getCompoundTag("fuelTank"));
-        boolean isTankEmpty = fuelTank.getGas() == null;
-        FuelGas fuel = isTankEmpty ? null : FuelHandler.getFuel(fuelTank.getGas().getGas());
-        if (fuel != null) {
-            output = fuel.energyPerTick * 2;
-        }
+        readFuel(nbtTags.getCompoundTag("fuelTank"));
     }
 
     @Nonnull
     @Override
     public NBTTagCompound writeToNBT(NBTTagCompound nbtTags) {
         super.writeToNBT(nbtTags);
-        nbtTags.setTag("fuelTank", fuelTank.write(new NBTTagCompound()));
+        nbtTags.setTag("fuelTank", writeFuel());
         return nbtTags;
     }
 
@@ -300,20 +309,14 @@ public class TileEntityGasGenerator extends TileEntityGenerator implements IGasH
     @Override
     public void writeSustainedData(ItemStack itemStack) {
         if (fuelTank != null) {
-            ItemDataUtils.setCompound(itemStack, "fuelTank", fuelTank.write(new NBTTagCompound()));
+            ItemDataUtils.setCompound(itemStack, "fuelTank", writeFuel());
         }
     }
 
     @Override
     public void readSustainedData(ItemStack itemStack) {
         if (ItemDataUtils.hasData(itemStack, "fuelTank")) {
-            fuelTank.read(ItemDataUtils.getCompound(itemStack, "fuelTank"));
-            boolean isTankEmpty = fuelTank.getGas() == null;
-            //Update energy output based on any existing fuel in tank
-            FuelGas fuel = isTankEmpty ? null : FuelHandler.getFuel(fuelTank.getGas().getGas());
-            if (fuel != null) {
-                output = fuel.energyPerTick * 2;
-            }
+            readFuel(ItemDataUtils.getCompound(itemStack, "fuelTank"));
         }
     }
 

@@ -6,8 +6,9 @@ import mcp.mobius.waila.api.IWailaConfigHandler;
 import mcp.mobius.waila.api.IWailaDataAccessor;
 import mcp.mobius.waila.api.IWailaDataProvider;
 import mcp.mobius.waila.api.IWailaRegistrar;
-import mekanism.api.Coord4D;
 import mekanism.api.EnumColor;
+import mekanism.common.config.MEKCEConfig;
+import mekanism.common.config.MekanismConfig;
 import mekanism.common.tile.TileEntityAdvancedBoundingBlock;
 import mekanism.common.tile.TileEntityBin;
 import mekanism.common.tile.TileEntityBoundingBlock;
@@ -17,6 +18,7 @@ import mekanism.common.tile.TileEntityFluidTank;
 import mekanism.common.tile.TileEntityGasTank;
 import mekanism.common.tile.TileEntityInductionCell;
 import mekanism.common.tile.TileEntityInductionProvider;
+import mekanism.common.util.SecurityUtils;
 import net.minecraft.entity.player.EntityPlayerMP;
 import net.minecraft.inventory.IInventory;
 import net.minecraft.item.ItemStack;
@@ -43,6 +45,17 @@ public class WailaDataProvider implements IWailaDataProvider {
         registrar.registerHeadProvider(provider, TileEntityGasTank.class);
         registrar.registerHeadProvider(provider, TileEntityBin.class);
         registrar.registerHeadProvider(provider, TileEntityEnergyCube.class);
+
+        registrar.registerBodyProvider(provider, TileEntityBoundingBlock.class);
+        registrar.registerNBTProvider(provider, TileEntityBoundingBlock.class);
+        for (Class<?> type : WailaData.types()) {
+            registrar.registerBodyProvider(provider, type);
+            registrar.registerNBTProvider(provider, type);
+        }
+    }
+
+    private static TileEntity mainTile(TileEntity tile) {
+        return tile instanceof TileEntityBoundingBlock ? ((TileEntityBoundingBlock) tile).getMainTile() : tile;
     }
 
     @Nonnull
@@ -56,29 +69,16 @@ public class WailaDataProvider implements IWailaDataProvider {
     @Override
     @Method(modid = MekanismHooks.WAILA_MOD_ID)
     public List<String> getWailaHead(ItemStack itemStack, List<String> currenttip, IWailaDataAccessor accessor, IWailaConfigHandler config) {
-        TileEntity tile = accessor.getTileEntity();
-
+        TileEntity tile = mainTile(accessor.getTileEntity());
+        if (currenttip.isEmpty()) {
+            return currenttip;
+        }
         if (tile instanceof TileEntityInductionCell) {
             currenttip.set(0, EnumColor.WHITE + ((TileEntityInductionCell) tile).getName());
         } else if (tile instanceof TileEntityInductionProvider) {
             currenttip.set(0, EnumColor.WHITE + ((TileEntityInductionProvider) tile).getName());
-        } else if (tile instanceof TileEntityFactory) {
-            currenttip.set(0, EnumColor.WHITE + ((TileEntityFactory) tile).getName());
-        } else if (tile instanceof TileEntityFluidTank) {
-            currenttip.set(0, EnumColor.WHITE + ((TileEntityFluidTank) tile).getName());
-        } else if (tile instanceof TileEntityGasTank) {
-            currenttip.set(0, EnumColor.WHITE + ((TileEntityGasTank) tile).getName());
-        } else if (tile instanceof TileEntityBin) {
-            currenttip.set(0, EnumColor.WHITE + ((TileEntityBin) tile).getName());
-        } else if (tile instanceof TileEntityEnergyCube) {
-            currenttip.set(0, EnumColor.WHITE + ((TileEntityEnergyCube) tile).getName());
-        } else if (tile instanceof TileEntityBoundingBlock) {
-            TileEntityBoundingBlock bound = (TileEntityBoundingBlock) tile;
-            Coord4D coord = new Coord4D(bound.getPos(), tile.getWorld());
-            //TODO: Switch to a smarter way to get the main tile's name - i.e. block name
-            if (bound.receivedCoords && coord.getTileEntity(tile.getWorld()) instanceof IInventory) {
-                currenttip.set(0, EnumColor.WHITE + ((IInventory) coord.getTileEntity(tile.getWorld())).getName());
-            }
+        } else if (tile instanceof IInventory) {
+            currenttip.set(0, EnumColor.WHITE + ((IInventory) tile).getName());
         }
         return currenttip;
     }
@@ -87,6 +87,11 @@ public class WailaDataProvider implements IWailaDataProvider {
     @Override
     @Method(modid = MekanismHooks.WAILA_MOD_ID)
     public List<String> getWailaBody(ItemStack itemStack, List<String> currenttip, IWailaDataAccessor accessor, IWailaConfigHandler config) {
+        NBTTagCompound tag = accessor.getNBTData();
+        if (tag != null && tag.hasKey("mekanism")) {
+            MEKCEConfig options = MekanismConfig.local().mekce;
+            WailaData.append(tag.getCompoundTag("mekanism"), currenttip, options.showWailaTanks.val(), options.showWailaEnergy.val());
+        }
         return currenttip;
     }
 
@@ -101,6 +106,13 @@ public class WailaDataProvider implements IWailaDataProvider {
     @Override
     @Method(modid = MekanismHooks.WAILA_MOD_ID)
     public NBTTagCompound getNBTData(EntityPlayerMP player, TileEntity te, NBTTagCompound tag, World world, BlockPos pos) {
+        TileEntity tile = mainTile(te);
+        if (tile != null && !tile.isInvalid() && SecurityUtils.canAccess(player, tile)) {
+            NBTTagCompound data = WailaData.collect(tile);
+            if (!data.isEmpty()) {
+                tag.setTag("mekanism", data);
+            }
+        }
         return tag;
     }
 }

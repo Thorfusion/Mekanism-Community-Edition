@@ -4,11 +4,14 @@ import java.util.Collections;
 import javax.annotation.Nonnull;
 import javax.annotation.Nullable;
 import mekanism.api.IConfigurable;
+import mekanism.api.computer.ComputerMethods;
+import mekanism.api.computer.IComputerMonitor;
 import mekanism.api.gas.Gas;
 import mekanism.api.gas.GasRegistry;
 import mekanism.api.gas.GasStack;
 import mekanism.api.gas.GasTankInfo;
 import mekanism.api.gas.IGasHandler;
+import mekanism.api.radiation.RadiationAPI;
 import mekanism.common.base.IActiveState;
 import mekanism.common.base.IComparatorSupport;
 import mekanism.common.capabilities.Capabilities;
@@ -26,6 +29,7 @@ import mekanism.ultimate.api.chemical.IChemicalTankCE;
 import mekanism.ultimate.api.chemical.IChemicalTypeCE;
 import mekanism.ultimate.common.content.chemical.ChemicalStackCE;
 import mekanism.ultimate.common.content.chemical.LongChemicalTank;
+import mekanism.ultimate.common.content.chemical.SidedChemicalTank;
 import mekanism.ultimate.common.integration.mekanism.LongBackedMekGasTank;
 import mekanism.ultimate.common.integration.mekanism.MekGasChemicalType;
 import net.minecraft.entity.player.EntityPlayer;
@@ -43,7 +47,7 @@ import net.minecraftforge.common.capabilities.Capability;
  * can be configured to eject downward.
  */
 public class TileEntityRadioactiveWasteBarrel extends TileEntityBasicBlock implements IGasHandler,
-      IChemicalHandlerCE, IActiveState, IConfigurable, IComparatorSupport {
+      IChemicalHandlerCE, IActiveState, IConfigurable, IComparatorSupport, IComputerMonitor {
 
     private static final String NBT_CHEMICAL = "WasteBarrelChemical";
     private static final String NBT_ACTIVE = "IsActive";
@@ -173,7 +177,7 @@ public class TileEntityRadioactiveWasteBarrel extends TileEntityBasicBlock imple
         if (tank != 0 || !isVertical(side)) {
             throw new IndexOutOfBoundsException("Chemical tank index: " + tank);
         }
-        return chemicalTank;
+        return SidedChemicalTank.view(this, tank, side, chemicalTank);
     }
 
     @Override
@@ -366,5 +370,21 @@ public class TileEntityRadioactiveWasteBarrel extends TileEntityBasicBlock imple
             }
             return extracted;
         }
+    }
+
+    private static final ComputerMethods<TileEntityRadioactiveWasteBarrel> COMPUTER_METHODS =
+          ComputerMethods.builder(TileEntityRadioactiveWasteBarrel.class, "radioactive_waste_barrel")
+                .add("isEjecting", TileEntityRadioactiveWasteBarrel::getActive)
+                .add("getStored", TileEntityRadioactiveWasteBarrel::getStored)
+                .add("getCapacity", TileEntityRadioactiveWasteBarrel::getCapacity)
+                .add("getChemical", tile -> tile.chemicalTank.getChemicalName())
+                .add("getProcessTicks", tile -> tile.processTicks)
+                .add("getRadiationLevel", RadiationAPI::getLevel)
+                .add("getRadiationBackend", tile -> RadiationAPI.getBackend().name())
+                .build();
+
+    @Override
+    public ComputerMethods<TileEntityRadioactiveWasteBarrel> getComputerMethods() {
+        return COMPUTER_METHODS;
     }
 }

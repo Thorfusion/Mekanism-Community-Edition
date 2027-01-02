@@ -5,6 +5,7 @@ import javax.annotation.Nonnull;
 import mekanism.api.Coord4D;
 import mekanism.api.IHeatTransfer;
 import mekanism.api.TileNetworkList;
+import mekanism.common.Upgrade;
 import mekanism.common.base.FluidHandlerWrapper;
 import mekanism.common.base.IComparatorSupport;
 import mekanism.common.base.IFluidHandlerWrapper;
@@ -26,7 +27,6 @@ import net.minecraft.nbt.NBTTagCompound;
 import net.minecraft.tileentity.TileEntity;
 import net.minecraft.tileentity.TileEntityFurnace;
 import net.minecraft.util.EnumFacing;
-import net.minecraft.util.NonNullList;
 import net.minecraft.util.math.BlockPos;
 import net.minecraftforge.common.capabilities.Capability;
 import net.minecraftforge.fluids.FluidRegistry;
@@ -54,8 +54,7 @@ public class TileEntityHeatGenerator extends TileEntityGenerator implements IFlu
     private int currentRedstoneLevel;
 
     public TileEntityHeatGenerator() {
-        super("heat", "HeatGenerator", 160000, MekanismConfig.current().generators.heatGeneration.val() * 2);
-        inventory = NonNullList.withSize(2, ItemStack.EMPTY);
+        super("heat", "HeatGenerator", 160000, MekanismConfig.current().generators.heatGeneration.val() * 2, Upgrade.SPEED);
     }
 
     @Override
@@ -85,15 +84,17 @@ public class TileEntityHeatGenerator extends TileEntityGenerator implements IFlu
 
             double prev = getEnergy();
             transferHeatTo(getBoost());
-            if (canOperate()) {
-                setActive(true);
-                lavaTank.drain(10, true);
-                transferHeatTo(MekanismConfig.current().generators.heatGeneration.val());
-            } else {
-                setActive(false);
+            double heat = MekanismConfig.current().generators.heatGeneration.val();
+            int ticks = canOperate() && heat > 0 ? getBurnTicks(1, lavaTank.getFluidAmount() / 10, heat, true) : 0;
+            setActive(ticks > 0);
+            if (ticks > 0) {
+                lavaTank.drain(ticks * 10, true);
             }
 
-            double[] loss = simulateHeat();
+            if (ticks == 1) {
+                transferHeatTo(heat);
+            }
+            double[] loss = ticks > 1 ? simulateBurns(ticks, heat) : simulateHeat();
             applyTemperatureChange();
             lastTransferLoss = loss[0];
             lastEnvironmentLoss = loss[1];
@@ -118,12 +119,12 @@ public class TileEntityHeatGenerator extends TileEntityGenerator implements IFlu
         } else if (slotID == 1) {
             return ChargeUtils.canBeCharged(itemstack);
         }
-        return true;
+        return super.isItemValidForSlot(slotID, itemstack);
     }
 
     @Override
     public boolean canOperate() {
-        return electricityStored < BASE_MAX_ENERGY && lavaTank.getFluid() != null && lavaTank.getFluid().amount >= 10 && MekanismUtils.canFunction(this);
+        return electricityStored < getMaxEnergy() && lavaTank.getFluidAmount() >= 10 && MekanismUtils.canFunction(this);
     }
 
     @Override
@@ -229,11 +230,11 @@ public class TileEntityHeatGenerator extends TileEntityGenerator implements IFlu
             case 0:
                 return new Object[]{electricityStored};
             case 1:
-                return new Object[]{output};
+                return new Object[]{getMaxOutput()};
             case 2:
-                return new Object[]{BASE_MAX_ENERGY};
+                return new Object[]{getMaxEnergy()};
             case 3:
-                return new Object[]{BASE_MAX_ENERGY - electricityStored};
+                return new Object[]{getMaxEnergy() - electricityStored};
             case 4:
                 return new Object[]{lavaTank.getFluid() != null ? lavaTank.getFluid().amount : 0};
             case 5:
@@ -300,14 +301,60 @@ public class TileEntityHeatGenerator extends TileEntityGenerator implements IFlu
 
     @Override
     public double[] simulateHeat() {
-        if (getTemp() > 0) {
-            double carnotEfficiency = getTemp() / (getTemp() + IHeatTransfer.AMBIENT_TEMP);
-            double heatLost = thermalEfficiency * getTemp();
-            double workDone = heatLost * carnotEfficiency;
-            transferHeatTo(-heatLost);
-            setEnergy(getEnergy() + workDone);
+        if (temperature > 0) {
+            transferHeatTo(-thermalEfficiency * temperature);
+            setEnergy(getEnergy() + workAt(temperature));
         }
         return HeatUtils.simulate(this);
+    }
+
+    private double workAt(double temp) {
+        return temp > 0 ? thermalEfficiency * temp * (temp / (temp + IHeatTransfer.AMBIENT_TEMP)) : 0;
+    }
+
+    private static double geometricSum(double ratio, double power, int count) {
+        return ratio == 1 ? count : (1 - power) / (1 - ratio);
+    }
+
+    private double[] simulateBurns(int ticks, double heat) {
+        // Only the bottom can connect to a heat sink. The other five faces lose heat to air.
+        IHeatTransfer below = getAdjacent(EnumFacing.DOWN);
+        double bottom = 1 / HeatUtils.getResistance(this, EnumFacing.DOWN, below);
+        double air = 5 / HeatUtils.getResistance(this, EnumFacing.UP, null);
+        double cooling = thermalEfficiency + bottom + air;
+
+        // After the first burn (including passive and incoming heat once), the distance
+        // from equilibrium decays geometrically. Sum it for a single heat transfer.
+        double equilibrium = heat / cooling;
+        double first = temperature + invHeatCapacity * (heatToAbsorb + heat - cooling * temperature);
+        double retained = 1 - cooling * invHeatCapacity;
+        double offset = (first - equilibrium) * retained;
+        int remaining = ticks - 2;
+        double totalTemp = temperature + first + remaining * equilibrium;
+        double work = workAt(temperature) + workAt(first) + remaining * workAt(equilibrium);
+        // At steady temperature, skip the transient calculation entirely.
+        if (remaining > 0 && Math.abs(offset) > 1E-9) {
+            double power = Math.pow(retained, remaining);
+            double sum = geometricSum(retained, power, remaining);
+            totalTemp += offset * sum;
+
+            // Work is nonlinear. For offset x, the remaining correction to the
+            // linear term is proportional to x^2 / (base + x). Use its x^2-weighted
+            // mean offset so short burns also stay close to single-burn efficiency.
+            double squares = geometricSum(retained * retained, power * power, remaining);
+            double cubes = geometricSum(retained * retained * retained, power * power * power, remaining);
+            double base = equilibrium + IHeatTransfer.AMBIENT_TEMP;
+            double ratio = IHeatTransfer.AMBIENT_TEMP / base;
+            double correction = (1 - ratio * ratio) * offset * sum
+                  + ratio * ratio * offset * offset * squares / (base + offset * cubes / squares);
+            work += thermalEfficiency * correction;
+        }
+        setEnergy(getEnergy() + work);
+        transferHeatTo(ticks * heat - thermalEfficiency * totalTemp);
+        double[] losses = new double[2];
+        HeatUtils.transfer(this, EnumFacing.DOWN, below, bottom * totalTemp, losses);
+        HeatUtils.transfer(this, EnumFacing.UP, null, air * totalTemp, losses);
+        return losses;
     }
 
     @Override

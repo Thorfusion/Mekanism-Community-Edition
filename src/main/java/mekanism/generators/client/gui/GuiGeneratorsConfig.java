@@ -32,6 +32,8 @@ public class GuiGeneratorsConfig extends GuiConfig {
         list.add(new DummyCategoryElement(LangUtils.localize("mekanism.configgui.ctgy.generators.general"), "mekanism.configgui.ctgy.generators.general", GeneralEntry.class));
         list.add(new DummyCategoryElement(LangUtils.localize("mekanism.configgui.ctgy.generators.generators"), "mekanism.configgui.ctgy.generators.generators", GeneratorsEntry.class));
         list.add(new DummyCategoryElement(LangUtils.localize("mekanism.configgui.ctgy.generators.generation"), "mekanism.configgui.ctgy.generators.generation", GenerationEntry.class));
+        list.add(new ConfigElement(Mekanism.configurationce.getCategory("mekce_generation")
+              .setLanguageKey("mekanism.configgui.ctgy.mekcegen")));
         if (Loader.isModLoaded("mekanismmekasuit")) {
             list.add(new ConfigElement(Mekanism.configurationgenerators.getCategory("mekasuit")
                   .setLanguageKey("mekanism.configgui.ctgy.generators.mekasuit")));

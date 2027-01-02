@@ -2,7 +2,10 @@ package mekanism.ultimate.common.recipe;
 
 import java.util.ArrayList;
 import java.util.List;
+import mekanism.ultimate.api.chemical.ChemicalKind;
 import mekanism.ultimate.api.chemical.IChemicalStackCE;
+import mekanism.ultimate.api.chemical.IChemicalTypeCE;
+import mekanism.ultimate.api.recipe.IPigmentRecipes;
 import mekanism.ultimate.api.recipe.ingredient.ChemicalIngredientCE;
 import mekanism.ultimate.api.recipe.ingredient.ItemIngredientCE;
 import mekanism.ultimate.api.recipe.input.ChemicalChemicalInputCE;
@@ -26,7 +29,8 @@ import net.minecraft.util.ResourceLocation;
 import net.minecraftforge.oredict.OreDictionary;
 
 /** Stable pigment identities and all 1.12-representable base color recipes. */
-public final class UltimatePigmentRecipes {
+public final class UltimatePigmentRecipes implements IPigmentRecipes {
+    public static final UltimatePigmentRecipes INSTANCE = new UltimatePigmentRecipes();
 
     public static final CachedRecipeManagerCE<ItemStack, ItemIdentityKeyCE, ItemToChemicalRecipeCE> EXTRACTING =
           RecipeManagersCE.itemToChemical();
@@ -38,10 +42,49 @@ public final class UltimatePigmentRecipes {
     private UltimatePigmentRecipes() {
     }
 
-    public static synchronized void registerDefaults() {
-        for (PigmentTypeCE pigment : PigmentTypeCE.values()) {
-            UltimateChemicalRegistry.INSTANCE.register(pigment);
+    private static void requirePigment(IChemicalTypeCE type) {
+        if (type.getKind() != ChemicalKind.PIGMENT
+              || UltimateChemicalRegistry.INSTANCE.resolve(ChemicalKind.PIGMENT, type.getRegistryName()) != type) {
+            throw new IllegalArgumentException("Expected a registered pigment: " + type.getRegistryName());
         }
+    }
+
+    @Override
+    public void addExtraction(ResourceLocation id, ItemIngredientCE input, IChemicalStackCE output) {
+        requirePigment(output.getType());
+        EXTRACTING.add(new ItemToChemicalRecipeCE(id, input, output));
+    }
+
+    @Override
+    public void addMixing(ResourceLocation id, ChemicalIngredientCE left, ChemicalIngredientCE right, IChemicalStackCE output) {
+        requirePigment(left.getType());
+        requirePigment(right.getType());
+        requirePigment(output.getType());
+        MIXING.add(new ChemicalChemicalToChemicalRecipeCE(id, left, right, output));
+    }
+
+    @Override
+    public void addPainting(ResourceLocation id, ItemIngredientCE item, ChemicalIngredientCE pigment, ItemStack output, int ticks) {
+        requirePigment(pigment.getType());
+        PAINTING.add(new ItemChemicalToItemRecipeCE(id, item, pigment, output, ticks));
+    }
+
+    @Override
+    public Extraction getExtraction(ItemStack input) {
+        return findExtracting(input);
+    }
+
+    @Override
+    public Mixing getMixing(IChemicalStackCE left, IChemicalStackCE right) {
+        return findMixing(left, right);
+    }
+
+    @Override
+    public Painting getPainting(ItemStack item, IChemicalStackCE pigment) {
+        return findPainting(item, pigment);
+    }
+
+    public static synchronized void registerDefaults() {
         if (EXTRACTING.size() != 0 || MIXING.size() != 0 || PAINTING.size() != 0) {
             return;
         }

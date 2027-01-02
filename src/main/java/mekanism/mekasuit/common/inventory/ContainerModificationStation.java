@@ -5,7 +5,7 @@ import mekanism.common.inventory.container.ContainerMekanism;
 import mekanism.common.inventory.slot.SlotEnergy.SlotDischarge;
 import mekanism.common.util.ChargeUtils;
 import mekanism.mekasuit.api.gear.IModuleContainerItem;
-import mekanism.mekasuit.common.item.ItemMekaModule;
+import mekanism.mekasuit.api.gear.ModuleRegistry;
 import mekanism.mekasuit.common.tile.TileEntityModificationStation;
 import net.minecraft.entity.player.EntityPlayer;
 import net.minecraft.entity.player.InventoryPlayer;
@@ -42,7 +42,7 @@ public final class ContainerModificationStation extends ContainerMekanism<TileEn
             if (!mergeItemStack(stack, 3, inventorySlots.size(), true)) {
                 return ItemStack.EMPTY;
             }
-        } else if (stack.getItem() instanceof ItemMekaModule) {
+        } else if (ModuleRegistry.getInstance().getModuleType(stack) != null) {
             if (!mergeItemStack(stack, 0, 1, false)) {
                 return ItemStack.EMPTY;
             }

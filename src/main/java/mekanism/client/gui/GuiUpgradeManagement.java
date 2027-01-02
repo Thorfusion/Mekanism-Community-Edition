@@ -75,7 +75,8 @@ public class GuiUpgradeManagement extends GuiMekanism {
             delay++;
         } else {
             delay = 0;
-            supportedIndex = ++supportedIndex % tileEntity.getComponent().getSupportedTypes().size();
+            int count = tileEntity.getComponent().getSupportedTypes().size();
+            supportedIndex = count == 0 ? 0 : (supportedIndex + 1) % count;
         }
         updateEnabledButtons();
     }
@@ -107,6 +108,8 @@ public class GuiUpgradeManagement extends GuiMekanism {
                 renderUpgrade(supported[supportedIndex], 80, 57, 0.8F, true);
                 fontRenderer.drawString(supported[supportedIndex].getName(), 96, 59, 0x404040);
             }
+        } else {
+            fontRenderer.drawString(LangUtils.localize("control.disabled"), 80, 59, 0x404040);
         }
         Upgrade[] upgrades = getCurrentUpgrades().toArray(new Upgrade[0]);
         int xAxis = mouseX - guiLeft;

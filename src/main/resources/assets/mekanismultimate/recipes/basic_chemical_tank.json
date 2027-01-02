@@ -2,9 +2,9 @@
   "type": "mekanism:ore_shaped",
   "result": {"item": "mekanismultimate:basic_chemical_tank"},
   "pattern": [
-    "AOA",
-    "O O",
-    "AOA"
+    "OAO",
+    "A A",
+    "OAO"
   ],
   "key": {
     "A": {"type": "forge:ore_dict", "ore": "alloyBasic"},

@@ -59,7 +59,7 @@ public class MekanismFluids {
         GasRegistry.register(FusionFuel).registerFluid("liquidfusionfuel");
         GasRegistry.register(Lithium).registerFluid("liquidlithium");
 
-        Biomass = registerBiofuelGas("biomass", "liquidbiomass").registerFluid();
+        Biomass = registerBiofuelGas("biomass", "liquidbiomass");
         Bioethanol = registerBiofuelGas("bioethanol", "liquidethanol").registerFluid();
         Molasse = registerBiofuelGas("molasse", "liquidmolasse").setVisible(false);
 
@@ -73,9 +73,10 @@ public class MekanismFluids {
             String nameLower = name.toLowerCase(Locale.ROOT);
             //Clean
             OreGas clean = new OreGas("clean" + name, "oregas." + nameLower, resource.tint);
-            GasRegistry.register(clean);
+            GasRegistry.register(clean).registerFluid("clean_" + nameLower + "_slurry");
             //Dirty
-            GasRegistry.register(new OreGas(nameLower, "oregas." + nameLower, resource.tint, clean));
+            GasRegistry.register(new OreGas(nameLower, "oregas." + nameLower, resource.tint, clean))
+                  .registerFluid("dirty_" + nameLower + "_slurry");
         }
 
         FluidRegistry.enableUniversalBucket();

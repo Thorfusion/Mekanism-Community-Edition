@@ -1,6 +1,6 @@
 {
   "type": "mekanism:ore_shaped",
-  "pattern": ["SGS", "PCP", "SSS"],
+  "pattern": ["SSS", "PCP", "SGS"],
   "key": {
     "S": {"type": "forge:ore_dict", "ore": "ingotSteel"},
     "G": {"type": "forge:ore_dict", "ore": "blockGlass"},

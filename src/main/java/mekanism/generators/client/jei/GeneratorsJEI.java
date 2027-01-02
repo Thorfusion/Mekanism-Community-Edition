@@ -1,6 +1,8 @@
 package mekanism.generators.client.jei;
 
+import mekanism.client.jei.MachineGuideCategory;
 import mekanism.client.jei.MekanismJEI;
+import mezz.jei.api.IModRegistry;
 import mekanism.generators.common.GeneratorsBlocks;
 import mezz.jei.api.IModPlugin;
 import mezz.jei.api.ISubtypeRegistry;
@@ -9,6 +11,11 @@ import net.minecraft.item.Item;
 
 @JEIPlugin
 public class GeneratorsJEI implements IModPlugin {
+
+    @Override
+    public void register(IModRegistry registry) {
+        registry.addRecipes(GeneratorGuides.create(), MachineGuideCategory.UID);
+    }
 
     @Override
     public void registerItemSubtypes(ISubtypeRegistry registry) {

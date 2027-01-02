@@ -5,6 +5,7 @@ import mekanism.nuclear.common.radiation.RadiationManager;
 /** Last server-authoritative radiation snapshot received by this client. */
 public final class ClientRadiationData {
 
+    private static boolean nuclearCraft;
     private static double environmental = RadiationManager.BASELINE;
     private static double dose = RadiationManager.BASELINE;
 
@@ -12,6 +13,15 @@ public final class ClientRadiationData {
     }
 
     public static void set(double environmental, double dose) {
+        set(environmental, dose, false);
+    }
+
+    public static boolean isNuclearCraft() {
+        return nuclearCraft;
+    }
+
+    public static void set(double environmental, double dose, boolean nuclearCraft) {
+        ClientRadiationData.nuclearCraft = nuclearCraft;
         ClientRadiationData.environmental = sanitize(environmental);
         ClientRadiationData.dose = sanitize(dose);
     }
@@ -41,12 +51,13 @@ public final class ClientRadiationData {
     }
 
     public static void reset() {
+        nuclearCraft = false;
         environmental = RadiationManager.BASELINE;
         dose = RadiationManager.BASELINE;
     }
 
     private static double sanitize(double value) {
-        return Double.isNaN(value) || value < RadiationManager.BASELINE
-              ? RadiationManager.BASELINE : Math.min(Double.MAX_VALUE, value);
+        double minimum = nuclearCraft ? 0 : RadiationManager.BASELINE;
+        return Double.isNaN(value) || value < minimum ? minimum : Math.min(Double.MAX_VALUE, value);
     }
 }

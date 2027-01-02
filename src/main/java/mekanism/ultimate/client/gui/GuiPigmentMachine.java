@@ -105,8 +105,7 @@ public class GuiPigmentMachine extends GuiMekanismTile<TileEntityPigmentMachine>
             addGuiElement(new GuiChemicalGauge(() -> painting.pigmentTank,
                   mekanism.client.gui.element.gauge.GuiGauge.Type.STANDARD,
                   this, resource, 25, 13));
-            addProgress(resource, () -> ((TileEntityPaintingMachine) tile).getProgress(
-                  TileEntityPaintingMachine.BASE_TICKS));
+            addProgress(resource, () -> ((TileEntityPaintingMachine) tile).getPaintingProgress());
         }
     }
 
@@ -136,7 +135,8 @@ public class GuiPigmentMachine extends GuiMekanismTile<TileEntityPigmentMachine>
 
     @Override
     protected void drawGuiContainerForegroundLayer(int mouseX, int mouseY) {
-        fontRenderer.drawString(tileEntity.getName(), 28, 4, 0x404040);
+        int titleX = tileEntity instanceof TileEntityPigmentMixer ? 6 : 28;
+        fontRenderer.drawString(tileEntity.getName(), titleX, 4, 0x404040);
         fontRenderer.drawString(LangUtils.localize("container.inventory"), 8, (ySize - 96) + 4, 0x404040);
         super.drawGuiContainerForegroundLayer(mouseX, mouseY);
     }

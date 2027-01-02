@@ -7,6 +7,8 @@ import javax.annotation.Nullable;
 import mekanism.api.EnumColor;
 import mekanism.api.IConfigCardAccess;
 import mekanism.api.TileNetworkList;
+import mekanism.api.computer.ComputerMethods;
+import mekanism.api.computer.IComputerMonitor;
 import mekanism.api.transmitters.TransmissionType;
 import mekanism.common.SideData;
 import mekanism.common.Upgrade;
@@ -46,7 +48,7 @@ import net.minecraftforge.items.ItemHandlerHelper;
 
 /** Converts one food item into fifty millibuckets of paste per hunger point. */
 public final class TileEntityNutritionalLiquifier extends TileEntityMachine implements IFluidHandlerWrapper,
-      ISideConfiguration, IConfigCardAccess, ITankManager, IUpgradeInfoHandler, IComparatorSupport {
+      ISideConfiguration, IConfigCardAccess, ITankManager, IUpgradeInfoHandler, IComparatorSupport, IComputerMonitor {
 
     public static final int MAX_FLUID = 10_000;
     public static final int BASE_TICKS_REQUIRED = 100;
@@ -423,5 +425,21 @@ public final class TileEntityNutritionalLiquifier extends TileEntityMachine impl
     @Override
     public int getRedstoneLevel() {
         return MekanismUtils.redstoneLevelFromContents(fluidTank.getFluidAmount(), fluidTank.getCapacity());
+    }
+
+    private static final ComputerMethods<TileEntityNutritionalLiquifier> COMPUTER_METHODS =
+          ComputerMethods.powered(TileEntityNutritionalLiquifier.class, "nutritional_liquifier")
+                .add("isActive", tile -> tile.getActive())
+                .add("getEnergyUsage", tile -> tile.clientEnergyUsed)
+                .add("getProgress", tile -> tile.getScaledProgress())
+                .add("getFluidAmount", tile -> tile.fluidTank.getFluidAmount())
+                .add("getFluidCapacity", tile -> tile.fluidTank.getCapacity())
+                .add("getFluidName", tile -> tile.fluidTank.getFluid() == null ? ""
+                      : tile.fluidTank.getFluid().getFluid().getName())
+                .build();
+
+    @Override
+    public ComputerMethods<TileEntityNutritionalLiquifier> getComputerMethods() {
+        return COMPUTER_METHODS;
     }
 }

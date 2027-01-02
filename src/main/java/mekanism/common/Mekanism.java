@@ -61,6 +61,9 @@ import mekanism.common.recipe.BinRecipe;
 import mekanism.common.recipe.BiofuelRecipes;
 import mekanism.common.recipe.GasConversionHandler;
 import mekanism.common.recipe.RecipeHandler;
+import mekanism.common.integration.NuclearCraftIntegration;
+import mekanism.common.integration.NuclearCraftRadiation;
+import mekanism.common.recipe.RotaryRecipes;
 import mekanism.common.recipe.RecipeHandler.Recipe;
 import mekanism.common.recipe.inputs.ItemStackInput;
 import mekanism.common.recipe.machines.SmeltingRecipe;
@@ -179,6 +182,7 @@ import net.minecraftforge.fml.common.event.FMLInterModComms;
 import net.minecraftforge.fml.common.event.FMLPostInitializationEvent;
 import net.minecraftforge.fml.common.event.FMLPreInitializationEvent;
 import net.minecraftforge.fml.common.event.FMLServerStartingEvent;
+import net.minecraftforge.fml.common.event.FMLServerStoppedEvent;
 import net.minecraftforge.fml.common.event.FMLServerStoppingEvent;
 import net.minecraftforge.fml.common.eventhandler.SubscribeEvent;
 import net.minecraftforge.fml.common.network.NetworkRegistry;
@@ -743,16 +747,21 @@ public class Mekanism {
         playerState.clear();
         activeVibrators.clear();
         worldTickHandler.resetRegenChunks();
-        privateTeleporters.clear();
-        privateEntangloporters.clear();
         freeRunnerOn.clear();
 
         //Reset consistent managers
         MultiblockManager.reset();
-        FrequencyManager.reset();
         TransporterManager.reset();
         PathfinderCache.reset();
         TransmitterNetworkRegistry.reset();
+    }
+
+    @EventHandler
+    public void serverStopped(FMLServerStoppedEvent event) {
+        // Dirty frequency handlers are still serialized during the final world save.
+        privateTeleporters.clear();
+        privateEntangloporters.clear();
+        FrequencyManager.reset();
     }
 
     @EventHandler
@@ -809,6 +818,9 @@ public class Mekanism {
 
     @EventHandler
     public void init(FMLInitializationEvent event) {
+        // Let Forestry register its placeable biomass block before binding our gas to the Forge fluid.
+        MekanismFluids.Biomass.registerFluid();
+
         //Register the mod's world generators
         GameRegistry.registerWorldGenerator(genHandler, 1);
 
@@ -871,6 +883,11 @@ public class Mekanism {
         }
 
         hooks.hookPostInit();
+        RotaryRecipes.registerAdditionalGases();
+        if (Loader.isModLoaded("nuclearcraft")) {
+            NuclearCraftIntegration.register();
+            NuclearCraftRadiation.register();
+        }
 
         MinecraftForge.EVENT_BUS.post(new BoxBlacklistEvent());
 

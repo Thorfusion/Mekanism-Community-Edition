@@ -25,20 +25,8 @@ public final class PipeUtils {
             return false;
         }
 
-        IFluidHandler container = CapabilityUtils.getCapability(tile, CapabilityFluidHandler.FLUID_HANDLER_CAPABILITY, side.getOpposite());
-        if (container == null) {
-            return false;
-        }
-
-        IFluidTankProperties[] infoArray = container.getTankProperties();
-        if (infoArray != null && infoArray.length > 0) {
-            for (IFluidTankProperties info : infoArray) {
-                if (info != null) {
-                    return true;
-                }
-            }
-        }
-        return false;
+        // Transport pipes can expose a working fluid capability without advertising any tanks.
+        return CapabilityUtils.getCapability(tile, CapabilityFluidHandler.FLUID_HANDLER_CAPABILITY, side.getOpposite()) != null;
     }
 
     /**
@@ -60,10 +48,10 @@ public final class PipeUtils {
      * @param stack - the stack to output
      * @param from  - the TileEntity to output from
      *
-     * @return the amount of gas emitted
+     * @return the amount of fluid emitted
      */
     public static int emit(Set<EnumFacing> sides, FluidStack stack, TileEntity from) {
-        if (stack == null || stack.amount == 0) {
+        if (stack == null || stack.amount <= 0) {
             return 0;
         }
         //Fake that we have one target given we know that no sides will overlap
@@ -99,8 +87,16 @@ public final class PipeUtils {
     }
 
     public static boolean canFill(IFluidHandler handler, FluidStack stack) {
-        for (IFluidTankProperties props : handler.getTankProperties()) {
-            if (props.canFillFluidType(stack)) {
+        if (handler == null || stack == null || stack.amount <= 0) {
+            return false;
+        }
+        IFluidTankProperties[] properties = handler.getTankProperties();
+        if (properties == null || properties.length == 0) {
+            // For handlers without a tank description, ask how much they would actually take.
+            return handler.fill(stack, false) > 0;
+        }
+        for (IFluidTankProperties props : properties) {
+            if (props != null && props.canFill() && props.canFillFluidType(stack)) {
                 return true;
             }
         }

@@ -4,13 +4,23 @@ import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
 import java.util.stream.Collectors;
+import mekanism.api.gas.GasStack;
+import mekanism.client.jei.GuiElementHandler;
+import mekanism.client.jei.MachineGuide;
+import mekanism.client.jei.MachineGuideCategory;
+import mekanism.common.content.tank.DynamicTankChemicalStack;
+import mekanism.ultimate.api.chemical.IChemicalStackCE;
+import mekanism.ultimate.api.chemical.IChemicalTypeCE;
 import mekanism.ultimate.client.gui.GuiPigmentMachine;
 import mekanism.ultimate.client.gui.GuiNutritionalLiquifier;
 import mekanism.ultimate.common.MekanismUltimate;
 import mekanism.ultimate.common.UltimateBlocks;
 import mekanism.ultimate.common.content.chemical.ChemicalStackCE;
 import mekanism.ultimate.common.content.chemical.PigmentTypeCE;
+import mekanism.ultimate.common.integration.mekanism.DynamicTankChemicalIntegration;
+import mekanism.ultimate.common.integration.mekanism.MekGasChemicalType;
 import mekanism.ultimate.common.recipe.UltimatePigmentRecipes;
+import mekanism.ultimate.common.tier.ChemicalTankTier;
 import mekanism.ultimate.common.tile.TileEntityNutritionalLiquifier;
 import mezz.jei.api.IGuiHelper;
 import mezz.jei.api.IModPlugin;
@@ -51,6 +61,14 @@ public final class UltimateJEI implements IModPlugin {
 
     @Override
     public void register(IModRegistry registry) {
+        GuiElementHandler.setChemicalIngredient(UltimateJEI::chemicalIngredient);
+        List<MachineGuide> tanks = new ArrayList<>();
+        for (ChemicalTankTier tier : ChemicalTankTier.values()) {
+            if (tier != ChemicalTankTier.CREATIVE) {
+                tanks.add(new MachineGuide(new ItemStack(UltimateBlocks.getChemicalTank(tier)), "chemicalTank"));
+            }
+        }
+        registry.addRecipes(tanks, MachineGuideCategory.UID);
         List<NutritionalLiquifierRecipeWrapper> recipes = new ArrayList<>();
         for (ItemStack stack : registry.getIngredientRegistry().getAllIngredients(VanillaTypes.ITEM)) {
             if (TileEntityNutritionalLiquifier.getPasteOutput(stack) > 0) {
@@ -74,5 +92,28 @@ public final class UltimateJEI implements IModPlugin {
         registry.addRecipeClickArea(GuiPigmentMachine.Mixing.class, 47, 39, 32, 10, PIGMENT_MIXING);
         registry.addRecipeClickArea(GuiPigmentMachine.Mixing.class, 101, 39, 32, 10, PIGMENT_MIXING);
         registry.addRecipeClickArea(GuiPigmentMachine.Painting.class, 64, 40, 52, 10, PAINTING);
+    }
+
+    private static Object chemicalIngredient(Object ingredient) {
+        IChemicalTypeCE type;
+        long amount;
+        if (ingredient instanceof DynamicTankChemicalStack) {
+            DynamicTankChemicalStack stored = (DynamicTankChemicalStack) ingredient;
+            type = DynamicTankChemicalIntegration.resolve(stored);
+            amount = stored.amount;
+        } else if (ingredient instanceof IChemicalStackCE) {
+            IChemicalStackCE stored = (IChemicalStackCE) ingredient;
+            type = stored.getType();
+            amount = stored.getAmount();
+        } else {
+            return null;
+        }
+        if (amount <= 0) {
+            return null;
+        }
+        if (type instanceof MekGasChemicalType) {
+            return new GasStack(((MekGasChemicalType) type).getGas(), (int) Math.min(Integer.MAX_VALUE, amount));
+        }
+        return type instanceof PigmentTypeCE ? new ChemicalStackCE(type, amount) : null;
     }
 }

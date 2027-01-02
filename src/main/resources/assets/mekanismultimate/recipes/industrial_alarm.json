@@ -1,4 +1,7 @@
 {
+  "conditions": [
+    {"type": "mekanism:recipe_enabled", "ore": "ingotLead"}
+  ],
   "type": "mekanism:ore_shaped",
   "pattern": ["III", "C#C", "III"],
   "key": {

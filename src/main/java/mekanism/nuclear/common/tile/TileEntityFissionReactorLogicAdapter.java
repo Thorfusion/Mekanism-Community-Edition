@@ -2,17 +2,21 @@ package mekanism.nuclear.common.tile;
 
 import javax.annotation.Nonnull;
 import javax.annotation.Nullable;
+import mekanism.api.computer.ComputerMethods;
+import mekanism.api.computer.IComputerMonitor;
 import mekanism.common.tile.prefab.TileEntityBasicBlock;
 import mekanism.common.util.MekanismUtils;
+import mekanism.nuclear.api.IFissionReactor;
 import mekanism.nuclear.common.content.fission.FissionReactorLogicMode;
 import mekanism.nuclear.common.content.fission.FissionReactorState;
+import mekanism.nuclear.common.content.fission.FissionReactorStatus;
 import net.minecraft.nbt.NBTTagCompound;
 import net.minecraft.tileentity.TileEntity;
 import net.minecraft.util.EnumFacing;
 import net.minecraft.util.math.BlockPos;
 
 /** Server-authoritative redstone control/status surface for a formed reactor. */
-public class TileEntityFissionReactorLogicAdapter extends TileEntityBasicBlock {
+public class TileEntityFissionReactorLogicAdapter extends TileEntityBasicBlock implements IComputerMonitor, IFissionReactor {
 
     private static final String NBT_CONTROLLER = "Controller";
     private static final String NBT_MODE = "LogicMode";
@@ -139,5 +143,26 @@ public class TileEntityFissionReactorLogicAdapter extends TileEntityBasicBlock {
 
     private static BlockPos readPos(NBTTagCompound tag) {
         return new BlockPos(tag.getInteger("X"), tag.getInteger("Y"), tag.getInteger("Z"));
+    }
+
+    @Override
+    public String getModeName() {
+        return getMode().name();
+    }
+
+    @Override
+    public FissionReactorStatus getStatus() {
+        return FissionReactorStatus.from(getControllerState());
+    }
+
+    private static final ComputerMethods<TileEntityFissionReactorLogicAdapter> COMPUTER_METHODS =
+          FissionComputer.methods(TileEntityFissionReactorLogicAdapter.class, "fission_reactor_logic_adapter")
+                .add("getMode", TileEntityFissionReactorLogicAdapter::getModeName)
+                .add("isOutputting", tile -> tile.mode.shouldOutput(tile.getControllerState()))
+                .build();
+
+    @Override
+    public ComputerMethods<TileEntityFissionReactorLogicAdapter> getComputerMethods() {
+        return COMPUTER_METHODS;
     }
 }

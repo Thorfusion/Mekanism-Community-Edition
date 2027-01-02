@@ -2,6 +2,7 @@ package mekanism.nuclear.common.item;
 
 import java.util.List;
 import javax.annotation.Nonnull;
+import mekanism.api.radiation.RadiationAPI;
 import mekanism.common.item.ItemMekanism;
 import mekanism.nuclear.common.MekanismNuclear;
 import mekanism.nuclear.common.config.NuclearRadiationConfig;
@@ -46,10 +47,11 @@ public final class ItemGeigerCounter extends ItemMekanism {
             return new ActionResult<>(EnumActionResult.PASS, stack);
         }
         if (!world.isRemote) {
+            boolean nuclearCraft = RadiationAPI.getBackend() == RadiationAPI.Backend.NUCLEARCRAFT;
             double level = RadiationManager.INSTANCE.getRadiationLevel(world, player.getPosition());
             player.sendMessage(new TextComponentTranslation("message.mekanismnuclear.radiation.environment",
-                  RadiationDisplay.formatDoseRate(level)));
-            if (level >= RadiationManager.MIN_MAGNITUDE) {
+                  RadiationDisplay.formatDoseRate(level, nuclearCraft)));
+            if (!nuclearCraft && level >= RadiationManager.MIN_MAGNITUDE) {
                 player.sendMessage(new TextComponentTranslation("message.mekanismnuclear.radiation.decay",
                       RadiationDisplay.formatDuration(RadiationDisplay.getDecaySeconds(level,
                             NuclearRadiationConfig.getSourceDecayRate()))));

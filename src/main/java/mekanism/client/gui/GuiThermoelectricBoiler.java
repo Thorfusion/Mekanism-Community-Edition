@@ -63,6 +63,19 @@ public class GuiThermoelectricBoiler extends GuiEmbeddedGaugeTile<TileEntityBoil
     }
 
     @Override
+    public Object getIngredientAt(int x, int y) {
+        if (tileEntity.structure != null) {
+            if (inGauge(x, y, 7, 14, 16, 58)) {
+                return tileEntity.structure.waterStored;
+            }
+            if (inGauge(x, y, 153, 14, 16, 58)) {
+                return tileEntity.structure.steamStored;
+            }
+        }
+        return super.getIngredientAt(x, y);
+    }
+
+    @Override
     protected void drawGuiContainerForegroundLayer(int mouseX, int mouseY) {
         fontRenderer.drawString(LangUtils.localize("container.inventory"), 8, (ySize - 96) + 4, 0x404040);
         fontRenderer.drawString(tileEntity.getName(), (xSize / 2) - (fontRenderer.getStringWidth(tileEntity.getName()) / 2), 5, 0x404040);
@@ -73,10 +86,10 @@ public class GuiThermoelectricBoiler extends GuiEmbeddedGaugeTile<TileEntityBoil
         renderScaledText(LangUtils.localize("gui.maxBoil") + ": " + tileEntity.getLastMaxBoil() + " mB/t", 52, 52, 0x00CD00, 72);
         int xAxis = mouseX - guiLeft;
         int yAxis = mouseY - guiTop;
-        if (xAxis >= 7 && xAxis <= 23 && yAxis >= 14 && yAxis <= 72) {
+        if (inGauge(xAxis, yAxis, 7, 14, 16, 58)) {
             FluidStack waterStored = tileEntity.structure != null ? tileEntity.structure.waterStored : null;
             displayTooltip(waterStored != null ? LangUtils.localizeFluidStack(waterStored) + ": " + waterStored.amount + "mB" : LangUtils.localize("gui.empty"), xAxis, yAxis);
-        } else if (xAxis >= 153 && xAxis <= 169 && yAxis >= 14 && yAxis <= 72) {
+        } else if (inGauge(xAxis, yAxis, 153, 14, 16, 58)) {
             FluidStack steamStored = tileEntity.structure != null ? tileEntity.structure.steamStored : null;
             displayTooltip(steamStored != null ? LangUtils.localizeFluidStack(steamStored) + ": " + steamStored.amount + "mB" : LangUtils.localize("gui.empty"), xAxis, yAxis);
         }

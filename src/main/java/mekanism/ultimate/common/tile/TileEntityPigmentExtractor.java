@@ -4,6 +4,8 @@ import io.netty.buffer.ByteBuf;
 import javax.annotation.Nonnull;
 import javax.annotation.Nullable;
 import mekanism.api.TileNetworkList;
+import mekanism.api.computer.ComputerMethods;
+import mekanism.api.computer.IComputerMonitor;
 import mekanism.common.util.ChargeUtils;
 import mekanism.common.util.MekanismUtils;
 import mekanism.ultimate.api.Action;
@@ -13,6 +15,7 @@ import mekanism.ultimate.api.chemical.IChemicalTankCE;
 import mekanism.ultimate.api.chemical.IChemicalTypeCE;
 import mekanism.ultimate.common.content.chemical.ChemicalStackCE;
 import mekanism.ultimate.common.content.chemical.LongChemicalTank;
+import mekanism.ultimate.common.content.chemical.SidedChemicalTank;
 import mekanism.ultimate.common.content.chemical.UltimateChemicalRegistry;
 import mekanism.ultimate.common.recipe.UltimatePigmentRecipes;
 import mekanism.ultimate.common.recipe.type.ItemToChemicalRecipeCE;
@@ -23,7 +26,7 @@ import net.minecraft.util.EnumFacing;
 import net.minecraft.util.NonNullList;
 import net.minecraftforge.fml.common.FMLCommonHandler;
 
-public final class TileEntityPigmentExtractor extends TileEntityPigmentMachine {
+public final class TileEntityPigmentExtractor extends TileEntityPigmentMachine implements IComputerMonitor {
 
     public static final int INPUT_SLOT = 0;
     public static final int OUTPUT_CONTAINER_SLOT = 1;
@@ -31,7 +34,7 @@ public final class TileEntityPigmentExtractor extends TileEntityPigmentMachine {
     public static final int BASE_TICKS = 100;
     private static final int[] SLOTS = {INPUT_SLOT, OUTPUT_CONTAINER_SLOT, ENERGY_SLOT};
 
-    public final LongChemicalTank outputTank = new LongChemicalTank(TANK_CAPACITY, this::onTankChanged);
+    public final LongChemicalTank outputTank = new LongChemicalTank(TANK_CAPACITY, this::onTankChanged, UltimateChemicalRegistry.INSTANCE);
 
     public TileEntityPigmentExtractor() {
         super("PigmentExtractor", "tile.PigmentExtractor.name", 40_000, 200, 3);
@@ -80,7 +83,7 @@ public final class TileEntityPigmentExtractor extends TileEntityPigmentMachine {
     @Override
     public IChemicalTankCE getChemicalTank(int tank, @Nullable EnumFacing side) {
         if (tank != 0) throw new IndexOutOfBoundsException("Chemical tank index: " + tank);
-        return outputTank;
+        return SidedChemicalTank.view(this, tank, side, outputTank);
     }
 
     @Override
@@ -153,5 +156,20 @@ public final class TileEntityPigmentExtractor extends TileEntityPigmentMachine {
         data.add(clientEnergyUsed);
         addTankSnapshot(data, outputTank);
         return data;
+    }
+
+    private static final ComputerMethods<TileEntityPigmentExtractor> COMPUTER_METHODS =
+          ComputerMethods.powered(TileEntityPigmentExtractor.class, "pigment_extractor")
+                .add("isActive", tile -> tile.getActive())
+                .add("getEnergyUsage", tile -> tile.clientEnergyUsed)
+                .add("getProgress", tile -> tile.getProgress(BASE_TICKS))
+                .add("getOutputStored", tile -> tile.outputTank.getStored())
+                .add("getOutputCapacity", tile -> tile.outputTank.getCapacity())
+                .add("getOutputChemical", tile -> tile.outputTank.getChemicalName())
+                .build();
+
+    @Override
+    public ComputerMethods<TileEntityPigmentExtractor> getComputerMethods() {
+        return COMPUTER_METHODS;
     }
 }

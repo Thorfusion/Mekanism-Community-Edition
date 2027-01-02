@@ -1,6 +1,7 @@
 package mekanism.client.gui.element.gauge;
 
 import mekanism.api.gas.Gas;
+import mekanism.api.gas.GasStack;
 import mekanism.api.gas.GasTank;
 import mekanism.api.transmitters.TransmissionType;
 import mekanism.client.gui.IGuiWrapper;
@@ -22,6 +23,12 @@ public class GuiGasGauge extends GuiTankGauge<Gas, GasTank> {
         GuiGasGauge gauge = new GuiGasGauge(null, type, gui, def, x, y);
         gauge.dummy = true;
         return gauge;
+    }
+
+    @Override
+    protected GasStack getIngredient() {
+        GasTank tank = infoHandler.getTank();
+        return tank == null ? null : tank.getGas();
     }
 
     @Override

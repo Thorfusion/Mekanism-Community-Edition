@@ -44,7 +44,6 @@ import net.minecraftforge.fml.common.FMLCommonHandler;
 public class TileEntityGasTank extends TileEntityContainerBlock implements IGasHandler, IRedstoneControl, ISideConfiguration, ISecurityTile, ITierUpgradeable,
       IComputerIntegration, IComparatorSupport {
 
-    private static final String[] methods = new String[]{"getMaxGas", "getStoredGas", "getGas"};
     /**
      * The type of gas stored in this tank.
      */
@@ -335,9 +334,13 @@ public class TileEntityGasTank extends TileEntityContainerBlock implements IGasH
         return securityComponent;
     }
 
+    private static final String[] COMPUTER_METHODS = {
+          "getMaxGas", "getStoredGas", "getGas", "getGasName", "getDumpingMode"
+    };
+
     @Override
     public String[] getMethods() {
-        return methods;
+        return COMPUTER_METHODS.clone();
     }
 
     @Override
@@ -348,7 +351,14 @@ public class TileEntityGasTank extends TileEntityContainerBlock implements IGasH
             case 1:
                 return new Object[]{gasTank.getStored()};
             case 2:
-                return new Object[]{gasTank.getGas()};
+            case 3:
+                GasStack gas = gasTank.getGas();
+                if (method == 2) {
+                    return new Object[]{gas == null ? null : gas.copy()};
+                }
+                return new Object[]{gas == null ? "" : gas.getGas().getName()};
+            case 4:
+                return new Object[]{dumping.name()};
             default:
                 throw new NoSuchMethodException();
         }

@@ -40,6 +40,7 @@ import mekanism.ultimate.common.UltimateBlocks;
 import mekanism.ultimate.common.block.BlockChemicalTank;
 import mekanism.ultimate.common.capability.UltimateChemicalCapabilities;
 import mekanism.ultimate.common.config.UltimateChemicalTankConfig;
+import mekanism.ultimate.common.content.chemical.SidedChemicalTank;
 import mekanism.ultimate.common.util.ChemicalTransferUtilsCE;
 import mekanism.ultimate.common.content.chemical.ChemicalStackCE;
 import mekanism.ultimate.common.content.chemical.TieredChemicalTank;
@@ -47,6 +48,7 @@ import mekanism.ultimate.common.content.chemical.UltimateChemicalRegistry;
 import mekanism.ultimate.common.integration.mekanism.LongBackedMekGasTank;
 import mekanism.ultimate.common.integration.mekanism.MekGasChemicalType;
 import mekanism.ultimate.common.tier.ChemicalTankTier;
+import net.minecraft.block.state.IBlockState;
 import net.minecraft.entity.player.EntityPlayer;
 import net.minecraft.entity.player.EntityPlayerMP;
 import net.minecraft.item.ItemStack;
@@ -54,6 +56,8 @@ import net.minecraft.nbt.NBTTagCompound;
 import net.minecraft.tileentity.TileEntity;
 import net.minecraft.util.EnumFacing;
 import net.minecraft.util.NonNullList;
+import net.minecraft.util.math.BlockPos;
+import net.minecraft.world.World;
 import net.minecraftforge.common.capabilities.Capability;
 import net.minecraftforge.fml.common.FMLCommonHandler;
 
@@ -69,8 +73,8 @@ public class TileEntityChemicalTank extends TileEntityContainerBlock implements 
     private static final String NBT_TANK = "ChemicalTank";
     private static final String NBT_DUMPING = "dumping";
     private static final String NBT_CONTROL = "controlType";
-    private static final String[] METHODS = {"getCapacity", "getStored", "getChemical"};
 
+    private BlockChemicalTank upgradeTarget;
     public ChemicalTankTier tier;
     public GasMode dumping = GasMode.IDLE;
     public RedstoneControl controlType = RedstoneControl.DISABLED;
@@ -91,7 +95,8 @@ public class TileEntityChemicalTank extends TileEntityContainerBlock implements 
     public TileEntityChemicalTank(ChemicalTankTier tier) {
         super("ChemicalTank");
         this.tier = tier == null ? ChemicalTankTier.BASIC : tier;
-        chemicalTank = new TieredChemicalTank(this.tier.getStorage(), this.tier.isCreative(), this::onTankChanged);
+        chemicalTank = new TieredChemicalTank(this.tier.getStorage(), this.tier.isCreative(),
+              this::onTankChanged, UltimateChemicalRegistry.INSTANCE, () -> !isInvalid());
         gasTank = new LongBackedMekGasTank(chemicalTank);
 
         configComponent = new TileComponentConfig(this, TransmissionType.GAS, TransmissionType.ITEM);
@@ -290,25 +295,31 @@ public class TileEntityChemicalTank extends TileEntityContainerBlock implements 
     }
 
     @Override
+    public boolean shouldRefresh(World world, BlockPos pos, IBlockState oldState, IBlockState newState) {
+        // Keep the live handler for attached pipes only during a Tier Installer swap.
+        return newState.getBlock() != upgradeTarget && super.shouldRefresh(world, pos, oldState, newState);
+    }
+
+    @Override
     public boolean upgrade(BaseTier upgradeTier) {
         ChemicalTankTier[] tiers = ChemicalTankTier.values();
         if (upgradeTier == null || tier.ordinal() + 1 >= tiers.length
-              || tiers[tier.ordinal() + 1].getBaseTier() != upgradeTier || world == null) {
+              || tiers[tier.ordinal() + 1].getBaseTier() != upgradeTier || world == null || isInvalid()) {
             return false;
         }
-        NBTTagCompound data = writeToNBT(new NBTTagCompound());
         ChemicalTankTier next = tiers[tier.ordinal() + 1];
-        if (!world.setBlockState(pos, UltimateBlocks.getChemicalTank(next).getDefaultState(), 3)) {
-            return false;
+        upgradeTarget = UltimateBlocks.getChemicalTank(next);
+        try {
+            if (!world.setBlockState(pos, upgradeTarget.getDefaultState(), 3)) {
+                return false;
+            }
+        } finally {
+            upgradeTarget = null;
         }
-        TileEntity replacement = world.getTileEntity(pos);
-        if (!(replacement instanceof TileEntityChemicalTank)) {
-            return false;
-        }
-        data.setInteger(NBT_TIER, next.ordinal());
-        ((TileEntityChemicalTank) replacement).readFromNBT(data);
-        replacement.markDirty();
-        Mekanism.packetHandler.sendUpdatePacket((TileEntityChemicalTank) replacement);
+        tier = next;
+        chemicalTank.configure(tier.getStorage(), tier.isCreative());
+        markDirty();
+        Mekanism.packetHandler.sendUpdatePacket(this);
         return true;
     }
 
@@ -403,7 +414,7 @@ public class TileEntityChemicalTank extends TileEntityContainerBlock implements 
     @Nonnull
     @Override
     public GasTankInfo[] getTankInfo() {
-        return new GasTankInfo[]{gasTank};
+        return isInvalid() ? IGasHandler.NONE : new GasTankInfo[]{gasTank};
     }
 
     @Override
@@ -416,7 +427,7 @@ public class TileEntityChemicalTank extends TileEntityContainerBlock implements 
         if (tank != 0) {
             throw new IndexOutOfBoundsException("Chemical tank index: " + tank);
         }
-        return chemicalTank;
+        return SidedChemicalTank.view(this, tank, side, chemicalTank);
     }
 
     @Override
@@ -433,11 +444,11 @@ public class TileEntityChemicalTank extends TileEntityContainerBlock implements 
     }
 
     private boolean allowsInput(@Nullable EnumFacing side) {
-        return side == null || configComponent.hasSideForData(TransmissionType.GAS, facing, 1, side);
+        return !isInvalid() && (side == null || configComponent.hasSideForData(TransmissionType.GAS, facing, 1, side));
     }
 
     private boolean allowsOutput(@Nullable EnumFacing side) {
-        return side == null || configComponent.hasSideForData(TransmissionType.GAS, facing, 2, side);
+        return !isInvalid() && (side == null || configComponent.hasSideForData(TransmissionType.GAS, facing, 2, side));
     }
 
     @Override
@@ -460,7 +471,7 @@ public class TileEntityChemicalTank extends TileEntityContainerBlock implements 
             return Capabilities.GAS_HANDLER_CAPABILITY.cast(this);
         }
         if (capability == UltimateChemicalCapabilities.CHEMICAL_HANDLER_CAPABILITY) {
-            return UltimateChemicalCapabilities.CHEMICAL_HANDLER_CAPABILITY.cast(this);
+            return UltimateChemicalCapabilities.CHEMICAL_HANDLER_CAPABILITY.cast(IChemicalHandlerCE.forSide(this, side));
         }
         return super.getCapability(capability, side);
     }
@@ -596,9 +607,13 @@ public class TileEntityChemicalTank extends TileEntityContainerBlock implements 
         return securityComponent;
     }
 
+    private static final String[] COMPUTER_METHODS = {
+          "getCapacity", "getStored", "getChemical", "getDumpingMode", "getTier"
+    };
+
     @Override
     public String[] getMethods() {
-        return METHODS;
+        return COMPUTER_METHODS.clone();
     }
 
     @Override
@@ -609,8 +624,11 @@ public class TileEntityChemicalTank extends TileEntityContainerBlock implements 
             case 1:
                 return new Object[]{chemicalTank.getStored()};
             case 2:
-                IChemicalStackCE stack = chemicalTank.getStack();
-                return new Object[]{stack == null ? "" : stack.getType().getRegistryName()};
+                return new Object[]{chemicalTank.getChemicalName()};
+            case 3:
+                return new Object[]{dumping.name()};
+            case 4:
+                return new Object[]{tier.name()};
             default:
                 throw new NoSuchMethodException();
         }

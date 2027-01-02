@@ -5,6 +5,7 @@ import mekanism.client.render.FluidRenderer;
 import mekanism.client.render.FluidRenderer.RenderData;
 import mekanism.client.render.MekanismRenderer;
 import mekanism.client.render.MekanismRenderer.GlowInfo;
+import mekanism.generators.common.content.turbine.SynchronizedTurbineData;
 import mekanism.generators.common.tile.turbine.TileEntityTurbineCasing;
 import mekanism.generators.common.tile.turbine.TileEntityTurbineRotor;
 import net.minecraft.client.renderer.GlStateManager;
@@ -32,19 +33,22 @@ public class RenderIndustrialTurbine extends TileEntitySpecialRenderer<TileEntit
 
     public void renderAModelAt(TileEntityTurbineCasing tileEntity, double x, double y, double z, float partialTick, int destroyStage) {
         if (tileEntity.clientHasStructure && tileEntity.isRendering && tileEntity.structure != null && tileEntity.structure.complex != null) {
-            RenderTurbineRotor.internalRender = true;
-            Coord4D coord = tileEntity.structure.complex;
+            SynchronizedTurbineData previous = RenderTurbineRotor.renderingTurbine;
+            RenderTurbineRotor.renderingTurbine = tileEntity.structure;
+            try {
+                Coord4D coord = tileEntity.structure.complex;
 
-            while (true) {
-                coord = coord.offset(EnumFacing.DOWN);
-                TileEntity tile = coord.getTileEntity(tileEntity.getWorld());
-                if (!(tile instanceof TileEntityTurbineRotor)) {
-                    break;
+                while (true) {
+                    coord = coord.offset(EnumFacing.DOWN);
+                    TileEntity tile = coord.getTileEntity(tileEntity.getWorld());
+                    if (!(tile instanceof TileEntityTurbineRotor)) {
+                        break;
+                    }
+                    TileEntityRendererDispatcher.instance.render(tile, partialTick, destroyStage);
                 }
-                TileEntityRendererDispatcher.instance.render(tile, partialTick, destroyStage);
+            } finally {
+                RenderTurbineRotor.renderingTurbine = previous;
             }
-
-            RenderTurbineRotor.internalRender = false;
 
             if (tileEntity.structure.fluidStored != null && tileEntity.structure.fluidStored.amount != 0 && tileEntity.structure.volLength > 0) {
                 RenderData data = new RenderData();

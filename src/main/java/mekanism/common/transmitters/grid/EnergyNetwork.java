@@ -172,6 +172,10 @@ public class EnergyNetwork extends DynamicNetwork<EnergyAcceptorWrapper, EnergyN
         return MekanismUtils.getEnergyDisplay(buffer.amount);
     }
 
+    public double getLastTransfer() {
+        return joulesTransmitted;
+    }
+
     @Override
     public String getFlowInfo() {
         return MekanismUtils.getEnergyDisplay(joulesTransmitted) + "/t";

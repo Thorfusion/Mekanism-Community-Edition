@@ -8,7 +8,6 @@ import java.util.Map.Entry;
 import javax.annotation.Nullable;
 import mekanism.api.EnumColor;
 import mekanism.common.base.IUpgradeTile;
-import mekanism.common.config.MekanismConfig;
 import mekanism.common.util.LangUtils;
 import net.minecraft.item.ItemStack;
 import net.minecraft.nbt.NBTTagCompound;
@@ -117,7 +116,7 @@ public enum Upgrade {
     public List<String> getMultScaledInfo(IUpgradeTile tile) {
         List<String> ret = new ArrayList<>();
         if (canMultiply()) {
-            double effect = Math.pow(MekanismConfig.current().general.maxUpgradeMultiplier.val(), (float) tile.getComponent().getUpgrades(this) / (float) getMax());
+            double effect = Math.pow(tile.getUpgradeModifier(), (float) tile.getComponent().getUpgrades(this) / (float) getMax());
             ret.add(LangUtils.localize("gui.upgrades.effect") + ": " + (Math.round(effect * 100) / 100F) + "x");
         }
         return ret;

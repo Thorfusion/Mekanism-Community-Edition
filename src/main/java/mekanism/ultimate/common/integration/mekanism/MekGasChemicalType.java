@@ -2,6 +2,7 @@ package mekanism.ultimate.common.integration.mekanism;
 
 import java.util.Objects;
 import mekanism.api.gas.Gas;
+import mekanism.api.radiation.RadiationAPI;
 import mekanism.ultimate.api.chemical.ChemicalKind;
 import mekanism.ultimate.api.chemical.IChemicalTypeCE;
 
@@ -14,7 +15,7 @@ public final class MekGasChemicalType implements IChemicalTypeCE {
     private final boolean radioactive;
 
     public MekGasChemicalType(Gas gas) {
-        this(gas, false);
+        this(gas, gas != null && RadiationAPI.isRadioactiveGas(gas.getName()));
     }
 
     public MekGasChemicalType(Gas gas, boolean radioactive) {

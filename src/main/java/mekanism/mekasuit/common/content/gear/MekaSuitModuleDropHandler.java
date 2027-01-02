@@ -3,9 +3,9 @@ package mekanism.mekasuit.common.content.gear;
 import java.util.ArrayDeque;
 import mekanism.mekasuit.api.gear.IModuleContainerItem;
 import mekanism.mekasuit.api.gear.ModuleData;
-import mekanism.mekasuit.common.MekaSuitItems;
-import mekanism.mekasuit.common.item.ItemMekaModule;
+import mekanism.mekasuit.api.gear.ModuleRegistry;
 import net.minecraft.entity.item.EntityItem;
+import net.minecraft.item.Item;
 import net.minecraft.item.ItemStack;
 import net.minecraftforge.event.entity.item.ItemExpireEvent;
 import net.minecraftforge.fml.common.eventhandler.SubscribeEvent;
@@ -53,7 +53,7 @@ public final class MekaSuitModuleDropHandler {
         }
         IModuleContainerItem item = (IModuleContainerItem) host.getItem();
         for (ModuleData module : ModuleContainer.fromStack(host, item.getModuleTarget()).getModules()) {
-            ItemMekaModule moduleItem = MekaSuitItems.getModuleItem(module.getType());
+            Item moduleItem = ModuleRegistry.getInstance().getModuleItem(module.getType());
             if (moduleItem != null) {
                 EntityItem drop = new EntityItem(entity.world, entity.posX, entity.posY, entity.posZ,
                       new ItemStack(moduleItem, module.getInstalledCount()));

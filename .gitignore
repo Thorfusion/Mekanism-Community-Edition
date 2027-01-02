@@ -25,3 +25,6 @@ MDK.zip
 
 # Local test sources
 /src/test/
+/src/apiTest/
+*Test.java
+*Tests.java

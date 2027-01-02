@@ -1,6 +1,7 @@
 package mekanism.ultimate.common.content.chemical;
 
 import java.util.Objects;
+import java.util.function.BooleanSupplier;
 import javax.annotation.Nullable;
 import mekanism.ultimate.api.Action;
 import mekanism.ultimate.api.chemical.IChemicalStackCE;
@@ -10,6 +11,7 @@ import net.minecraft.nbt.NBTTagCompound;
 /** Long-backed storage with the stable Creative Chemical Tank semantics. */
 public final class TieredChemicalTank extends LongChemicalTank {
 
+    private final BooleanSupplier canTransfer;
     private boolean creative;
 
     public TieredChemicalTank(long capacity, boolean creative) {
@@ -17,7 +19,18 @@ public final class TieredChemicalTank extends LongChemicalTank {
     }
 
     public TieredChemicalTank(long capacity, boolean creative, Runnable contentsChanged) {
-        super(capacity, contentsChanged);
+        this(capacity, creative, contentsChanged, null);
+    }
+
+    public TieredChemicalTank(long capacity, boolean creative, Runnable contentsChanged,
+          @Nullable IChemicalTypeResolverCE resolver) {
+        this(capacity, creative, contentsChanged, resolver, () -> true);
+    }
+
+    public TieredChemicalTank(long capacity, boolean creative, Runnable contentsChanged,
+          @Nullable IChemicalTypeResolverCE resolver, BooleanSupplier canTransfer) {
+        super(capacity, contentsChanged, resolver);
+        this.canTransfer = Objects.requireNonNull(canTransfer, "canTransfer");
         this.creative = creative;
     }
 
@@ -48,6 +61,9 @@ public final class TieredChemicalTank extends LongChemicalTank {
     public long insert(IChemicalStackCE stack, Action action) {
         Objects.requireNonNull(stack, "stack");
         Objects.requireNonNull(action, "action");
+        if (!canTransfer.getAsBoolean()) {
+            return 0;
+        }
         if (!creative) {
             return super.insert(stack, action);
         }
@@ -58,8 +74,8 @@ public final class TieredChemicalTank extends LongChemicalTank {
         if (stack.isEmpty() || stored != null && !isSameType(stored.getType(), stack.getType())) {
             return 0;
         }
-        if (stored == null && action.execute()) {
-            super.insert(new ChemicalStackCE(stack.getType(), Long.MAX_VALUE), Action.EXECUTE);
+        if (stored == null && super.insert(new ChemicalStackCE(stack.getType(), Long.MAX_VALUE), action) == 0) {
+            return 0;
         }
         return stack.getAmount();
     }
@@ -70,6 +86,9 @@ public final class TieredChemicalTank extends LongChemicalTank {
         Objects.requireNonNull(action, "action");
         if (amount < 0) {
             throw new IllegalArgumentException("Chemical amount cannot be negative: " + amount);
+        }
+        if (!canTransfer.getAsBoolean()) {
+            return null;
         }
         if (!creative) {
             IChemicalStackCE extracted = super.extract(amount, action);

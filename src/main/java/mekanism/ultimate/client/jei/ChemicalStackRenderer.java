@@ -11,6 +11,7 @@ import mezz.jei.api.ingredients.IIngredientRenderer;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.FontRenderer;
 import net.minecraft.client.gui.Gui;
+import net.minecraft.client.renderer.GlStateManager;
 import net.minecraft.client.util.ITooltipFlag;
 import net.minecraft.util.text.TextFormatting;
 
@@ -46,8 +47,12 @@ public final class ChemicalStackRenderer implements IIngredientRenderer<Chemical
             Gui.drawRect(xPosition, yPosition + height - scaled, xPosition + width,
                   yPosition + height, UltimateChemicalClientUtils.getColor(stack.getType()));
         }
+        GlStateManager.color(1, 1, 1, 1);
         if (overlay != null) {
+            // Gui.drawRect disables blending. Keep the gauge's transparent pixels clear.
+            GlStateManager.enableBlend();
             overlay.draw(minecraft, xPosition, yPosition);
+            GlStateManager.disableBlend();
         }
     }
 

@@ -55,7 +55,9 @@ public class GuiMekanismConfig extends GuiConfig {
 
         @Override
         protected GuiScreen buildChildScreen() {
-            return new GuiConfig(owningScreen, new ConfigElement(Mekanism.configurationce.getCategory("mekce")).getChildElements(), owningScreen.modID,
+            List<IConfigElement> options = new ArrayList<>(new ConfigElement(Mekanism.configurationce.getCategory("mekce")).getChildElements());
+            options.addAll(new ConfigElement(Mekanism.configurationce.getCategory("mekce_client")).getChildElements());
+            return new GuiConfig(owningScreen, options, owningScreen.modID,
                     Configuration.CATEGORY_GENERAL, false, false, GuiConfig.getAbridgedConfigPath(Mekanism.configurationce.toString()));
         }
     }

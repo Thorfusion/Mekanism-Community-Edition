@@ -1,5 +1,8 @@
 {
   "type": "mekanism:ore_shaped",
+  "conditions": [
+    {"type": "mekanism:recipe_enabled", "ore": "pelletPolonium"}
+  ],
   "result": {
     "item": "mekanismmekasuit:module_jetpack_unit"
   },

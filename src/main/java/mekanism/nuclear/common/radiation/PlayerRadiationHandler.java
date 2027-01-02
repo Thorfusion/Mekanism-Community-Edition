@@ -1,5 +1,6 @@
 package mekanism.nuclear.common.radiation;
 
+import mekanism.common.integration.NuclearCraftRadiation;
 import mekanism.nuclear.common.MekanismNuclear;
 import mekanism.nuclear.common.config.NuclearRadiationConfig;
 import mekanism.nuclear.common.network.PacketRadiationData;
@@ -50,13 +51,22 @@ public final class PlayerRadiationHandler {
         if (player.world.isRemote || !player.isEntityAlive()) {
             return;
         }
+        boolean exposureTick = Math.floorMod(player.ticksExisted + player.getEntityId(), EXPOSURE_INTERVAL) == 0;
+        NuclearCraftRadiation integration = NuclearRadiationConfig.useNuclearCraftRadiation() ? NuclearCraftRadiation.active() : null;
+        if (integration != null) {
+            // NuclearCraft already updates armor, dose and damage. Only synchronize our instruments.
+            if (exposureTick && player instanceof EntityPlayerMP) {
+                double level = RadiationManager.INSTANCE.getRadiationLevel(player.world, player.getPosition());
+                MekanismNuclear.network.sendTo(new PacketRadiationData(level, integration.getDose(player), true), (EntityPlayerMP)player);
+            }
+            return;
+        }
         IRadiationExposure exposure = getExposure(player);
         if (!(exposure instanceof RadiationExposure)) {
             return;
         }
         RadiationExposure radiation = (RadiationExposure) exposure;
         boolean playing = !player.capabilities.isCreativeMode && !player.isSpectator();
-        boolean exposureTick = Math.floorMod(player.ticksExisted + player.getEntityId(), EXPOSURE_INTERVAL) == 0;
         if (!NuclearRadiationConfig.isRadiationEnabled()) {
             if (exposureTick && player instanceof EntityPlayerMP) {
                 MekanismNuclear.network.sendTo(new PacketRadiationData(RadiationManager.BASELINE,

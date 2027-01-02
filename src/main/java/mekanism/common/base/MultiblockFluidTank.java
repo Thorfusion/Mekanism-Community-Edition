@@ -22,7 +22,7 @@ public abstract class MultiblockFluidTank<MULTIBLOCK extends TileEntityMultibloc
     @Override
     public int fill(@Nullable FluidStack resource, boolean doFill) {
         if (multiblock.structure != null && !multiblock.getWorld().isRemote) {
-            if (resource == null) {
+            if (resource == null || resource.amount <= 0 || getFluidAmount() >= getCapacity()) {
                 return 0;
             }
             FluidStack fluidStack = getFluid();
@@ -77,7 +77,7 @@ public abstract class MultiblockFluidTank<MULTIBLOCK extends TileEntityMultibloc
     public FluidStack drain(int maxDrain, boolean doDrain) {
         if (multiblock.structure != null && !multiblock.getWorld().isRemote) {
             FluidStack fluidStack = getFluid();
-            if (fluidStack == null || fluidStack.amount <= 0) {
+            if (maxDrain <= 0 || fluidStack == null || fluidStack.amount <= 0) {
                 return null;
             }
             int used = maxDrain;

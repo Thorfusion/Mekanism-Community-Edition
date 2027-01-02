@@ -26,6 +26,12 @@ public class GuiFluidGauge extends GuiTankGauge<FluidStack, FluidTank> {
     }
 
     @Override
+    protected FluidStack getIngredient() {
+        FluidTank tank = infoHandler.getTank();
+        return tank == null ? null : tank.getFluid();
+    }
+
+    @Override
     public TransmissionType getTransmission() {
         return TransmissionType.FLUID;
     }

@@ -7,6 +7,7 @@ import mekanism.common.config.options.EnumOption;
 import mekanism.common.config.options.IntOption;
 import mekanism.common.config.options.IntSetOption;
 import net.minecraftforge.common.config.Configuration;
+import mekanism.common.recipe.RotaryRecipes;
 import mekanism.common.tier.BaseTier;
 import mekanism.common.tier.GasTankTier;
 import mekanism.common.util.UnitDisplayUtils.EnergyType;
@@ -55,16 +56,25 @@ public class MEKCEConfig extends BaseConfig {
     public final IntOption heavyWaterChance = new IntOption(this, "mekce", "AccurateHeavyWaterGen", 5,
           "One in this many water electrolysis operations captures 1 mB of heavy water with a Filter Upgrade.", 1, Integer.MAX_VALUE);
 
-    // The server resolves teleporter routes. Keep these options out of the positional client config packet.
-    private final BaseConfig teleporterOptions = new BaseConfig() {};
+    // Local HUD preferences and server-only routing rules stay out of the positional config packet.
+    private final BaseConfig localOptions = new BaseConfig() {};
 
-    public final BooleanOption allowInterdimensionalTeleportation = new BooleanOption(teleporterOptions, "mekce", "AllowInterdimensionalTeleportation", true,
+    public final BooleanOption showWailaTanks = new BooleanOption(localOptions, "mekce_client", "ShowWailaTanks", true,
+          "Show tank contents and fluid or gas flow rates in Waila.");
+
+    public final BooleanOption showWailaEnergy = new BooleanOption(localOptions, "mekce_client", "ShowWailaEnergy", true,
+          "Show stored energy, generator output, cable transfer rates and conductor heat in Waila.");
+
+    public final BooleanOption recipeGaugeLookups = new BooleanOption(localOptions, "mekce_client", "RecipeGaugeLookups", true,
+          "Look up recipes and uses in JEI from filled machine gauges.");
+
+    public final BooleanOption allowInterdimensionalTeleportation = new BooleanOption(localOptions, "mekce", "AllowInterdimensionalTeleportation", true,
           "Allow Teleporters and Portable Teleporters to travel between dimensions.");
 
-    public final BooleanOption enableTeleporterDimensionWhitelist = new BooleanOption(teleporterOptions, "mekce", "EnableTeleporterDimensionWhitelist", false,
+    public final BooleanOption enableTeleporterDimensionWhitelist = new BooleanOption(localOptions, "mekce", "EnableTeleporterDimensionWhitelist", false,
           "Restrict interdimensional Teleporter travel to the listed dimensions. Travel within a dimension is always allowed.");
 
-    public final IntSetOption teleporterDimensionWhitelist = new IntSetOption(teleporterOptions, "mekce", "TeleporterDimensionWhitelist", new int[]{0, -1},
+    public final IntSetOption teleporterDimensionWhitelist = new IntSetOption(localOptions, "mekce", "TeleporterDimensionWhitelist", new int[]{0, -1},
           "Dimension IDs, one per line. When enabled, both ends of an interdimensional trip must be listed.");
 
     public boolean canTeleportBetween(int from, int to) {
@@ -75,6 +85,7 @@ public class MEKCEConfig extends BaseConfig {
     @Override
     public void load(Configuration config) {
         super.load(config);
-        teleporterOptions.load(config);
+        localOptions.load(config);
+        RotaryRecipes.load(config);
     }
 }

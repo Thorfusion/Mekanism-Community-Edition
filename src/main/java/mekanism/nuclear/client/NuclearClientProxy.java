@@ -77,9 +77,9 @@ public class NuclearClientProxy extends NuclearCommonProxy {
     }
 
     @Override
-    public void handleRadiationData(double environmental, double dose) {
+    public void handleRadiationData(double environmental, double dose, boolean nuclearCraft) {
         net.minecraft.client.Minecraft.getMinecraft().addScheduledTask(
-              () -> ClientRadiationData.set(environmental, dose));
+              () -> ClientRadiationData.set(environmental, dose, nuclearCraft));
     }
 
     @Override

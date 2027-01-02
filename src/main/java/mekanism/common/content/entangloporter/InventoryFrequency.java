@@ -4,11 +4,11 @@ import io.netty.buffer.ByteBuf;
 import java.util.UUID;
 import java.util.function.Supplier;
 import mekanism.api.TileNetworkList;
+import mekanism.api.gas.GasStack;
 import mekanism.api.gas.GasTank;
+import mekanism.common.PacketHandler;
 import mekanism.common.config.MekanismConfig;
 import mekanism.common.frequency.Frequency;
-import mekanism.common.tier.FluidTankTier;
-import mekanism.common.tier.GasTankTier;
 import mekanism.common.util.TileUtils;
 import net.minecraft.item.ItemStack;
 import net.minecraft.nbt.NBTTagCompound;
@@ -105,11 +105,12 @@ public class InventoryFrequency extends Frequency {
     @Override
     protected void read(ByteBuf dataStream) {
         super.read(dataStream);
-        storedFluid = new FluidTank(FluidTankTier.ULTIMATE.getOutput());
-        storedGas = new GasTank(GasTankTier.ULTIMATE.getOutput());
+        storedFluid = FLUID_TANK_SUPPLIER.get();
+        storedGas = GAS_TANK_SUPPLIER.get();
         storedEnergy = dataStream.readDouble();
         TileUtils.readTankData(dataStream, storedFluid);
-        TileUtils.readTankData(dataStream, storedGas);
+        // Preserve any excess from a larger buffer until it is drained.
+        storedGas.stored = GasStack.readFromNBT(PacketHandler.readNBT(dataStream));
         temperature = dataStream.readDouble();
     }
 }

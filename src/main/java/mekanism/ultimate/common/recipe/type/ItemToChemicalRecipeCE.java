@@ -3,13 +3,13 @@ package mekanism.ultimate.common.recipe.type;
 import java.util.Objects;
 import mekanism.ultimate.api.chemical.IChemicalStackCE;
 import mekanism.ultimate.api.recipe.ingredient.ItemIngredientCE;
-import mekanism.ultimate.api.recipe.type.IItemInputRecipeCE;
+import mekanism.ultimate.api.recipe.IPigmentRecipes;
 import mekanism.ultimate.common.content.chemical.ChemicalStackCE;
 import net.minecraft.item.ItemStack;
 import net.minecraft.util.ResourceLocation;
 
 /** Basic item-to-chemical recipe used by oxidizing and pigment extraction. */
-public final class ItemToChemicalRecipeCE implements IItemInputRecipeCE {
+public final class ItemToChemicalRecipeCE implements IPigmentRecipes.Extraction {
 
     private final ResourceLocation id;
     private final ItemIngredientCE input;

@@ -1,8 +1,10 @@
 package mekanism.api.gas;
 
 import java.util.ArrayList;
+import java.util.IdentityHashMap;
 import java.util.List;
 import java.util.Locale;
+import java.util.Map;
 import net.minecraft.client.Minecraft;
 import net.minecraftforge.fluids.Fluid;
 import net.minecraftforge.fml.common.FMLCommonHandler;
@@ -14,6 +16,7 @@ import org.apache.logging.log4j.Logger;
 
 public class GasRegistry {
 
+    private static volatile Map<Fluid, Gas> gasesByFluid;
     private static ArrayList<Gas> registeredGasses = new ArrayList<>();
 
     private static Logger LOG = LogManager.getLogger("Mekanism GasRegistry");
@@ -25,7 +28,7 @@ public class GasRegistry {
      *
      * @return the gas that has been registered, pulled right out of GasRegistry
      */
-    public static Gas register(Gas gas) {
+    public static synchronized Gas register(Gas gas) {
         if (gas == null) {
             return null;
         }
@@ -39,6 +42,7 @@ public class GasRegistry {
             }
         }
         registeredGasses.add(gas);
+        gasesByFluid = null;
         return getGas(gas.getName());
     }
 
@@ -65,13 +69,31 @@ public class GasRegistry {
      * @return the gas associated with the fluid
      */
     public static Gas getGas(Fluid f) {
-        for (Gas gas : getRegisteredGasses()) {
-            if (gas.hasFluid() && gas.getFluid() == f) {
-                return gas;
+        if (f == null) {
+            return null;
+        }
+        Map<Fluid, Gas> lookup = gasesByFluid;
+        return (lookup == null ? indexFluids() : lookup).get(f);
+    }
+
+    // Gas IDs follow registration order. Keep the first enabled mapping for each Forge fluid.
+    private static synchronized Map<Fluid, Gas> indexFluids() {
+        if (gasesByFluid != null) {
+            return gasesByFluid;
+        }
+        Map<Fluid, Gas> lookup = new IdentityHashMap<>();
+        for (Gas gas : registeredGasses) {
+            Fluid fluid = gas.getFluid();
+            if (fluid != null) {
+                lookup.putIfAbsent(fluid, gas);
             }
         }
+        gasesByFluid = lookup;
+        return lookup;
+    }
 
-        return null;
+    static synchronized void invalidateFluidLookup() {
+        gasesByFluid = null;
     }
 
     /**

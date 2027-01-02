@@ -18,6 +18,14 @@ public final class RadiationDisplay {
         return format(sievertsPerHour, "Sv/h");
     }
 
+    public static String formatDose(double value, boolean nuclearCraft) {
+        return nuclearCraft ? format(value, "Rad") : formatDose(value);
+    }
+
+    public static String formatDoseRate(double value, boolean nuclearCraft) {
+        return nuclearCraft ? format(value, "Rad/t") : formatDoseRate(value);
+    }
+
     private static String format(double value, String unit) {
         if (Double.isNaN(value) || value < 0) {
             value = 0;

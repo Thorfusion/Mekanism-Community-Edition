@@ -4,12 +4,14 @@ import java.io.IOException;
 import java.util.Arrays;
 import java.util.Locale;
 import java.util.function.ToLongFunction;
+import mekanism.api.gas.GasStack;
 import mekanism.client.gui.GuiMekanism;
 import mekanism.common.util.LangUtils;
 import mekanism.common.util.MekanismUtils;
 import mekanism.common.util.MekanismUtils.ResourceType;
 import mekanism.common.util.UnitDisplayUtils.TemperatureUnit;
 import mekanism.nuclear.common.MekanismNuclear;
+import mekanism.nuclear.common.NuclearChemicals;
 import mekanism.nuclear.common.content.fission.FissionReactorStatus;
 import mekanism.nuclear.common.inventory.ContainerFissionReactor;
 import mekanism.nuclear.common.network.PacketFissionReactorControl;
@@ -18,6 +20,8 @@ import mekanism.nuclear.common.tile.TileEntityFissionReactorPort;
 import net.minecraft.client.gui.GuiButton;
 import net.minecraft.entity.player.EntityPlayer;
 import net.minecraft.util.ResourceLocation;
+import net.minecraftforge.fluids.FluidRegistry;
+import net.minecraftforge.fluids.FluidStack;
 import net.minecraftforge.fml.relauncher.Side;
 import net.minecraftforge.fml.relauncher.SideOnly;
 
@@ -203,15 +207,53 @@ public class GuiFissionReactor extends GuiMekanism {
     @Override
     public void drawScreen(int mouseX, int mouseY, float partialTicks) {
         super.drawScreen(mouseX, mouseY, partialTicks);
+        Tank tank = tankAt(mouseX - guiLeft, mouseY - guiTop);
+        if (tank != null) {
+            FissionReactorStatus status = tile.getStatus();
+            drawHoveringText(Arrays.asList(LangUtils.localize(tank.key),
+                  number(tank.stored.applyAsLong(status)) + " / " + number(tank.capacity.applyAsLong(status)) + " mB"), mouseX, mouseY);
+        }
+    }
+
+    private static Tank tankAt(int x, int y) {
         for (Tank tank : Tank.ALL) {
-            int x = mouseX - guiLeft;
-            int y = mouseY - guiTop;
-            if (x >= tank.x && x < tank.x + GAUGE_WIDTH && y >= tank.y && y < tank.y + GAUGE_HEIGHT) {
-                FissionReactorStatus status = tile.getStatus();
-                drawHoveringText(Arrays.asList(LangUtils.localize(tank.key),
-                      number(tank.stored.applyAsLong(status)) + " / " + number(tank.capacity.applyAsLong(status)) + " mB"), mouseX, mouseY);
-                break;
+            if (inGauge(x, y, tank.x, tank.y, GAUGE_WIDTH, GAUGE_HEIGHT)) {
+                return tank;
             }
+        }
+        return null;
+    }
+
+    @Override
+    public Object getIngredientAt(int x, int y) {
+        Tank tank = tankAt(x, y);
+        if (tank == null) {
+            return super.getIngredientAt(x, y);
+        }
+        FissionReactorStatus status = tile.getStatus();
+        int amount = (int) Math.min(Integer.MAX_VALUE, tank.stored.applyAsLong(status));
+        if (amount <= 0) {
+            return null;
+        }
+        switch (tank) {
+            case FUEL:
+                return new GasStack(NuclearChemicals.FissileFuel, amount);
+            case WASTE:
+                return new GasStack(NuclearChemicals.NuclearWaste, amount);
+            case COOLANT:
+                switch (status.getCoolantType()) {
+                    case WATER: return new FluidStack(FluidRegistry.WATER, amount);
+                    case SODIUM: return new GasStack(NuclearChemicals.Sodium, amount);
+                    default: return null;
+                }
+            case HEATED_COOLANT:
+                switch (status.getHeatedCoolantType()) {
+                    case STEAM: return FluidRegistry.getFluidStack("steam", amount);
+                    case SUPERHEATED_SODIUM: return new GasStack(NuclearChemicals.SuperheatedSodium, amount);
+                    default: return null;
+                }
+            default:
+                return null;
         }
     }
 

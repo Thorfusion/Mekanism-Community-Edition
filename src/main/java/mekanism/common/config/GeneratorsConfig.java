@@ -14,10 +14,17 @@ import net.minecraftforge.common.config.Configuration;
  */
 public class GeneratorsConfig extends BaseConfig {
 
-    public static final double DEFAULT_FUSION_STEAM_EFFICIENCY = 0.0025D;
+    public static final double DEFAULT_FUSION_ENERGY_EFFICIENCY = 0.01D;
+    public static final double DEFAULT_FUSION_STEAM_EFFICIENCY = 0.01D;
 
     // The released config packet is positional. Send newer generator options after all modules.
     private final BaseConfig additionalOptions = new BaseConfig() {};
+
+    private final BaseConfig upgradeOptions = new BaseConfig() {};
+    public final BooleanOption enableGeneratorUpgrades = new BooleanOption(upgradeOptions, "mekce_generation", "EnableGeneratorUpgrades", true,
+          "Allow upgrades in generators. When disabled, installed upgrades have no effect and can still be removed.");
+    public final IntOption generatorUpgradeModifier = new IntOption(upgradeOptions, "mekce_generation", "GeneratorUpgradeModifier", 10,
+          "Maximum generator output and storage multiplier at eight upgrades. Speed upgrades also increase fuel use. Set to 1 for no bonus.", 1, Integer.MAX_VALUE);
 
     public final DoubleOption advancedSolarGeneration = new DoubleOption(this, "generation", "AdvancedSolarGeneration", 300D,
           "Peak output for the Advanced Solar Generator. Note: It can go higher than this value in some extreme environments.");
@@ -61,12 +68,12 @@ public class GeneratorsConfig extends BaseConfig {
     public final DoubleOption laserHeatCoefficient = new DoubleOption(additionalOptions, "generation", "laserHeatCoefficient", 1D,
           "Multiplier applied to fusion reactor heating from lasers.", 0, Double.MAX_VALUE);
 
-    public final DoubleOption fusionThermocoupleEfficiency = new DoubleOption(additionalOptions, "generation", "FusionReactorEnergyEfficiency", 0.00125D,
-          "Fraction of fusion reactor heat dissipated to air converted into energy.", 0, 1);
+    public final DoubleOption fusionThermocoupleEfficiency = new DoubleOption(additionalOptions, "generation", "FusionReactorEnergyEfficiency",
+          DEFAULT_FUSION_ENERGY_EFFICIENCY, "Fraction of fusion reactor heat dissipated to air converted into energy. Set to 0.05 for legacy Mekanism output.", 0, 1);
 
     // Sent after the positional module configs so older clients can still read all modules.
     public final DoubleOption fusionSteamTransferEfficiency = new DoubleOption(NULL_OWNER, "generation", "FusionReactorSteamTransferEfficiency",
-          DEFAULT_FUSION_STEAM_EFFICIENCY, "Fusion reactor steam production multiplier. Set to 0 to disable steam or 0.1 for the previous 1.12.2 rate.", 0, Double.MAX_VALUE);
+          DEFAULT_FUSION_STEAM_EFFICIENCY, "Fusion reactor steam production multiplier. Set to 0 to disable steam or 0.1 for legacy Mekanism output.", 0, Double.MAX_VALUE);
 
     public final DoubleOption energyPerFusionFuel = new DoubleOption(this, "generation", "EnergyPerFusionFuel", 5E6D,
           "Affects the Injection Rate, Max Temp, and Ignition Temp.");
@@ -118,9 +125,15 @@ public class GeneratorsConfig extends BaseConfig {
         validate();
     }
 
+    public void loadUpgradeOptions(Configuration config) {
+        upgradeOptions.load(config);
+        generatorUpgradeModifier.set(Math.max(1, generatorUpgradeModifier.val()));
+    }
+
     public void writeAdditionalOptions(ByteBuf data) {
         additionalOptions.write(data);
         fusionSteamTransferEfficiency.write(data);
+        upgradeOptions.write(data);
     }
 
     public void readAdditionalOptions(ByteBuf data) {
@@ -130,6 +143,9 @@ public class GeneratorsConfig extends BaseConfig {
             enableWindmillWhitelist.set(false);
         }
         readSteamTransferEfficiency(data);
+        if (data.isReadable(1 + Integer.BYTES)) {
+            upgradeOptions.read(data);
+        }
     }
 
     public void readSteamTransferEfficiency(ByteBuf data) {
